@@ -46,8 +46,8 @@ def persist_rebalance_run(
         universe_size=len(candidates),
         survivors=len(survivors),
         picks=len(picks),
-        opus_model=settings.discover_opus_model,
-        sonnet_model=settings.discover_sonnet_model,
+        opus_model=settings.stage("opus")[1],
+        sonnet_model=settings.stage("sonnet")[1],
         cash_budget=state.get("cash_balance"),
         kind="rebalance",
     )

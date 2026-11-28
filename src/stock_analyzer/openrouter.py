@@ -60,7 +60,8 @@ APPROVED_HOSTS: dict[str, list[str]] = {
     "z-ai/glm-5.3": ["io-net", "morph", "novita", "baidu"],
     "z-ai/glm-5.3-flash": [
         "sail-research",
-        "gmicloud",
+        # gmicloud removed 2026-11-22: breach of its request logs
+        # (Oct 21 – Nov 17); OpenRouter disabled it on Nov 20.
         "novita",
         "phala",
         "streamlake",

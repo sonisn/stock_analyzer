@@ -16,6 +16,7 @@ import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 _PRICES_PER_MTOK: dict[str, tuple[float, float]] = {
@@ -51,13 +52,25 @@ _PRICES_PER_MTOK: dict[str, tuple[float, float]] = {
     "z-ai/glm-5.3-flash": (0.15, 0.6),
     "deepseek/deepseek-v4.1-flash-1017": (0.12, 0.6),  # (2026-11-19)
 }
+# Time-limited discounts: (multiplier, ends at). OpenAI bills half of
+# gpt-6.2-astra's standard-tier tokens until 2027-01-15 10:00 PT (18:00 UTC)
+# — the list rate applies again after that, with no change needed here.
+_DISCOUNTS: dict[str, tuple[float, datetime]] = {
+    "gpt-6.2-astra": (0.5, datetime(2027, 1, 15, 18, 0, tzinfo=UTC)),
+}
 # Cache reads bill at ~0.1x the input rate, 5-minute cache writes at 1.25x.
 _CACHE_READ_MULT = 0.1
 _CACHE_WRITE_MULT = 1.25
 
 
-def price_for(model: str) -> tuple[float, float] | None:
-    return _PRICES_PER_MTOK.get(model)
+def price_for(model: str, *, now: datetime | None = None) -> tuple[float, float] | None:
+    price = _PRICES_PER_MTOK.get(model)
+    if price is None:
+        return None
+    discount = _DISCOUNTS.get(model)
+    if discount is not None and (now or datetime.now(UTC)) < discount[1]:
+        return price[0] * discount[0], price[1] * discount[0]
+    return price
 
 
 @dataclass

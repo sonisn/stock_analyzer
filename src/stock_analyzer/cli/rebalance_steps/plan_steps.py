@@ -95,8 +95,7 @@ class RebalancePlanSteps(PipelineBase):
 
     def _build_rebalancer(self) -> Rebalancer:
         return Rebalancer(
-            "claude",
-            self.settings.discover_opus_model,
+            *self.settings.stage("opus"),
             cc_target_delta_min=self.settings.cc_target_delta_min,
             cc_target_delta_max=self.settings.cc_target_delta_max,
             cc_dte_min=self.settings.cc_dte_min,
@@ -357,7 +356,7 @@ class RebalancePlanSteps(PipelineBase):
             f"=== {ticker} ===\n{r.full_text if isinstance(r, HoldingReview) else r}"
             for ticker, r in self.state.get("holdings_reviews", {}).items()
         )
-        agent = PreMortemAgent("claude", self.settings.discover_opus_model)
+        agent = PreMortemAgent(*self.settings.stage("opus"))
         try:
             premortem = agent.run(
                 rebalance_plan_text=plan.full_text,

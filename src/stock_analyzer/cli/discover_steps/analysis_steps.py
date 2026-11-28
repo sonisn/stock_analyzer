@@ -182,11 +182,13 @@ class AnalysisSteps(PipelineBase):
             self.settings.discover_fallback_provider,
             self.settings.resolve_fallback_model(),
         )
-        deep = Analyst("claude", self.settings.discover_sonnet_model, fallback=fallback)
+        deep_provider, deep_model = self.settings.stage("sonnet")
+        light_provider, light_model = self.settings.stage("haiku")
+        deep = Analyst(deep_provider, deep_model, fallback=fallback)
         deep_count = self.settings.discover_analyst_deep_count
         light = (
-            Analyst("claude", self.settings.discover_haiku_model, fallback=fallback)
-            if deep_count > 0 and self.settings.discover_haiku_model
+            Analyst(light_provider, light_model, fallback=fallback)
+            if deep_count > 0 and light_model
             else None
         )
         # `survivors` is already in screen-score order.
@@ -195,8 +197,8 @@ class AnalysisSteps(PipelineBase):
             [c["ticker"] for c in survivors],
             {t: len(dumps_prompt(p)) for t, p in payloads.items()},
             deep_tickers,
-            self.settings.discover_sonnet_model,
-            self.settings.discover_haiku_model if light is not None else None,
+            deep_model,
+            light_model if light is not None else None,
             BUDGET.available_for(self.ANALYST_BUDGET_SHARE),
         )
         for cut in cuts:
@@ -351,8 +353,7 @@ class AnalysisSteps(PipelineBase):
             max_new_pct=self.settings.discover_max_sector_new_pct,
         )
         sizer = Sizer(
-            "claude",
-            self.settings.discover_opus_model,
+            *self.settings.stage("opus"),
             fallback=(
                 self.settings.discover_fallback_provider,
                 self.settings.resolve_fallback_model(),

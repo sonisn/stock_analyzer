@@ -169,12 +169,14 @@ def batch_peer_comparison(
     tickers: list[str],
     target_meta: dict[str, dict[str, Any]] | None = None,
     *,
+    model: tuple[Provider, str] | None = None,
     fallback: tuple[Provider, str] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Fetch peer comparisons for a list of tickers. `target_meta` optionally
     maps ticker → {"name", "sector"} for better Haiku context. `fallback`
-    is the (provider, model) PeerFinder retries on after a provider error."""
-    finder = PeerFinder(fallback=fallback)
+    is the (provider, model) PeerFinder retries on after a provider error;
+    `model` overrides its default (Haiku) provider and model."""
+    finder = PeerFinder(*model, fallback=fallback) if model else PeerFinder(fallback=fallback)
     target_meta = target_meta or {}
 
     def _one(t: str) -> tuple[str, dict[str, Any] | None]:

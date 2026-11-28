@@ -114,7 +114,7 @@ def main(argv: list[str] | None = None) -> None:
         f"{cash:,.0f}",
     )
 
-    rebalancer = Rebalancer("claude", settings.discover_opus_model)
+    rebalancer = Rebalancer(*settings.stage("opus"))
     plan: Any = rebalancer.decide(
         reviews,
         ranker_text,

@@ -48,7 +48,9 @@ def test_unpriced_models_report_tokens_but_flag_total_incomplete():
     assert data["cost_complete"] is False
 
 
-def test_the_ranker_consensus_models_are_priced():
+def test_the_ranker_consensus_models_are_priced(monkeypatch: pytest.MonkeyPatch):
+    # List prices: the time-limited Astra discount is tested on its own.
+    monkeypatch.setattr("stock_analyzer.usage._DISCOUNTS", {})
     # gpt-6-astra ran uncounted by the cost cap until 2026-09-27: at $10/$50
     # it is the dearest model in the pipeline.
     t = UsageTracker()

@@ -184,8 +184,8 @@ class ReportSteps(PipelineBase):
                 universe_size=len(self.state["candidates"]),
                 survivors=len(self.state["survivors"]),
                 picks=len(self.state["picks"]),
-                opus_model=self.settings.discover_opus_model,
-                sonnet_model=self.settings.discover_sonnet_model,
+                opus_model=self.settings.stage("opus")[1],
+                sonnet_model=self.settings.stage("sonnet")[1],
                 cash_budget=self.settings.discover_cash_budget,
                 kind="discover",
             )

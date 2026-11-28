@@ -334,15 +334,15 @@ def _llm_checks(settings: Settings) -> list[Check]:
     """One check per configured (provider, model): a model lookup is free
     and fails on a bad key or a model id the provider does not serve."""
     pairs: set[tuple[str, str]] = {
-        ("claude", settings.discover_opus_model),
-        ("claude", settings.discover_sonnet_model),
+        settings.stage("opus"),
+        settings.stage("sonnet"),
         (settings.llm_provider, settings.llm_model),
         (settings.discover_redteam_provider, settings.resolve_redteam_model()),
         (settings.discover_fallback_provider, settings.resolve_fallback_model()),
         *settings.resolve_ranker_rounds(),
     }
-    if settings.discover_haiku_model:
-        pairs.add(("claude", settings.discover_haiku_model))
+    if settings.stage("haiku")[1]:
+        pairs.add(settings.stage("haiku"))
 
     def lookup(provider: str, model: str) -> str:
         if provider == "claude":

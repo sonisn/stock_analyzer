@@ -312,8 +312,7 @@ class DataSteps(PipelineBase):
         real data (top/bottom performers, revision direction) rather
         than the LLM's training memory."""
         agent = MarketThemesAgent(
-            "claude",
-            self.settings.discover_sonnet_model,
+            *self.settings.stage("sonnet"),
             fallback=(
                 self.settings.discover_fallback_provider,
                 self.settings.resolve_fallback_model(),
@@ -738,6 +737,7 @@ class DataSteps(PipelineBase):
         self.state["peer_comparison"] = batch_peer_comparison(
             tickers,
             target_meta,
+            model=self.settings.stage("haiku") if self.settings.stage("haiku")[1] else None,
             fallback=(
                 self.settings.discover_fallback_provider,
                 self.settings.resolve_fallback_model(),

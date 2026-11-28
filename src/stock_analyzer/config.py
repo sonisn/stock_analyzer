@@ -14,12 +14,14 @@ from __future__ import annotations
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from .providers import HelperProvider, Provider
 
 Aggressiveness = Literal["conservative", "balanced", "aggressive"]
+LlmMode = Literal["claude", "openai"]
+StageTier = Literal["opus", "sonnet", "haiku"]
 
 
 class Settings(BaseSettings):
@@ -61,6 +63,16 @@ class Settings(BaseSettings):
     # `llm_provider` + `llm_model` are the defaults used by every agent.
     # Override any single role via the `*_provider`/`*_model` vars below;
     # unset roles fall back to the defaults.
+    #
+    # LLM_MODE picks who runs the main pipeline stages (see `stage()`):
+    #   claude — Opus / Sonnet / Haiku tiers (discover_*_model below)
+    #   openai — DISCOVER_OPENAI_MODEL for the Opus and Sonnet tiers,
+    #            OPENAI_LIGHT_MODEL for the Haiku tier and, unless
+    #            LLM_PROVIDER / LLM_MODEL are set, the helper roles.
+    # The Ranker rounds, red-team and fallback keep their own settings, so
+    # Claude stays one Ranker vote and the fallback in openai mode.
+    llm_mode: LlmMode = "claude"
+    openai_light_model: str = "gpt-6-sol"
     llm_provider: Provider = "claude"
     llm_model: str = "claude-haiku-5-5"
     sentiment_provider: Provider | None = None
@@ -428,7 +440,7 @@ class Settings(BaseSettings):
             return tuple(t.strip().upper() for t in v.split(",") if t.strip())
         return v
 
-    @field_validator("discover_rebalance_aggressiveness", mode="before")
+    @field_validator("discover_rebalance_aggressiveness", "llm_mode", mode="before")
     @classmethod
     def _lower_aggressiveness(cls, v: object) -> object:
         # Accept "Balanced", " AGGRESSIVE " etc.; normalize so the Literal
@@ -436,6 +448,26 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             return v.strip().lower()
         return v
+
+    @model_validator(mode="before")
+    @classmethod
+    def _helpers_follow_mode(cls, data: object) -> object:
+        # In openai mode the helper roles default to OpenAI too; an explicit
+        # LLM_PROVIDER / LLM_MODEL still wins. (Before-validator: the model
+        # is frozen.)
+        if not isinstance(data, dict):
+            return data
+        keys = {str(k).lower(): k for k in data}
+        mode = data.get(keys.get("llm_mode", ""), "claude")
+        if str(mode).strip().lower() != "openai":
+            return data
+        data = dict(data)
+        if "llm_provider" not in keys:
+            data["llm_provider"] = "openai"
+            if "llm_model" not in keys:
+                light = data.get(keys.get("openai_light_model", ""))
+                data["llm_model"] = light or cls.model_fields["openai_light_model"].default
+        return data
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -453,6 +485,25 @@ class Settings(BaseSettings):
         if provider == "openai":
             return self.discover_openai_model
         raise ValueError(f"Unsupported provider {provider!r}.")
+
+    def stage(self, tier: StageTier) -> tuple[Provider, str]:
+        """(provider, model) for a main pipeline stage under LLM_MODE.
+
+        "opus" — Rebalancer, Sizer, pre-mortem; "sonnet" — Analyst deep
+        tier, Reviewer, market themes; "haiku" — the cheap tier (Analyst
+        light tier, Reviewer under the cost cap). A blank model for the
+        haiku tier means "no cheap tier" in either mode.
+        """
+        if self.llm_mode == "openai":
+            if tier == "haiku":
+                return "openai", self.openai_light_model
+            return "openai", self.discover_openai_model
+        model = {
+            "opus": self.discover_opus_model,
+            "sonnet": self.discover_sonnet_model,
+            "haiku": self.discover_haiku_model,
+        }[tier]
+        return "claude", model
 
     def resolve_ranker_rounds(self) -> list[tuple[Provider, str]]:
         """One (provider, model) pair per Ranker consensus round.

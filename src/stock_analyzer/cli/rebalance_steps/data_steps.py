@@ -100,6 +100,7 @@ class RebalanceDataSteps(PipelineBase):
         self.state["holdings_peers"] = batch_peer_comparison(
             tickers,
             target_meta,
+            model=self.settings.stage("haiku") if self.settings.stage("haiku")[1] else None,
             fallback=(
                 self.settings.discover_fallback_provider,
                 self.settings.resolve_fallback_model(),

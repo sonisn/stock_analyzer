@@ -77,8 +77,9 @@ class RebalanceReviewSteps(PipelineBase):
             quarterly_mda_chars=_QUARTERLY_MDA_CHARS,
             transcript_chars=_TRANSCRIPT_CHARS,
         )
+        provider, _ = self.settings.stage("sonnet")
         reviewer = Reviewer(
-            "claude",
+            provider,
             self._reviewer_model(payloads),
             fallback=(
                 self.settings.discover_fallback_provider,
@@ -101,8 +102,8 @@ class RebalanceReviewSteps(PipelineBase):
     def _reviewer_model(self, payloads: dict[str, dict[str, Any]]) -> str:
         """Sonnet, unless reviewing every holding on it would not fit the cost
         cap's remaining room (after the final-stage reserve) — then Haiku."""
-        sonnet = self.settings.discover_sonnet_model
-        haiku = self.settings.discover_haiku_model
+        _, sonnet = self.settings.stage("sonnet")
+        _, haiku = self.settings.stage("haiku")
         available = BUDGET.available_for()
         if available is None or not haiku:
             return sonnet
