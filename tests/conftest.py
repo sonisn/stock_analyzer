@@ -148,3 +148,16 @@ def _block_network(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPat
 
     monkeypatch.setattr(socket.socket, "connect", _guard_connect)
     monkeypatch.setattr(socket, "create_connection", _guard_create_connection)
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _no_exit_time_usage_log() -> Iterator[None]:
+    """data/web_search logs its usage at interpreter exit, after pytest has
+    closed the captured stream — a "--- Logging error ---" traceback at the
+    end of every run that could hide a real one. Tests don't need the line."""
+    import atexit
+
+    from stock_analyzer.data import web_search
+
+    yield
+    atexit.unregister(web_search._log_usage)

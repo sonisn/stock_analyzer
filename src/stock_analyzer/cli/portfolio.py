@@ -31,13 +31,6 @@ from ..reporting.html import format_html
 from ..reporting.smtp import SmtpServer
 from .evening import snapshot_only
 
-# Caching is disabled. To re-enable for iterating on email format without
-# re-running data fetch + LLM:
-#   from ..cache import FileCache
-#   CACHE = FileCache("last_analysis.txt")
-# Then in run_analysis(): check CACHE.read() first, write CACHE.write(result)
-# at the end. Settings already has `use_cached_analysis` as the toggle.
-
 logger = get_logger(__name__)
 
 # Earnings standouts in the daily email: confirmed in the last N days, at

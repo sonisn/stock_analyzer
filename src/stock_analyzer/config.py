@@ -306,7 +306,6 @@ class Settings(BaseSettings):
     # one week in seven.
     stock_view_max_age_days: int = 28
     stock_view_move_pct: float = 12.0
-    use_cached_analysis: bool = True
     insider_lookback_days: int = 5
 
     # ---- Covered-call writing (cli/rebalance.py extension) ---------------
