@@ -392,7 +392,7 @@ def render_quarterly_html(
     plan_html: str = "",
     model_step_html: str = "",
 ) -> str:
-    from .html import _wrap_html
+    from .html import report_page
 
     parts = [
         f"<p>Advice given {start:%b %d} – {end:%b %d, %Y}, measured from the day it was "
@@ -451,7 +451,7 @@ def render_quarterly_html(
     )
     if health_html:
         parts.append(health_html)
-    return _wrap_html(f"Quarterly review — {label}", "".join(parts))
+    return report_page(f"Quarterly review — {label}", "".join(parts))
 
 
 _VERDICT_COLORS = {

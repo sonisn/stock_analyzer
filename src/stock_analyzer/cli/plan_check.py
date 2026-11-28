@@ -243,12 +243,12 @@ def main(argv: list[str] | None = None) -> None:
     settings = Settings.from_env()
 
     from ..data.brokerage import fetch_portfolio_holdings
-    from ..reporting.html import _wrap_html
+    from ..reporting.html import report_page
 
     today = date.today()
     check = build_plan_check(settings, fetch_portfolio_holdings(), today=today)
     yf_gateway.log_stats("plan-check")
-    body = _wrap_html("Plan check", check.goal_html + check.asset_html)
+    body = report_page("Plan check", check.goal_html + check.asset_html)
     subject = "Plan check: " + " · ".join(check.headlines)
     if args.print_only or not settings.email_to:
         print(body)

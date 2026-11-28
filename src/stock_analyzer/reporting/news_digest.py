@@ -23,10 +23,26 @@ medium items in full and the rest condensed to a line each.
 
 from __future__ import annotations
 
-import html
 import re
 from dataclasses import dataclass, field
 from typing import Any
+
+from .email_kit import (
+    AMBER,
+    BLUE,
+    GREEN,
+    GREY,
+    INDIGO,
+    INK,
+    LINK,
+    MUTED,
+    RED,
+    card,
+    esc,
+    pill,
+    section_title,
+    signed_pct,
+)
 
 KIND_WEIGHT = {
     "regulatory": 5,
@@ -165,41 +181,17 @@ def subject_news(groups: list[StockNews], *, names: int = 3) -> str:
 
 # --- the email -----------------------------------------------------------------
 
-INK, MUTED, LINE, CARD = "#111827", "#6b7280", "#e5e7eb", "#ffffff"
 DIRECTION = {
-    "positive": ("▲", "#15803d"),
-    "negative": ("▼", "#b91c1c"),
-    "mixed": ("◆", "#b45309"),
+    "positive": ("▲", GREEN[0]),
+    "negative": ("▼", RED[0]),
+    "mixed": ("◆", AMBER[0]),
 }
-PRIORITY_STYLE = {
-    "high": ("#4338ca", "#eef2ff"),
-    "medium": ("#0369a1", "#f0f9ff"),
-    "low": ("#6b7280", "#f9fafb"),
-}
-
-
-def _e(x: Any) -> str:
-    return html.escape(str(x or ""))
-
-
-def pill(text: str, fg: str, bg: str) -> str:
-    return (
-        f"<span style='display:inline-block;padding:1px 8px;border-radius:999px;"
-        f"font-size:11px;font-weight:600;letter-spacing:.02em;color:{fg};"
-        f"background:{bg}'>{_e(text)}</span>"
-    )
+PRIORITY_STYLE = {"high": INDIGO, "medium": BLUE, "low": GREY}
 
 
 def _arrow(direction: str) -> str:
     sym, color = DIRECTION.get(direction or "", ("•", MUTED))
     return f"<span style='color:{color};font-weight:700'>{sym}</span>"
-
-
-def _pct(x: float | None) -> str:
-    if x is None:
-        return ""
-    color = "#15803d" if x > 0 else "#b91c1c" if x < 0 else MUTED
-    return f"<span style='color:{color};font-weight:600'>{x:+.1f}%</span>"
 
 
 def _event_full(e: dict[str, Any]) -> str:
@@ -208,21 +200,21 @@ def _event_full(e: dict[str, Any]) -> str:
     rows = [
         f"<div style='margin-bottom:4px'>{_arrow(e.get('direction') or '')} "
         f"{pill(e['kind'], fg, bg)} "
-        f"<b style='color:{INK}'>{_e(e.get('what') or e.get('title'))}</b></div>",
+        f"<b style='color:{INK}'>{esc(e.get('what') or e.get('title'))}</b></div>",
     ]
     if e.get("why"):
         rows.append(
             f"<div style='color:#374151;font-size:13px;margin-bottom:4px'>"
-            f"<i>Why it could matter:</i> {_e(e['why'])}</div>"
+            f"<i>Why it could matter:</i> {esc(e['why'])}</div>"
         )
     rows.append(
         f"<div style='font-size:12px;color:{MUTED}'>"
-        f"<a href='{_e(e.get('url'))}' style='color:#2563eb;text-decoration:none'>"
-        f"{_e(e.get('title'))}</a> · {_e(e.get('source'))}, {_e(e.get('published'))}"
+        f"<a href='{esc(e.get('url'))}' style='color:{LINK};text-decoration:none'>"
+        f"{esc(e.get('title'))}</a> · {esc(e.get('source'))}, {esc(e.get('published'))}"
         + (
             " · also "
             + ", ".join(
-                f"<a href='{_e(a.get('url'))}' style='color:{MUTED}'>{_e(a.get('source'))}</a>"
+                f"<a href='{esc(a.get('url'))}' style='color:{MUTED}'>{esc(a.get('source'))}</a>"
                 for a in also
             )
             if also
@@ -239,17 +231,17 @@ def _event_full(e: dict[str, Any]) -> str:
 def _event_line(e: dict[str, Any]) -> str:
     return (
         f"<li style='margin:3px 0'>{_arrow(e.get('direction') or '')} "
-        f"<span style='color:{MUTED}'>{_e(e['kind'])}:</span> "
-        f"<a href='{_e(e.get('url'))}' style='color:#374151;text-decoration:none'>"
-        f"{_e(e.get('what') or e.get('title'))}</a> "
-        f"<span style='color:{MUTED};font-size:11px'>({_e(e.get('source'))})</span></li>"
+        f"<span style='color:{MUTED}'>{esc(e['kind'])}:</span> "
+        f"<a href='{esc(e.get('url'))}' style='color:#374151;text-decoration:none'>"
+        f"{esc(e.get('what') or e.get('title'))}</a> "
+        f"<span style='color:{MUTED};font-size:11px'>({esc(e.get('source'))})</span></li>"
     )
 
 
 def stock_card(g: StockNews) -> str:
     meta = []
     if g.day_pct is not None:
-        meta.append(f"today {_pct(g.day_pct)}")
+        meta.append(f"today {signed_pct(g.day_pct)}")
     if g.weight_pct is not None:
         meta.append(f"{g.weight_pct:.1f}% of portfolio")
     tally = " ".join(
@@ -257,7 +249,7 @@ def stock_card(g: StockNews) -> str:
     )
     head = (
         "<table role='presentation' width='100%' cellpadding='0' cellspacing='0'><tr>"
-        f"<td style='font-size:17px;font-weight:700;color:{INK}'>{_e(g.ticker)} "
+        f"<td style='font-size:17px;font-weight:700;color:{INK}'>{esc(g.ticker)} "
         f"<span style='font-size:12px;font-weight:400;color:{MUTED}'>"
         f"{' · '.join(meta)}</span></td>"
         f"<td align='right' style='font-size:12px;color:{MUTED};white-space:nowrap'>"
@@ -277,13 +269,6 @@ def stock_card(g: StockNews) -> str:
     return card(head + "".join(full) + minor)
 
 
-def card(inner: str) -> str:
-    return (
-        f"<div style='background:{CARD};border:1px solid {LINE};border-radius:10px;"
-        f"padding:14px 16px;margin:12px 0'>{inner}</div>"
-    )
-
-
 def at_a_glance(groups: list[StockNews]) -> str:
     """One line per stock: its most important event and how much else."""
     rows = []
@@ -293,11 +278,11 @@ def at_a_glance(groups: list[StockNews]) -> str:
         more = len(g.events) - 1
         rows.append(
             f"<tr><td style='padding:5px 8px 5px 0;font-weight:700;color:{INK};"
-            f"white-space:nowrap;vertical-align:top'>{_e(g.ticker)}</td>"
+            f"white-space:nowrap;vertical-align:top'>{esc(g.ticker)}</td>"
             f"<td style='padding:5px 8px 5px 0;vertical-align:top;white-space:nowrap'>"
             f"{pill(top['priority'], fg, bg)}</td>"
             f"<td style='padding:5px 0;color:#374151;font-size:13px'>"
-            f"{_arrow(top.get('direction') or '')} {_e(top.get('what') or top.get('title'))}"
+            f"{_arrow(top.get('direction') or '')} {esc(top.get('what') or top.get('title'))}"
             + (f" <span style='color:{MUTED}'>+{more} more</span>" if more else "")
             + "</td></tr>"
         )
@@ -332,24 +317,13 @@ def render_news(groups: list[StockNews]) -> str:
     )
 
 
-def section_title(title: str, sub: str = "") -> str:
-    return (
-        f"<h2 style='font-size:15px;text-transform:uppercase;letter-spacing:.06em;"
-        f"color:{MUTED};margin:28px 0 2px 0'>{_e(title)}</h2>"
-        + (f"<div style='font-size:13px;color:{MUTED};margin-bottom:4px'>{_e(sub)}</div>"
-           if sub else "")
-    )  # fmt: skip
-
-
 __all__ = [
     "StockNews",
-    "card",
     "group_by_stock",
     "merge_near_duplicates",
     "priority",
     "render_news",
     "score_event",
-    "section_title",
     "similar",
     "subject_news",
 ]

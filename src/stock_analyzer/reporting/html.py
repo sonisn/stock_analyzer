@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import html
 import re
+from datetime import date
 
 from ..schemas.reports import TickerSection
+from .email_kit import page
 
 TICKER_HEADER_RE = re.compile(r"^([A-Z][A-Z0-9.\-]{0,9})\s+-\s+(.+)$")
 LABEL_LINE_RE = re.compile(r"^([A-Z][A-Za-z/0-9 &-]+):\s*(.*)$")
@@ -45,7 +47,7 @@ def format_html(
         _render_ticker(t, chart_cids or {}, (ticker_extras or {}).get(t.symbol, ""))
         for t in tickers
     )
-    return _wrap_html(title, "\n".join(body_parts))
+    return report_page(title, "\n".join(body_parts))
 
 
 def _parse(report: str) -> tuple[str, list[TickerSection]]:
@@ -184,37 +186,34 @@ def format_insider_html(report: str, *, title: str = "Insider & Political Trades
             close_list()
             parts.append(f"<p>{html.escape(stripped)}</p>")
     close_list()
-    return _wrap_html(title, "\n".join(parts))
+    return report_page(title, "\n".join(parts))
 
 
-def _wrap_html(title: str, body: str) -> str:
-    style = (
-        "body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,"
-        "sans-serif;color:#1a1a1a;max-width:720px;margin:24px auto;padding:0 16px;"
-        "line-height:1.55;}"
-        "h1{font-size:22px;margin:0 0 16px;}"
-        "h2{font-size:18px;margin:28px 0 8px;padding-bottom:6px;"
-        "border-bottom:1px solid #e5e7eb;}"
-        ".ticker h2 .company{font-size:14px;color:#6b7280;font-weight:400;}"
-        ".sentiment p{background:#f9fafb;padding:12px 14px;"
-        "border-left:3px solid #4f46e5;border-radius:4px;}"
-        "table{border-collapse:collapse;width:100%;}"
-        "th,td{padding:6px 10px;text-align:left;vertical-align:top;"
-        "border-bottom:1px solid #f3f4f6;font-size:14px;}"
-        "th{width:140px;color:#6b7280;font-weight:600;}"
-        "h3{font-size:15px;margin:18px 0 6px;color:#374151;}"
-        "ul{margin:6px 0 14px 20px;padding:0;}"
-        "li{margin:3px 0;font-size:14px;}"
-        "section.health p.health-strip{background:#f9fafb;padding:10px 14px;"
-        "border-left:3px solid #0891b2;border-radius:4px;font-size:15px;}"
-        "table.health th{width:auto;background:#f9fafb;font-size:13px;}"
-        "img.chart{display:block;max-width:100%;height:auto;margin:8px 0 14px;"
-        "border:1px solid #1f2937;border-radius:6px;background:#111;}"
-    )
-    return (
-        "<!doctype html>"
-        '<html lang="en"><head><meta charset="utf-8">'
-        f"<title>{html.escape(title)}</title>"
-        f"<style>{style}</style></head>"
-        f"<body><h1>{html.escape(title)}</h1>{body}</body></html>"
-    )
+# Class rules for the long reports (weekly email, quarterly review, tax
+# planner, plan check); the page shell itself is reporting/email_kit.page.
+REPORT_CSS = (
+    "h1{font-size:22px;margin:0 0 16px;}"
+    "h2{font-size:18px;margin:28px 0 8px;padding-bottom:6px;"
+    "border-bottom:1px solid #e5e7eb;}"
+    ".ticker h2 .company{font-size:14px;color:#6b7280;font-weight:400;}"
+    ".sentiment p{background:#f9fafb;padding:12px 14px;"
+    "border-left:3px solid #4f46e5;border-radius:4px;}"
+    "table{border-collapse:collapse;width:100%;}"
+    "th,td{padding:6px 10px;text-align:left;vertical-align:top;"
+    "border-bottom:1px solid #f3f4f6;font-size:14px;}"
+    "th{width:140px;color:#6b7280;font-weight:600;}"
+    "h3{font-size:15px;margin:18px 0 6px;color:#374151;}"
+    "ul{margin:6px 0 14px 20px;padding:0;}"
+    "li{margin:3px 0;font-size:14px;}"
+    "section.health p.health-strip{background:#f9fafb;padding:10px 14px;"
+    "border-left:3px solid #0891b2;border-radius:4px;font-size:15px;}"
+    "table.health th{width:auto;background:#f9fafb;font-size:13px;}"
+    "img.chart{display:block;max-width:100%;height:auto;margin:8px 0 14px;"
+    "border:1px solid #1f2937;border-radius:6px;background:#111;}"
+)
+
+
+def report_page(title: str, body: str, *, kicker: str = "Stock analyzer") -> str:
+    """A long report email: the shared shell (email_kit.page) on one white
+    panel, with the report class rules."""
+    return page(title, body, kicker=kicker, day=date.today(), css=REPORT_CSS)

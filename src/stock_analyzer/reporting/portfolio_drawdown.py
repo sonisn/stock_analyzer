@@ -129,10 +129,11 @@ def build_alert(
     core_fund: str,
 ) -> tuple[str, str]:
     """(subject, html body)."""
+    from .email_kit import RED, card, note, page, pill, section_title
+
     subject = f"Portfolio down {dd.pct:.0f}% from its high ({_money(-dd.loss)})"
     p = [
-        "<html><body style='font-family:sans-serif;max-width:640px'>",
-        f"<p>The portfolio closed at <b>{_money(dd.total)}</b> on {dd.day:%b %d}, "
+        f"<p style='font-size:15px;margin-top:14px'>The portfolio closed at <b>{_money(dd.total)}</b> on {dd.day:%b %d}, "
         f"<b>{dd.pct:.1f}%</b> ({_money(-dd.loss)}) below its {dd.peak_day:%b %d} high of "
         f"{_money(dd.peak)}."
         + (f" SPY over the same days: {spy_pct:+.1f}%." if spy_pct is not None else "")
@@ -140,7 +141,8 @@ def build_alert(
     ]
     losers = [m for m in movers if m["usd"] < 0][:6]
     if losers:
-        p.append("<h3>Where it went</h3><ul>")
+        p.append(section_title("Where it went"))
+        p.append("<ul style='margin:6px 0 0 0;padding-left:20px'>")
         p += [
             f"<li><b>{html.escape(m['ticker'])}</b> {m['pct']:+.1f}% ({_money(m['usd'])})</li>"
             for m in losers
@@ -187,14 +189,22 @@ def build_alert(
             + ".</p>"
         )
     p.append(
-        "<p><i>What not to do: sell everything now. Replaying 2005-2026, selling QQQ when the "
-        "market entered a correction and buying back later cut the worst fall from 53% to 44% "
-        "but cost 5.4 points a year; the three months after a correction signal averaged "
-        "+6%, better than other days. For a 3-5 year holding the lever is how much sits in "
-        "one bet, not when to be out. The total includes deposits and withdrawals.</i></p>"
+        note(
+            "What not to do: sell everything now. Replaying 2005-2026, selling QQQ when the "
+            "market entered a correction and buying back later cut the worst fall from 53% to 44% "
+            "but cost 5.4 points a year; the three months after a correction signal averaged "
+            "+6%, better than other days. For a 3-5 year holding the lever is how much sits in "
+            "one bet, not when to be out. The total includes deposits and withdrawals."
+        )
     )
-    p.append("</body></html>")
-    return subject, "\n".join(p)
+    return subject, page(
+        f"Portfolio {dd.pct:.1f}% below its high",
+        card("\n".join(p), accent=RED[0]),
+        kicker="Drawdown alert",
+        chips=[pill(f"{_money(-dd.loss)} from the {dd.peak_day:%b %d} high", *RED)],
+        day=dd.day,
+        boxed=False,
+    )
 
 
 def latest_market(db: str) -> dict[str, Any] | None:

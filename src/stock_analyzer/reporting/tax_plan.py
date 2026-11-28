@@ -20,7 +20,7 @@ def render_tax_plan_html(
     last_day: date,
     worthless: list[dict[str, Any]] | None = None,
 ) -> str:
-    from .html import _wrap_html
+    from .html import report_page
 
     esc = html.escape
     parts = [
@@ -35,7 +35,7 @@ def render_tax_plan_html(
     if worthless:
         parts.append(_worthless_html(worthless))
     parts.append(_wait_for_long_term_html(soon))
-    return _wrap_html(f"Tax planner — {year}", "".join(parts))
+    return report_page(f"Tax planner — {year}", "".join(parts))
 
 
 def _realized_html(realized: dict[str, dict[str, Any]], s: dict[str, Any]) -> str:
