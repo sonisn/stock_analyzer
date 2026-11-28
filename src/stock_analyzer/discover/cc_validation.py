@@ -17,8 +17,8 @@ from __future__ import annotations
 from datetime import date
 
 from ..logging import get_logger
-from ..models.portfolio import EligibleHolding
-from ..models.rebalance import OptionWrite, RebalanceAction, RebalancePlan
+from ..schemas.portfolio import EligibleHolding
+from ..schemas.rebalance import OptionWrite, RebalanceAction, RebalancePlan
 
 logger = get_logger(__name__)
 

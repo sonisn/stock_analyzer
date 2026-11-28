@@ -11,7 +11,7 @@ from snaptrade_client import SnapTrade
 from snaptrade_client.auth import SnapTradeAuth
 
 from ..logging import get_logger
-from ..models.market import OCCParseError, ParsedOCC
+from ..schemas.market import OCCParseError, ParsedOCC
 from .options_symbols import is_option_symbol, parse_occ
 
 logger = get_logger(__name__)

@@ -8,12 +8,12 @@ import pytest
 
 from stock_analyzer.discover.add_on import add_on_candidates, format_add_on_block
 from stock_analyzer.discover.income import dividend_income
-from stock_analyzer.models.llm import HoldingReview
 from stock_analyzer.reporting.health import (
     build_portfolio_health,
     decision_items,
     render_health_html,
 )
+from stock_analyzer.schemas.llm import HoldingReview
 
 TODAY = date(2026, 9, 18)
 

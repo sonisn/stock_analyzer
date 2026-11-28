@@ -11,7 +11,7 @@ from stock_analyzer.db.repository import insert_candidate, insert_pick, insert_r
 from stock_analyzer.db.session import exec_sql, get_session
 from stock_analyzer.db.tables import CandidateOutcome
 from stock_analyzer.discover.pick_scorecard import pick_scorecard
-from stock_analyzer.model.labels import label_candidates
+from stock_analyzer.ml.labels import label_candidates
 from stock_analyzer.reporting.health import build_portfolio_health, render_health_html
 from tests.test_model_training import _panel
 

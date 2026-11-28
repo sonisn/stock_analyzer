@@ -7,12 +7,8 @@ from stock_analyzer.discover.cc_render import (
     compute_premium_income,
     compute_round_lot_summary,
 )
-from stock_analyzer.models.portfolio import RoundLotCoverage
-from stock_analyzer.models.rebalance import (
-    OptionWrite,
-    RebalanceAction,
-    RebalancePlan,
-)
+from stock_analyzer.schemas.portfolio import RoundLotCoverage
+from stock_analyzer.schemas.rebalance import OptionWrite, RebalanceAction, RebalancePlan
 
 
 def _ow(ticker: str, contracts: int, premium: float, account: str = "Test Account") -> OptionWrite:
@@ -90,10 +86,7 @@ def test_premium_deployment_with_stub_consolidation_row():
 
 def test_premium_income_row_carries_account():
     from stock_analyzer.discover.cc_render import compute_premium_income
-    from stock_analyzer.models.rebalance import (
-        OptionWrite,
-        RebalancePlan,
-    )
+    from stock_analyzer.schemas.rebalance import OptionWrite, RebalancePlan
 
     plan = RebalancePlan(
         status="ACTION",

@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Any
 
 from stock_analyzer.discover.reviewer import _repair_verdict_inconsistencies
-from stock_analyzer.models.llm import HoldingReview
+from stock_analyzer.schemas.llm import HoldingReview
 
 
 def _make_review(**overrides) -> HoldingReview:

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..models.market import RealizedVolatility
+from ..schemas.market import RealizedVolatility
 
 # Low-vol bucket has no fixed scoring-formula max (unlike the other four,
 # each bounded by score_candidate()'s own point budget), so it's normalized

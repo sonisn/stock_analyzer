@@ -28,7 +28,7 @@ from datetime import date
 from typing import Any
 
 from ..logging import get_logger
-from ..models.market import OCCParseError
+from ..schemas.market import OCCParseError
 from .options_symbols import parse_occ
 from .transactions import is_option_activity
 

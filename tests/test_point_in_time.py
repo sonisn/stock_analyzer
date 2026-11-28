@@ -15,7 +15,7 @@ from datetime import date
 import polars as pl
 import pytest
 
-from stock_analyzer.model.fundamental_features import (
+from stock_analyzer.ml.fundamental_features import (
     FUNDAMENTAL_FEATURES,
     align_to_dates,
     fetch_history,
@@ -246,7 +246,7 @@ def test_a_missing_ratio_becomes_the_days_median_not_a_dropped_row():
 
 
 def test_the_dataset_gains_the_columns_only_when_asked():
-    from stock_analyzer.model.dataset import PricePanel, build_dataset
+    from stock_analyzer.ml.dataset import PricePanel, build_dataset
 
     days = bdays(date(2024, 1, 1), periods=320)
     ramp = [float(i) for i in range(1, len(days) + 1)]
@@ -347,14 +347,14 @@ def test_the_training_set_carries_a_one_year_label_without_labelling_the_db():
     # A 3-5 year holder is not served by a 63-day test of whether
     # fundamentals matter; a 252-day outcome row, though, takes a year to
     # mature and is a separate decision.
-    from stock_analyzer.model.dataset import DATASET_HORIZONS, HORIZONS
+    from stock_analyzer.ml.dataset import DATASET_HORIZONS, HORIZONS
 
     assert 252 in DATASET_HORIZONS
     assert 252 not in HORIZONS
 
 
 def test_the_one_year_label_is_built(monkeypatch):
-    from stock_analyzer.model.dataset import PricePanel, build_dataset
+    from stock_analyzer.ml.dataset import PricePanel, build_dataset
 
     days = bdays(date(2022, 1, 3), periods=700)
     ramp = [float(i) for i in range(1, len(days) + 1)]

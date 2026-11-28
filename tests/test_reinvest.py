@@ -16,12 +16,12 @@ from stock_analyzer.discover.reinvest import (
     unfunded_sales,
 )
 from stock_analyzer.discover.report_html import render_html_email
-from stock_analyzer.models.rebalance import RebalanceAction, RebalancePlan
 from stock_analyzer.reporting.health import (
     build_portfolio_health,
     decision_items,
     render_health_html,
 )
+from stock_analyzer.schemas.rebalance import RebalanceAction, RebalancePlan
 
 IDEA_A = {"ticker": "ANET", "rank": 1, "pick_date": "2026-09-17", "sector": "Technology"}
 IDEA_B = {"ticker": "AMP", "rank": 3, "pick_date": "2026-09-17", "sector": "Financials"}

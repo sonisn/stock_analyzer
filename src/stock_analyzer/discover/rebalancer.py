@@ -22,8 +22,8 @@ from ..llm import (
     reasoning_settings,
 )
 from ..logging import get_logger
-from ..models.llm import HoldingReview
-from ..models.rebalance import RebalancePlan
+from ..schemas.llm import HoldingReview
+from ..schemas.rebalance import RebalancePlan
 from .answer_checks import rebalancer_check
 from .rebalancer_prompt import _build_rebalancer_instructions
 

@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import re
 
-from ..models.llm import RankerPick
-from ..models.market import RealizedVolatility
+from ..schemas.llm import RankerPick
+from ..schemas.market import RealizedVolatility
 
 # How many "horizon-scaled standard deviations" a bull target may imply
 # before being flagged. 4 sigma over the horizon is already an extreme

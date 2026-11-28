@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from stock_analyzer.cli.discover_steps.helpers import _format_risk_parity_block
-from stock_analyzer.models.llm import RankerOutput, RankerPick
-from stock_analyzer.models.market import RealizedVolatility
+from stock_analyzer.schemas.llm import RankerOutput, RankerPick
+from stock_analyzer.schemas.market import RealizedVolatility
 
 
 def _pick(ticker: str) -> RankerPick:

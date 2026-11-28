@@ -52,9 +52,9 @@ def main(argv: list[str] | None = None) -> None:
     from ..data import yf_gateway
     from ..data.industry_groups import sector_map
     from ..data.universe_base import all_us_2b, sp500
-    from ..model import factor_study as fs
-    from ..model.dataset import panel_from_bars
-    from ..model.sec_history import build_panel
+    from ..ml import factor_study as fs
+    from ..ml.dataset import panel_from_bars
+    from ..ml.sec_history import build_panel
 
     universe = sorted(sp500() if args.universe == "sp500" else {*all_us_2b(), *sp500()})
     label = "S&P 500" if args.universe == "sp500" else "US $2B+"

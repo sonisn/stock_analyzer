@@ -3,12 +3,8 @@
 from __future__ import annotations
 
 from stock_analyzer.discover.cc_validation import validate_option_writes
-from stock_analyzer.models.portfolio import EligibleHolding
-from stock_analyzer.models.rebalance import (
-    OptionWrite,
-    RebalanceAction,
-    RebalancePlan,
-)
+from stock_analyzer.schemas.portfolio import EligibleHolding
+from stock_analyzer.schemas.rebalance import OptionWrite, RebalanceAction, RebalancePlan
 
 
 def _ow(ticker: str, contracts: int = 1, account: str = "Test Account") -> OptionWrite:

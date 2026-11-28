@@ -20,7 +20,7 @@ from typing import Any, Literal, Protocol
 from ..config import Settings
 from ..http_client import HttpClient, RetryPolicy
 from ..logging import get_logger
-from ..models.market import OptionChain, OptionQuote
+from ..schemas.market import OptionChain, OptionQuote
 from . import frames, yf_gateway
 
 logger = get_logger(__name__)

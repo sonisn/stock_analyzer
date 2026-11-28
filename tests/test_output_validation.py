@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from stock_analyzer.discover.output_validation import validate_pick_scenarios
-from stock_analyzer.models.llm import RankerPick, Scenario
-from stock_analyzer.models.market import RealizedVolatility
+from stock_analyzer.schemas.llm import RankerPick, Scenario
+from stock_analyzer.schemas.market import RealizedVolatility
 
 
 def _pick(scenarios: list[Scenario], time_horizon: str = "6-12 months") -> RankerPick:

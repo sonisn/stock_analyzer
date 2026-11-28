@@ -8,12 +8,8 @@ from stock_analyzer.discover.cc_backfill import (
     _parse_sizing,
     backfill_option_writes,
 )
-from stock_analyzer.models.market import OptionChain, OptionQuote
-from stock_analyzer.models.rebalance import (
-    OptionWrite,
-    RebalanceAction,
-    RebalancePlan,
-)
+from stock_analyzer.schemas.market import OptionChain, OptionQuote
+from stock_analyzer.schemas.rebalance import OptionWrite, RebalanceAction, RebalancePlan
 
 
 def test_parse_sizing_canonical():

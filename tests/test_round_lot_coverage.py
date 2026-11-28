@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from stock_analyzer.discover.cc_eligibility import round_lot_coverage
-from stock_analyzer.models.portfolio import RoundLotCoverage
+from stock_analyzer.schemas.portfolio import RoundLotCoverage
 
 
 def test_basic_split_and_stub():

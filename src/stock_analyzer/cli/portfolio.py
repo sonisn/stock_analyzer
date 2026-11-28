@@ -233,7 +233,7 @@ class _LiveHealthSources:
 
     def pick_scorecard(self) -> dict:
         from ..discover.pick_scorecard import pick_scorecard, suggestion_scorecard
-        from ..model.labels import label_candidates
+        from ..ml.labels import label_candidates
 
         # The screen's survivors (the picks are among them), so the card can
         # set the picks against the screen's own choice. Only closed windows

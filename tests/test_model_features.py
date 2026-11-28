@@ -11,12 +11,7 @@ import polars as pl
 import pytest
 
 from stock_analyzer.data import technical_indicators as ti
-from stock_analyzer.model.features import (
-    FEATURES,
-    panel_features,
-    passes_trend_gate,
-    ticker_features,
-)
+from stock_analyzer.ml.features import FEATURES, panel_features, passes_trend_gate, ticker_features
 from tests.bars import bars, bdays
 
 

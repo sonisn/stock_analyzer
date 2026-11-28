@@ -59,8 +59,8 @@ class ReportSteps(PipelineBase):
         from datetime import date as _date
         from pathlib import Path
 
-        from ...cli.dashboard import collect
         from ...dashboard_page import render_page
+        from ..dashboard import collect
 
         try:
             data = collect(self.settings, today=_date.today())

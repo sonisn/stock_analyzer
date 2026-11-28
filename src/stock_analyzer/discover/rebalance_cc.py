@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING, Any
 
 from ..config import Settings
 from ..logging import get_logger
-from ..models.portfolio import IvHvRegime
-from ..models.rebalance import RebalancePlan
+from ..schemas.portfolio import IvHvRegime
+from ..schemas.rebalance import RebalancePlan
 
 if TYPE_CHECKING:
     from ..data.options_chain import OptionChain

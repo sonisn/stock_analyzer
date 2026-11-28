@@ -20,10 +20,7 @@ from sqlalchemy import text
 from stock_analyzer.db.repository import insert_pick, insert_run
 from stock_analyzer.db.session import exec_sql, get_session
 from stock_analyzer.discover import calibration as cal
-from stock_analyzer.models.calibration import (
-    CalibrationRecord,
-    ConvictionBucket,
-)
+from stock_analyzer.schemas.calibration import CalibrationRecord, ConvictionBucket
 from tests.bars import bars, days
 
 _EV_HORIZON = cal._EV_HORIZON_DAYS

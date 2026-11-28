@@ -13,7 +13,7 @@ from stock_analyzer.data.options_chain import (
     YFinanceChain,
     fetch_chains,
 )
-from stock_analyzer.models.market import OptionChain, OptionQuote
+from stock_analyzer.schemas.market import OptionChain, OptionQuote
 
 
 def test_optionquote_frozen_and_typed():

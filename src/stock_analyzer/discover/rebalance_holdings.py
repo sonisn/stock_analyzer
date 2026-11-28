@@ -6,7 +6,7 @@ from typing import Any
 
 from ..data.filing_evidence import prefer_pack
 from ..logging import get_logger
-from ..models.llm import HoldingReview
+from ..schemas.llm import HoldingReview
 from .tax_lot_helper import enrich_tax_lots_with_impact
 
 logger = get_logger(__name__)

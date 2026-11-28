@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from ..llm import ModelAgent, Provider, fallback_builder, reasoning_settings, run_with_fallback
 from ..logging import get_logger
-from ..models.llm import Allocation, CorrelatedPair, SizerOutput
+from ..schemas.llm import Allocation, CorrelatedPair, SizerOutput
 from .answer_checks import sizer_check
 
 logger = get_logger(__name__)

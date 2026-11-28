@@ -26,7 +26,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from ..data.transactions import _coerce_date, _extract_ticker, is_option_activity
-from ..models.portfolio import long_term_on
+from ..schemas.portfolio import long_term_on
 from .tax_lot_helper import long_term_rate, short_term_rate
 
 SOON_DAYS = 60

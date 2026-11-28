@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from stock_analyzer.discover.rebalance_holdings import flag_drawdown_reviews
-from stock_analyzer.models.llm import HoldingReview
+from stock_analyzer.schemas.llm import HoldingReview
 
 
 def _review(ticker: str = "AAPL", **overrides) -> HoldingReview:

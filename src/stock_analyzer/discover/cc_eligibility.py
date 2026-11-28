@@ -14,12 +14,12 @@ import math
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
-from ..models.llm import HoldingReview
-from ..models.market import OptionChain, OptionQuote
-from ..models.portfolio import EligibleHolding, IvHvRegime, RoundLotCoverage
+from ..schemas.llm import HoldingReview
+from ..schemas.market import OptionChain, OptionQuote
+from ..schemas.portfolio import EligibleHolding, IvHvRegime, RoundLotCoverage
 
 if TYPE_CHECKING:
-    from ..models.market import RealizedVolatility
+    from ..schemas.market import RealizedVolatility
 
 __all__ = [
     "EligibleHolding",

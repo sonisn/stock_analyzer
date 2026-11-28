@@ -12,7 +12,7 @@ from stock_analyzer.cli.rebalance import RebalancePipeline
 from stock_analyzer.cli.rebalance_steps import plan_steps
 from stock_analyzer.config import Settings
 from stock_analyzer.discover.rebalancer import RebalancePlanUnparseable
-from stock_analyzer.models.rebalance import RebalanceAction, RebalancePlan
+from stock_analyzer.schemas.rebalance import RebalanceAction, RebalancePlan
 
 PLAN = RebalancePlan(
     status="ACTION",

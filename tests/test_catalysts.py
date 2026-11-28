@@ -22,7 +22,7 @@ from stock_analyzer.discover.catalysts import (
 from stock_analyzer.discover.ranker import Ranker
 from stock_analyzer.discover.rebalance_holdings import build_holding_review_payloads
 from stock_analyzer.discover.report import Section, render_html_email, render_pdf
-from stock_analyzer.models.llm import AnalystReport, Catalyst, HoldingReview, RankerOutput
+from stock_analyzer.schemas.llm import AnalystReport, Catalyst, HoldingReview, RankerOutput
 
 TODAY = date(2026, 9, 17)
 

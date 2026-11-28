@@ -145,7 +145,7 @@ class PickCatalyst(SQLModel, table=True):
 
 class HoldingReviewRow(SQLModel, table=True):
     """ORM table for holdings reviews. The `Row` suffix avoids collision
-    with `stock_analyzer.models.llm.HoldingReview` (the Pydantic DTO that
+    with `stock_analyzer.schemas.llm.HoldingReview` (the Pydantic DTO that
     represents the LLM's structured output)."""
 
     __tablename__ = "holdings_reviews"

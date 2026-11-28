@@ -13,9 +13,9 @@ from sqlalchemy import text
 
 from stock_analyzer.db.repository import insert_candidate, insert_run
 from stock_analyzer.db.session import exec_sql, get_session
-from stock_analyzer.model.dataset import PricePanel, build_dataset, forward_excess
-from stock_analyzer.model.labels import label_candidates
-from stock_analyzer.model.ranker_model import (
+from stock_analyzer.ml.dataset import PricePanel, build_dataset, forward_excess
+from stock_analyzer.ml.labels import label_candidates
+from stock_analyzer.ml.ranker_model import (
     ActiveModel,
     load_active_model,
     save_model,
@@ -94,7 +94,7 @@ def test_walk_forward_finds_a_planted_signal_and_rejects_noise():
 
 
 def test_training_rows_are_purged_before_each_test_block(monkeypatch):
-    from stock_analyzer.model import ranker_model as rm
+    from stock_analyzer.ml import ranker_model as rm
 
     seen = []
     real_fit = rm.fit_ridge
@@ -176,7 +176,7 @@ def test_label_backfill_writes_matured_outcomes_once(tmp_path):
 
 def test_label_backfill_stops_asking_for_tickers_yahoo_never_priced(tmp_path, monkeypatch):
     from stock_analyzer.data import bar_store
-    from stock_analyzer.model import labels
+    from stock_analyzer.ml import labels
 
     monkeypatch.setenv("YF_BARS_DIR", str(tmp_path / "bars"))
     db = str(tmp_path / "l.db")
@@ -255,7 +255,7 @@ def test_screen_uses_only_an_accepted_model_and_shadows_the_rest(tmp_path, accep
     from types import SimpleNamespace
 
     from stock_analyzer.cli.discover import DiscoverPipeline
-    from stock_analyzer.model.ranker_model import ModelResult
+    from stock_analyzer.ml.ranker_model import ModelResult
 
     db = str(tmp_path / "s.db")
     save_model(
@@ -334,7 +334,7 @@ def test_shadow_scores_are_graded_against_realized_outcomes(tmp_path):
     import json
 
     from stock_analyzer.db.tables import CandidateOutcome
-    from stock_analyzer.model.labels import grade_shadow_scores
+    from stock_analyzer.ml.labels import grade_shadow_scores
 
     db = str(tmp_path / "g.db")
     with get_session(db) as session:
@@ -389,7 +389,7 @@ def test_shadow_scores_are_graded_against_realized_outcomes(tmp_path):
 
 def test_shadow_windows_count_only_non_overlapping_dates(tmp_path):
     from stock_analyzer.db.tables import CandidateOutcome
-    from stock_analyzer.model.labels import grade_shadow_scores
+    from stock_analyzer.ml.labels import grade_shadow_scores
 
     db = str(tmp_path / "w.db")
     # Weekly entry dates; a 21-day window closes ~a month later, so the

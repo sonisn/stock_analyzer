@@ -19,7 +19,7 @@ from ..llm import (
     run_with_fallback,
 )
 from ..logging import get_logger
-from ..models.llm import HoldingReview
+from ..schemas.llm import HoldingReview
 from ..serialization import dumps_prompt
 from .answer_checks import reviewer_check
 

@@ -5,9 +5,9 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-from ..models.rebalance import RebalancePlan
-from ..models.reports import PreMortem, Section
-from ..models.track_record import TrackRecord
+from ..schemas.rebalance import RebalancePlan
+from ..schemas.reports import PreMortem, Section
+from ..schemas.track_record import TrackRecord
 from .report_sections import (
     append_analyst_targets,
     append_thesis_check_section,
@@ -571,7 +571,7 @@ def append_holding_review_sections(
 ) -> None:
     sections.append(Section(kind="page_break"))
     sections.append(Section(kind="heading", text="Per-holding reviews", level=1))
-    from ..models.llm import HoldingReview
+    from ..schemas.llm import HoldingReview
     from .catalysts import catalysts_to_dicts
 
     for ticker in sorted(holdings_reviews.keys()):

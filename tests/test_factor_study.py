@@ -9,8 +9,8 @@ import numpy as np
 import polars as pl
 import pytest
 
-from stock_analyzer.model import factor_study as fs
-from stock_analyzer.model import sec_history as sh
+from stock_analyzer.ml import factor_study as fs
+from stock_analyzer.ml import sec_history as sh
 
 
 def _flow(start: str, end: str, val: float, filed: str) -> dict:

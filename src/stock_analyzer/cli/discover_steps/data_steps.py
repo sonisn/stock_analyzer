@@ -522,7 +522,7 @@ class DataSteps(PipelineBase):
         picks against."""
         from ...data.insider_buying import clusters
         from ...discover.evidence import evidence_scores
-        from ...model.sec_history import current_gross_profitability
+        from ...ml.sec_history import current_gross_profitability
 
         passed = [c for c in candidates if c["passed_filter"] and c["score_breakdown"]]
         if not passed:

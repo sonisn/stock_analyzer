@@ -25,7 +25,7 @@ import re
 from typing import Any
 
 from ..logging import get_logger
-from ..models.rebalance import RebalanceAction, RebalancePlan
+from ..schemas.rebalance import RebalanceAction, RebalancePlan
 
 logger = get_logger(__name__)
 

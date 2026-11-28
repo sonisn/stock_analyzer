@@ -17,7 +17,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from ..logging import get_logger
-from ..models.llm import Catalyst
+from ..schemas.llm import Catalyst
 
 logger = get_logger(__name__)
 

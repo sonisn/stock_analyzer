@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> None:
 
     def labels() -> None:
         from ..db.backfill import backfill_pick_forecasts
-        from ..model.labels import label_candidates
+        from ..ml.labels import label_candidates
 
         filled = {k: v for k, v in backfill_pick_forecasts(db).items() if v}
         if filled:
@@ -65,8 +65,8 @@ def main(argv: list[str] | None = None) -> None:
         print(f"New candidate outcomes labeled: {label_candidates(db)}")
 
     def train() -> None:
-        from ..model.dataset import build_dataset, load_panel
-        from ..model.ranker_model import format_model_report, save_model, walk_forward
+        from ..ml.dataset import build_dataset, load_panel
+        from ..ml.ranker_model import format_model_report, save_model, walk_forward
 
         panel = load_panel(list(sp500()), settings.model_cache_dir, years=15)
         result = walk_forward(
@@ -77,7 +77,7 @@ def main(argv: list[str] | None = None) -> None:
         print(f"Saved as model version {save_model(db, result)}")
 
     def shadow() -> None:
-        from ..model.labels import grade_shadow_scores
+        from ..ml.labels import grade_shadow_scores
 
         g = grade_shadow_scores(db, horizon=21)
         if not g["dates"]:

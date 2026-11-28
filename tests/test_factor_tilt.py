@@ -5,7 +5,7 @@ rescoring — pure function over already-computed score_breakdown dicts."""
 from __future__ import annotations
 
 from stock_analyzer.discover.factor_tilt import average_factor_tilts, compute_factor_tilt
-from stock_analyzer.models.market import RealizedVolatility
+from stock_analyzer.schemas.market import RealizedVolatility
 
 
 def _breakdown(**overrides) -> dict:

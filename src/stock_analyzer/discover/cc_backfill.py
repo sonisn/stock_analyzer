@@ -24,8 +24,8 @@ from datetime import date
 from typing import Any
 
 from ..logging import get_logger
-from ..models.market import OptionChain
-from ..models.rebalance import OptionWrite, RebalancePlan
+from ..schemas.market import OptionChain
+from ..schemas.rebalance import OptionWrite, RebalancePlan
 
 logger = get_logger(__name__)
 

@@ -344,7 +344,7 @@ only free data and no LLM calls:
   hard rules, computed with `screen.py` itself), plus gross profitability
   and the earnings surprise, read point-in-time from SEC company facts:
   only what had been *filed* by each month-end counts
-  (`model/sec_history.py`; files cached 30 days). Market cap uses the
+  (`ml/sec_history.py`; files cached 30 days). Market cap uses the
   actually traded close (the bar store's are split- and dividend-adjusted).
   Financials are excluded.
 - **Risk** — whether volatility persists, the low-volatility quintiles, and

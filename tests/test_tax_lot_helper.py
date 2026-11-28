@@ -156,7 +156,7 @@ def test_missing_or_empty_lots_is_a_no_op():
 def test_long_term_starts_the_day_after_the_anniversary():
     from datetime import date
 
-    from stock_analyzer.models.portfolio import Lot, long_term_on
+    from stock_analyzer.schemas.portfolio import Lot, long_term_on
 
     assert long_term_on(date(2025, 1, 10)) == date(2026, 1, 11)
     assert long_term_on(date(2024, 2, 29)) == date(2025, 3, 1)

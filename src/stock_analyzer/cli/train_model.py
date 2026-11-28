@@ -22,10 +22,10 @@ from dotenv import load_dotenv
 from ..config import Settings
 from ..data.universe_base import sp500
 from ..logging import get_logger
-from ..model.dataset import DATASET_HORIZONS, build_dataset, load_panel
-from ..model.fundamental_features import FUNDAMENTAL_FEATURES
-from ..model.labels import label_candidates
-from ..model.ranker_model import format_model_report, save_model, walk_forward
+from ..ml.dataset import DATASET_HORIZONS, build_dataset, load_panel
+from ..ml.fundamental_features import FUNDAMENTAL_FEATURES
+from ..ml.labels import label_candidates
+from ..ml.ranker_model import format_model_report, save_model, walk_forward
 
 logger = get_logger(__name__)
 
@@ -41,7 +41,7 @@ def _point_in_time(args, universe: list[str], panel, settings):
         return None
     from datetime import timedelta
 
-    from ..model.fundamental_features import (
+    from ..ml.fundamental_features import (
         align_to_dates,
         fetch_history,
         fill_cross_section,

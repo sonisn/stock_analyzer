@@ -27,7 +27,7 @@ from ...discover.sizer import (
     format_sector_exposure_block,
 )
 from ...logging import get_logger
-from ...model.ranker_model import load_latest_model, score_percentiles, screen_points
+from ...ml.ranker_model import load_latest_model, score_percentiles, screen_points
 from ...serialization import dumps_prompt
 from ...usage import BUDGET
 from ..pipeline_base import PipelineBase
@@ -324,7 +324,7 @@ class AnalysisSteps(PipelineBase):
             return "sizer: no picks; skipping"
         # Build deterministic EV table from the ranker's probability-weighted
         # scenarios — feeds Sizer as primary ranking signal.
-        from ...models.llm import RankerOutput
+        from ...schemas.llm import RankerOutput
 
         ev_table = _format_ev_table(self.state.get("ranker_output"))
         agreement_block = _format_agreement_block(self.state.get("ranker_output"))

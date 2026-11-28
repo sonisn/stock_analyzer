@@ -19,7 +19,7 @@ import math
 from datetime import date, timedelta
 
 from ..logging import get_logger
-from ..models.market import RealizedVolatility
+from ..schemas.market import RealizedVolatility
 
 logger = get_logger(__name__)
 

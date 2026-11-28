@@ -61,7 +61,7 @@ from ..db.track_record import (
     fetch_recent_verdict_runs,
 )
 from ..logging import get_logger
-from ..models.track_record import (
+from ..schemas.track_record import (
     Direction,
     DirectionStats,
     HorizonStats,

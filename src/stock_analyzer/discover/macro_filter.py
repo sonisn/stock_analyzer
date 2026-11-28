@@ -17,7 +17,7 @@ from __future__ import annotations
 from typing import TypeIs
 
 from ..logging import get_logger
-from ..models.llm import RankerOutput
+from ..schemas.llm import RankerOutput
 
 logger = get_logger(__name__)
 

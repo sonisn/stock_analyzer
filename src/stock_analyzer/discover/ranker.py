@@ -24,7 +24,7 @@ from ..llm import (
     run_with_fallback,
 )
 from ..logging import get_logger
-from ..models.llm import AnalystReport, RankerOutput
+from ..schemas.llm import AnalystReport, RankerOutput
 from ..usage import BUDGET, estimate_cost
 from .answer_checks import ranker_check
 from .catalysts import format_catalyst_block

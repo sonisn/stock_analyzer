@@ -22,7 +22,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from ..logging import get_logger
-from ..models.portfolio import Lot, TickerTaxSummary, TickerTaxSummaryMut
+from ..schemas.portfolio import Lot, TickerTaxSummary, TickerTaxSummaryMut
 from .brokerage import _client, _credentials, _extract_ticker, _unwrap
 
 logger = get_logger(__name__)

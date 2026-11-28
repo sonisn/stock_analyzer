@@ -2,7 +2,7 @@
 forward excess-return labels.
 
 Fundamentals are optional and, when present, strictly point-in-time: see
-`model/fundamental_features.py`, which reads each filing as of the date
+`ml/fundamental_features.py`, which reads each filing as of the date
 it was published rather than as it reads today.
 
 The universe is today's S&P 500 list (`data/universe_base.py`), which is

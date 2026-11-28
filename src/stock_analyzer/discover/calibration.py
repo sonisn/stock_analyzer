@@ -46,12 +46,7 @@ from typing import Any
 from ..data import frames
 from ..db.session import exec_sql, get_session
 from ..logging import get_logger
-from ..models.calibration import (
-    CalibrationRecord,
-    ConvictionBucket,
-    EVError,
-    ScenarioReliability,
-)
+from ..schemas.calibration import CalibrationRecord, ConvictionBucket, EVError, ScenarioReliability
 from .track_record import _close_on_or_after, _close_on_or_before, _fetch_history
 
 logger = get_logger(__name__)

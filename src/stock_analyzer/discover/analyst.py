@@ -17,7 +17,7 @@ from ..llm import (
     run_with_fallback,
 )
 from ..logging import get_logger
-from ..models.llm import AnalystReport
+from ..schemas.llm import AnalystReport
 from ..serialization import dumps_prompt
 
 logger = get_logger(__name__)

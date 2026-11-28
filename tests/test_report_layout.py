@@ -9,8 +9,8 @@ from __future__ import annotations
 from typing import Any
 
 from stock_analyzer.discover.report_sections import _primary_reject_reason, build_sections
-from stock_analyzer.models.llm import CorrelatedPair, RankerOutput, RankerPick
-from stock_analyzer.models.reports import Section
+from stock_analyzer.schemas.llm import CorrelatedPair, RankerOutput, RankerPick
+from stock_analyzer.schemas.reports import Section
 
 
 def _pick(ticker: str = "NVDA") -> RankerPick:

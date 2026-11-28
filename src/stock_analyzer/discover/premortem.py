@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from ..llm import InvalidOutputError, ModelAgent, OutputTruncatedError, Provider, reasoning_settings
 from ..logging import get_logger
-from ..models.reports import PreMortem
+from ..schemas.reports import PreMortem
 
 logger = get_logger(__name__)
 

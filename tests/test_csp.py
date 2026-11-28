@@ -26,9 +26,9 @@ from stock_analyzer.discover.rebalance_sections import append_csp_section
 from stock_analyzer.discover.rebalancer import REBALANCER_INSTRUCTIONS
 from stock_analyzer.discover.report_html import render_html_email
 from stock_analyzer.discover.report_pdf import render_pdf
-from stock_analyzer.models.market import OptionChain, OptionQuote
-from stock_analyzer.models.portfolio import CspCandidate
-from stock_analyzer.models.rebalance import CashSecuredPut, RebalanceAction, RebalancePlan
+from stock_analyzer.schemas.market import OptionChain, OptionQuote
+from stock_analyzer.schemas.portfolio import CspCandidate
+from stock_analyzer.schemas.rebalance import CashSecuredPut, RebalanceAction, RebalancePlan
 from tests.clock import frozen_date
 
 TODAY = date(2026, 9, 18)
@@ -601,7 +601,7 @@ def test_unnamed_buys_cannot_be_double_spent_per_account():
     """A BUY that names no account still spends cash, so no account may
     claim more put room than the whole plan leaves."""
     from stock_analyzer.discover.csp_validation import cash_left_for_puts
-    from stock_analyzer.models.rebalance import RebalanceAction
+    from stock_analyzer.schemas.rebalance import RebalanceAction
 
     plan = _plan([], [RebalanceAction(ticker="NVDA", action="BUY", sizing="$18,000")])
     budget, room, notes = cash_left_for_puts(
@@ -618,7 +618,7 @@ def test_unnamed_buys_cannot_be_double_spent_per_account():
 
 def test_a_buy_that_names_its_account_still_only_charges_that_account():
     from stock_analyzer.discover.csp_validation import cash_left_for_puts
-    from stock_analyzer.models.rebalance import RebalanceAction
+    from stock_analyzer.schemas.rebalance import RebalanceAction
 
     plan = _plan(
         [], [RebalanceAction(ticker="NVDA", action="BUY", sizing="$5,000 in Traditional IRA")]
@@ -641,7 +641,7 @@ def test_cheap_put_premium_is_held_back_like_call_premium():
     through."""
     from stock_analyzer.config import Settings
     from stock_analyzer.discover import rebalance_csp
-    from stock_analyzer.models.market import RealizedVolatility
+    from stock_analyzer.schemas.market import RealizedVolatility
 
     state = {
         "cash_balance": 110_000.0,

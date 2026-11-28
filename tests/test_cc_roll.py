@@ -17,7 +17,7 @@ from stock_analyzer.discover.cc_roll import (
     roll_candidates,
     roll_suggestion,
 )
-from stock_analyzer.models.market import OptionChain, OptionQuote
+from stock_analyzer.schemas.market import OptionChain, OptionQuote
 
 TODAY = date(2026, 9, 20)
 NEAR = date(2026, 12, 18)

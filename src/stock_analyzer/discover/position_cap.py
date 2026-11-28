@@ -21,7 +21,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..logging import get_logger
-from ..models.rebalance import RebalancePlan
+from ..schemas.rebalance import RebalancePlan
 from .csp_validation import estimate_action_dollars
 from .sale_validation import BUY_ACTIONS, SALE_ACTIONS, _account, note_adjustments
 

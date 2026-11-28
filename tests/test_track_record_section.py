@@ -7,7 +7,7 @@ from typing import Any
 from stock_analyzer.discover.report_html import render_html_email
 from stock_analyzer.discover.report_pdf import render_pdf
 from stock_analyzer.discover.report_sections import append_track_record_section
-from stock_analyzer.models.track_record import (
+from stock_analyzer.schemas.track_record import (
     Direction,
     DirectionStats,
     HorizonStats,

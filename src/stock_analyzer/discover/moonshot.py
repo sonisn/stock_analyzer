@@ -44,7 +44,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from ..logging import get_logger
-from ..model.sec_history import (
+from ..ml.sec_history import (
     FLOWS,
     Known,
     Shares,
@@ -395,7 +395,7 @@ def live_snapshots(
     splits from the bar store. Tickers the SEC has no facts for are left out."""
     from ..data import yf_gateway
     from ..data.sec_edgar import load_ticker_cik_map
-    from ..model.sec_history import FACTS_MAX_AGE_DAYS, company_facts, splits_of
+    from ..ml.sec_history import FACTS_MAX_AGE_DAYS, company_facts, splits_of
 
     ciks = load_ticker_cik_map()
     bars = yf_gateway.daily_bars_many(tickers, start=today - timedelta(days=800), what="moonshot")

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from stock_analyzer.discover.macro_filter import apply_macro_veto
-from stock_analyzer.models.llm import RankerOutput, RankerPick
+from stock_analyzer.schemas.llm import RankerOutput, RankerPick
 
 _RISK_OFF = {"yield_spread_10y_2y": -0.25, "vix": 35.0}
 _RISK_ON = {"yield_spread_10y_2y": 0.80, "vix": 14.0}

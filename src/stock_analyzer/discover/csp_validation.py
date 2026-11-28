@@ -26,9 +26,9 @@ from collections.abc import Callable
 from datetime import date
 
 from ..logging import get_logger
-from ..models.market import OptionChain, OptionQuote
-from ..models.portfolio import CspCandidate
-from ..models.rebalance import CashSecuredPut, RebalanceAction, RebalancePlan
+from ..schemas.market import OptionChain, OptionQuote
+from ..schemas.portfolio import CspCandidate
+from ..schemas.rebalance import CashSecuredPut, RebalanceAction, RebalancePlan
 
 logger = get_logger(__name__)
 

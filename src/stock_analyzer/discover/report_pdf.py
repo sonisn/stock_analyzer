@@ -37,8 +37,8 @@ from reportlab.platypus import (
 )
 
 from ..logging import get_logger
-from ..models.reports import Section
 from ..reporting.target_bar import analyst_target_text
+from ..schemas.reports import Section
 from .report_html import (
     _GRID,
     _INK,

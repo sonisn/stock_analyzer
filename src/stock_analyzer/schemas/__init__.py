@@ -6,6 +6,6 @@ and report-section IR — separated from the I/O / orchestration code
 that produces and consumes them.
 
 Callsites import the specific submodule they need, e.g.
-``from stock_analyzer.models.llm import RankerOutput``. There are no
+``from stock_analyzer.schemas.llm import RankerOutput``. There are no
 re-exports at the package root so the dependency graph stays explicit.
 """

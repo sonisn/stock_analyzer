@@ -14,9 +14,9 @@ from typing import Any
 
 from ..config import Settings
 from ..logging import get_logger
-from ..models.market import OptionChain, OptionQuote
-from ..models.portfolio import CspCandidate
-from ..models.rebalance import RebalancePlan
+from ..schemas.market import OptionChain, OptionQuote
+from ..schemas.portfolio import CspCandidate
+from ..schemas.rebalance import RebalancePlan
 from .rebalance_cc import earnings_dates_from_signals
 
 logger = get_logger(__name__)

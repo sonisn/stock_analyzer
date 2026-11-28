@@ -35,7 +35,7 @@ from ..llm import (
     run_with_fallback,
 )
 from ..logging import get_logger
-from ..models.llm import MarketThemes
+from ..schemas.llm import MarketThemes
 
 logger = get_logger(__name__)
 

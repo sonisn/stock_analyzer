@@ -11,9 +11,9 @@ from stock_analyzer.discover.cc_eligibility import (
     eligible_holdings_per_account,
     round_lot_coverage,
 )
-from stock_analyzer.models.llm import HoldingReview, Verdict
-from stock_analyzer.models.market import OptionChain, OptionQuote
-from stock_analyzer.models.portfolio import EligibleHolding
+from stock_analyzer.schemas.llm import HoldingReview, Verdict
+from stock_analyzer.schemas.market import OptionChain, OptionQuote
+from stock_analyzer.schemas.portfolio import EligibleHolding
 
 
 def _pos(units: int) -> dict[str, float | int]:
@@ -452,7 +452,7 @@ def test_format_chain_row_handles_nan():
 
 
 def test_context_block_renders_iv_hv_regime_when_provided():
-    from stock_analyzer.models.portfolio import IvHvRegime
+    from stock_analyzer.schemas.portfolio import IvHvRegime
 
     positions: dict[str, dict[str, float]] = {"NVDA": {"units": 400}}
     elig = {"NVDA": _elig_list("NVDA", 400)}
@@ -499,11 +499,7 @@ def test_compute_iv_hv_regime_elevated():
     from datetime import datetime
 
     from stock_analyzer.discover.cc_eligibility import compute_iv_hv_regime
-    from stock_analyzer.models.market import (
-        OptionChain,
-        OptionQuote,
-        RealizedVolatility,
-    )
+    from stock_analyzer.schemas.market import OptionChain, OptionQuote, RealizedVolatility
 
     chain = OptionChain(
         ticker="X",
@@ -534,11 +530,7 @@ def test_compute_iv_hv_regime_average():
     from datetime import datetime
 
     from stock_analyzer.discover.cc_eligibility import compute_iv_hv_regime
-    from stock_analyzer.models.market import (
-        OptionChain,
-        OptionQuote,
-        RealizedVolatility,
-    )
+    from stock_analyzer.schemas.market import OptionChain, OptionQuote, RealizedVolatility
 
     chain = OptionChain(
         ticker="X",
@@ -568,11 +560,7 @@ def test_compute_iv_hv_regime_depressed():
     from datetime import datetime
 
     from stock_analyzer.discover.cc_eligibility import compute_iv_hv_regime
-    from stock_analyzer.models.market import (
-        OptionChain,
-        OptionQuote,
-        RealizedVolatility,
-    )
+    from stock_analyzer.schemas.market import OptionChain, OptionQuote, RealizedVolatility
 
     chain = OptionChain(
         ticker="X",
@@ -608,8 +596,8 @@ def test_build_cc_context_block_renders_per_account_blocks():
     """A ticker with two eligible accounts renders two account subsections."""
     from datetime import datetime as _dt
 
-    from stock_analyzer.models.market import OptionChain
-    from stock_analyzer.models.portfolio import EligibleHolding, RoundLotCoverage
+    from stock_analyzer.schemas.market import OptionChain
+    from stock_analyzer.schemas.portfolio import EligibleHolding, RoundLotCoverage
 
     eligible = {
         "NVDA": [
@@ -661,8 +649,8 @@ def test_build_cc_context_block_handles_single_account_per_ticker():
     """Most tickers have one eligible account — the block still renders."""
     from datetime import datetime as _dt
 
-    from stock_analyzer.models.market import OptionChain
-    from stock_analyzer.models.portfolio import EligibleHolding
+    from stock_analyzer.schemas.market import OptionChain
+    from stock_analyzer.schemas.portfolio import EligibleHolding
 
     eligible = {
         "NVDA": [

@@ -204,9 +204,9 @@ def fetch_technicals(ticker: str) -> dict[str, Any] | None:
 
 
 def _model_features(hist: pl.DataFrame) -> dict[str, float | None]:
-    """Inputs for the forward-return model (model/features.py), from the
+    """Inputs for the forward-return model (ml/features.py), from the
     history already fetched here — no extra request."""
-    from ..model.features import ticker_features
+    from ..ml.features import ticker_features
 
     spy = _spy_history()
     if spy is None:

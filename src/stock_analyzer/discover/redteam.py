@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from ..llm import ModelAgent, Provider, fallback_builder, reasoning_settings, run_with_fallback
 from ..logging import get_logger
-from ..models.llm import RedTeamOutput
+from ..schemas.llm import RedTeamOutput
 from .answer_checks import redteam_check
 
 logger = get_logger(__name__)

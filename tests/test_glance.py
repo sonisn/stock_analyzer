@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from stock_analyzer.discover.rebalance_sections import append_rebalance_glance
 from stock_analyzer.discover.report_sections import build_sections
-from stock_analyzer.models.llm import Allocation, RankerOutput, RankerPick, SizerOutput
-from stock_analyzer.models.rebalance import RebalanceAction, RebalancePlan
+from stock_analyzer.schemas.llm import Allocation, RankerOutput, RankerPick, SizerOutput
+from stock_analyzer.schemas.rebalance import RebalanceAction, RebalancePlan
 
 
 def _pick(rank: int, ticker: str, agreement: float | None, voters: list[str] | None) -> RankerPick:

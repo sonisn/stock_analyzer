@@ -4,7 +4,7 @@ combined allocation for a flagged correlated pair never exceeds the cap."""
 from __future__ import annotations
 
 from stock_analyzer.discover.sizer import enforce_correlation_caps, enforce_earnings_blackout
-from stock_analyzer.models.llm import Allocation, CorrelatedPair, SizerOutput
+from stock_analyzer.schemas.llm import Allocation, CorrelatedPair, SizerOutput
 
 
 def _alloc(ticker: str, *, pct: float | None = None, usd: float | None = None) -> Allocation:

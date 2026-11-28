@@ -137,7 +137,7 @@ def test_the_put_side_now_has_the_same_vol_floor_as_the_call_side():
 
 
 def _ranker_and_sizer():
-    from stock_analyzer.models.llm import Allocation, RankerOutput, RankerPick, SizerOutput
+    from stock_analyzer.schemas.llm import Allocation, RankerOutput, RankerPick, SizerOutput
 
     pick = RankerPick(
         rank=1,

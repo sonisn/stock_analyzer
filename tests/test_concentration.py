@@ -15,7 +15,6 @@ from stock_analyzer.discover.concentration import (
     vol_cap_pct,
 )
 from stock_analyzer.discover.position_cap import cap_positions
-from stock_analyzer.models.rebalance import RebalanceAction, RebalanceActionType, RebalancePlan
 from stock_analyzer.reporting.health import PortfolioHealth, decision_items, render_health_html
 from stock_analyzer.reporting.portfolio_drawdown import (
     Drawdown,
@@ -24,6 +23,7 @@ from stock_analyzer.reporting.portfolio_drawdown import (
     change_between,
     drawdown,
 )
+from stock_analyzer.schemas.rebalance import RebalanceAction, RebalanceActionType, RebalancePlan
 
 END = date(2026, 11, 25)
 

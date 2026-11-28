@@ -350,7 +350,7 @@ class RebalancePlanSteps(PipelineBase):
             self.state["premortem"] = None
             return "premortem: skipped (plan recommends no action)"
         # Format the holdings_reviews into a single text blob for the agent.
-        from ...models.llm import HoldingReview
+        from ...schemas.llm import HoldingReview
 
         reviews_text = "\n\n".join(
             f"=== {ticker} ===\n{r.full_text if isinstance(r, HoldingReview) else r}"

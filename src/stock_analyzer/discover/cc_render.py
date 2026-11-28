@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..models.portfolio import RoundLotCoverage
-from ..models.rebalance import RebalancePlan
+from ..schemas.portfolio import RoundLotCoverage
+from ..schemas.rebalance import RebalancePlan
 
 
 def compute_premium_income(

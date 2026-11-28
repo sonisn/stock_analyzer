@@ -10,7 +10,7 @@ from stock_analyzer.data.options_symbols import (
     is_option_symbol,
     parse_occ,
 )
-from stock_analyzer.models.market import OCCParseError
+from stock_analyzer.schemas.market import OCCParseError
 
 
 def test_parse_call():

@@ -6,11 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from stock_analyzer.config import Settings
-from stock_analyzer.models.rebalance import (
-    OptionWrite,
-    RebalanceAction,
-    RebalancePlan,
-)
+from stock_analyzer.schemas.rebalance import OptionWrite, RebalanceAction, RebalancePlan
 
 
 def test_cc_defaults():
@@ -132,7 +128,7 @@ def test_eligible_holding_requires_account():
     import pytest
     from pydantic import ValidationError
 
-    from stock_analyzer.models.portfolio import EligibleHolding
+    from stock_analyzer.schemas.portfolio import EligibleHolding
 
     with pytest.raises(ValidationError):
         EligibleHolding(  # ty: ignore[missing-argument]
@@ -145,7 +141,7 @@ def test_eligible_holding_requires_account():
 
 
 def test_eligible_holding_carries_account_and_tax_status():
-    from stock_analyzer.models.portfolio import EligibleHolding
+    from stock_analyzer.schemas.portfolio import EligibleHolding
 
     eh = EligibleHolding(
         ticker="NVDA",
@@ -164,7 +160,7 @@ def test_optionwrite_requires_account():
     import pytest
     from pydantic import ValidationError
 
-    from stock_analyzer.models.rebalance import OptionWrite
+    from stock_analyzer.schemas.rebalance import OptionWrite
 
     with pytest.raises(ValidationError):
         OptionWrite(  # ty: ignore[missing-argument]
@@ -179,7 +175,7 @@ def test_optionwrite_requires_account():
 
 
 def test_optionwrite_carries_account():
-    from stock_analyzer.models.rebalance import OptionWrite
+    from stock_analyzer.schemas.rebalance import OptionWrite
 
     ow = OptionWrite(
         ticker="NVDA",

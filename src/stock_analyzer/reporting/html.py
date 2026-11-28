@@ -5,7 +5,7 @@ from __future__ import annotations
 import html
 import re
 
-from ..models.reports import TickerSection
+from ..schemas.reports import TickerSection
 
 TICKER_HEADER_RE = re.compile(r"^([A-Z][A-Z0-9.\-]{0,9})\s+-\s+(.+)$")
 LABEL_LINE_RE = re.compile(r"^([A-Z][A-Za-z/0-9 &-]+):\s*(.*)$")

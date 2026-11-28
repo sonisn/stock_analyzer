@@ -10,7 +10,7 @@ import pytest
 
 from stock_analyzer.config import Settings
 from stock_analyzer.discover import rebalance_cc
-from stock_analyzer.models.market import OptionChain, OptionQuote, RealizedVolatility
+from stock_analyzer.schemas.market import OptionChain, OptionQuote, RealizedVolatility
 
 EXP = date.today() + timedelta(days=38)
 

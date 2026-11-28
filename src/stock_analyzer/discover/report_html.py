@@ -17,8 +17,8 @@ from collections.abc import Callable
 from datetime import date
 from typing import Any
 
-from ..models.reports import Section
 from ..reporting.target_bar import analyst_target_html
+from ..schemas.reports import Section
 from .report_sections import (
     _FRAGILITY_COLORS,
     _LIKELIHOOD_COLOR,

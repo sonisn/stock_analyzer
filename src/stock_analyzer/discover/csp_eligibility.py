@@ -15,8 +15,8 @@ from __future__ import annotations
 import math
 from datetime import date, timedelta
 
-from ..models.market import OptionChain, OptionQuote
-from ..models.portfolio import CspCandidate
+from ..schemas.market import OptionChain, OptionQuote
+from ..schemas.portfolio import CspCandidate
 from .cc_eligibility import EARNINGS_BLACKLIST_DAYS, _format_chain_row
 
 __all__ = [

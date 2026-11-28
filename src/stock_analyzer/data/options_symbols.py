@@ -20,7 +20,7 @@ from typing import Literal, cast
 # Re-export model classes from the canonical models package. Local
 # aliases preserve the legacy import path during Phase 1; Group C will
 # delete this shim block once every callsite has migrated.
-from ..models.market import OCCParseError, ParsedOCC
+from ..schemas.market import OCCParseError, ParsedOCC
 
 __all__ = ["OCCParseError", "ParsedOCC", "is_option_symbol", "parse_occ"]
 

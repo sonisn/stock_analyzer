@@ -10,7 +10,7 @@ from ...data import yf_gateway
 from ...logging import get_logger
 
 if TYPE_CHECKING:
-    from ...models.llm import MarketThemes
+    from ...schemas.llm import MarketThemes
 
 logger = get_logger("stock_analyzer.cli.discover")
 
@@ -36,7 +36,7 @@ def _pick_forecasts(ranker_output: object) -> dict[str, dict[str, Any]]:
     `voting_providers` are the Ranker's multi-provider consensus vote for
     this pick (None on single-round runs).
     """
-    from ...models.llm import RankerOutput, expected_return_pct
+    from ...schemas.llm import RankerOutput, expected_return_pct
 
     if not isinstance(ranker_output, RankerOutput):
         return {}
@@ -66,7 +66,7 @@ def _format_ev_table(ranker_output: object) -> str:
     Format per row: ticker | E[ret] | bull P/ret | base P/ret | bear P/ret.
     Bear probabilities surfaced explicitly so the Sizer can see when a
     high-EV pick has high dispersion."""
-    from ...models.llm import RankerOutput, expected_return_pct
+    from ...schemas.llm import RankerOutput, expected_return_pct
 
     if not isinstance(ranker_output, RankerOutput):
         return ""
@@ -101,7 +101,7 @@ def _format_agreement_block(ranker_output: object) -> str:
 
     Empty when the ranker ran a single round (agreement_ratio is None on
     every pick in that case) — single-round runs have no agreement signal."""
-    from ...models.llm import RankerOutput
+    from ...schemas.llm import RankerOutput
 
     if not isinstance(ranker_output, RankerOutput):
         return ""
@@ -145,7 +145,7 @@ def _format_risk_parity_block(ranker_output: object, hv_data: dict[str, Any]) ->
 
     Skips picks with missing/zero HV. Empty string if fewer than 2 picks
     have usable HV (nothing to normalize against)."""
-    from ...models.llm import RankerOutput
+    from ...schemas.llm import RankerOutput
 
     if not isinstance(ranker_output, RankerOutput):
         return ""
@@ -189,7 +189,7 @@ def _validate_and_correct_themes(
     """
     if themes is None:
         return None
-    from ...models.llm import MarketThemes
+    from ...schemas.llm import MarketThemes
 
     if not isinstance(themes, MarketThemes):
         return themes
@@ -217,7 +217,7 @@ def _correct_theme(
 ) -> Any | None:
     """The theme with unknown members dropped and strength/trend checked
     against the members' data, or None if fewer than 3 members survive."""
-    from ...models.llm import MarketTheme
+    from ...schemas.llm import MarketTheme
 
     valid_members = [t for t in theme.member_tickers if t.upper() in upper_universe]
     dropped = [t for t in theme.member_tickers if t.upper() not in upper_universe]

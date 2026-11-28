@@ -16,8 +16,8 @@ from ..db.repository import (
     insert_run_outputs,
 )
 from ..logging import current_log_file, get_logger
-from ..models.rebalance import RebalancePlan
 from ..reporting.smtp import SmtpServer
+from ..schemas.rebalance import RebalancePlan
 from .report import (
     parse_confidence,
     parse_verdict,
@@ -166,7 +166,7 @@ def log_full_analysis(
     sizer_text: str,
     holdings_reviews: dict[str, Any],
 ) -> None:
-    from ..models.llm import HoldingReview
+    from ..schemas.llm import HoldingReview
 
     bar = "=" * 70
     if not delivered:

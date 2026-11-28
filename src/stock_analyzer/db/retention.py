@@ -244,7 +244,7 @@ def run_history_upkeep(
         report.added.update({f"pick_{k}": v for k, v in backfill_pick_forecasts(db_path).items()})
 
     def labels() -> None:
-        from ..model.labels import label_candidates
+        from ..ml.labels import label_candidates
 
         report.added["survivor_outcomes"] = label_candidates(db_path, only_passed=True)
 

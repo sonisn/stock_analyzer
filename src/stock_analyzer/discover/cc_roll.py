@@ -24,7 +24,7 @@ from datetime import date
 from typing import Any
 
 from ..logging import get_logger
-from ..models.market import OptionChain, OptionQuote
+from ..schemas.market import OptionChain, OptionQuote
 
 logger = get_logger(__name__)
 
