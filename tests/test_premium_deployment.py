@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from stock_analyzer.discover.cc_render import (
+from stock_analyzer.discover.options.cc_render import (
     compute_premium_deployment,
     compute_premium_income,
     compute_round_lot_summary,
@@ -85,7 +85,7 @@ def test_premium_deployment_with_stub_consolidation_row():
 
 
 def test_premium_income_row_carries_account():
-    from stock_analyzer.discover.cc_render import compute_premium_income
+    from stock_analyzer.discover.options.cc_render import compute_premium_income
     from stock_analyzer.schemas.rebalance import OptionWrite, RebalancePlan
 
     plan = RebalancePlan(

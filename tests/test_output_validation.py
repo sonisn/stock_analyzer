@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from stock_analyzer.discover.output_validation import validate_pick_scenarios
+from stock_analyzer.discover.stages.output_validation import validate_pick_scenarios
 from stock_analyzer.schemas.llm import RankerPick, Scenario
 from stock_analyzer.schemas.market import RealizedVolatility
 
@@ -68,7 +68,7 @@ def test_annualized_3_to_5_year_targets():
 
 
 def test_calibration_grades_annualized_forecasts_at_one_year():
-    from stock_analyzer.discover.calibration import _Forecast
+    from stock_analyzer.discover.tracking.calibration import _Forecast
 
     def horizon(time_horizon: str | None) -> int:
         return _Forecast(

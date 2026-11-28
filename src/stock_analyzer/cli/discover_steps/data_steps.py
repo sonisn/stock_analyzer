@@ -21,19 +21,6 @@ from ...data.share_trades import batch_share_trade_data
 from ...data.technical_indicators import batch_technicals
 from ...data.ticker_news import batch_ticker_news
 from ...data.transcripts import batch_transcript_snippets
-from ...discover.calibration import (
-    format_calibration_block,
-    format_similar_setups_block,
-    measure_calibration,
-    similar_past_setups,
-)
-from ...discover.catalyst_grading import format_catalyst_grading_block, grade_catalysts
-from ...discover.market_themes import (
-    MarketThemesAgent,
-    theme_score_bonus,
-    themes_by_ticker,
-)
-from ...discover.paper_ledger import build_ledger, ledger_report_data, load_tranches
 from ...discover.peers import batch_peer_comparison
 from ...discover.screen import (
     diversify_shortlist,
@@ -43,8 +30,17 @@ from ...discover.screen import (
     score_candidate,
     typical_book_points,
 )
-from ...discover.thesis_tracker import check_theses, load_open_picks, thesis_report_data
-from ...discover.track_record import (
+from ...discover.stages.market_themes import MarketThemesAgent, theme_score_bonus, themes_by_ticker
+from ...discover.tracking.calibration import (
+    format_calibration_block,
+    format_similar_setups_block,
+    measure_calibration,
+    similar_past_setups,
+)
+from ...discover.tracking.catalyst_grading import format_catalyst_grading_block, grade_catalysts
+from ...discover.tracking.paper_ledger import build_ledger, ledger_report_data, load_tranches
+from ...discover.tracking.thesis_tracker import check_theses, load_open_picks, thesis_report_data
+from ...discover.tracking.track_record import (
     format_track_record_block,
     format_track_record_summary,
     measure_track_record,

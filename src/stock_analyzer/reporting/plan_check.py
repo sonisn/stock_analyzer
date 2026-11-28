@@ -9,8 +9,8 @@ from __future__ import annotations
 import html
 from datetime import date
 
-from ..discover.asset_location import AssetLocationReport
-from ..discover.goal_projection import DEEP_DRAWDOWN, TARGET_ODDS, Projection
+from ..discover.planning.goal_projection import DEEP_DRAWDOWN, TARGET_ODDS, Projection
+from ..discover.tax.asset_location import AssetLocationReport
 from .health import _badge, _money, _table
 
 _KIND_LABEL = {"taxable": "taxable", "tax_deferred": "tax-deferred", "tax_free": "tax-free"}
@@ -128,7 +128,7 @@ def _core_mix_html(
     target_pct: float,
 ) -> str:
     """Odds of the goal with part of the money in an S&P 500 index fund
-    (CORE_TARGET_PCT; discover/core_satellite.py)."""
+    (CORE_TARGET_PCT; discover/planning/core_satellite.py)."""
     if not mixes:
         return ""
     has_target = p.target is not None and p.odds is not None

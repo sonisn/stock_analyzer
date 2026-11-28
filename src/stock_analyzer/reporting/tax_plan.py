@@ -1,4 +1,4 @@
-"""HTML for the December tax-planner email (discover/tax_planner.py)."""
+"""HTML for the December tax-planner email (discover/tax/tax_planner.py)."""
 
 from __future__ import annotations
 

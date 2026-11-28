@@ -59,7 +59,7 @@ def _reasoning(db_path: str) -> dict[str, dict[str, Any]]:
     none of it was reachable outside the PDF of the run that produced it.
     Newest run wins, so a ticker picked twice shows the current thinking.
     """
-    from ..discover.report_sections import _split_by_pick_blocks, _split_by_ticker_blocks
+    from ..discover.reports.report_sections import _split_by_pick_blocks, _split_by_ticker_blocks
 
     out: dict[str, dict[str, Any]] = {}
     with get_session(db_path) as session:

@@ -7,9 +7,7 @@ from typing import Any
 
 from ...db.repository import fetch_recent_holdings_history
 from ...db.session import get_session
-from ...discover.report import (
-    build_rebalance_sections,
-)
+from ...discover.reports.report import build_rebalance_sections
 from ...logging import get_logger
 
 logger = get_logger("stock_analyzer.cli.rebalance")

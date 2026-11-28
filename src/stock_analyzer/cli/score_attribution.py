@@ -16,7 +16,7 @@ import argparse
 from dotenv import load_dotenv
 
 from ..config import Settings
-from ..discover.score_attribution import (
+from ..discover.tracking.score_attribution import (
     MIN_DATES,
     attribute,
     enough_data,

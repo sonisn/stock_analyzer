@@ -7,9 +7,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from stock_analyzer.discover.rebalance_sections import append_harvest_section
-from stock_analyzer.discover.report_pdf import render_pdf
-from stock_analyzer.discover.tax_harvest import (
+from stock_analyzer.discover.reports.rebalance_sections import append_harvest_section
+from stock_analyzer.discover.reports.report_pdf import render_pdf
+from stock_analyzer.discover.tax.tax_harvest import (
     find_harvest_candidates,
     flag_plan_conflicts,
     format_harvest_block,

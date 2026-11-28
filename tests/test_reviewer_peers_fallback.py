@@ -11,7 +11,8 @@ from types import SimpleNamespace
 
 from pydantic_ai.exceptions import ModelHTTPError
 
-from stock_analyzer.discover import peers, reviewer
+from stock_analyzer.discover import peers
+from stock_analyzer.discover.stages import reviewer
 
 
 class _FakeAgent:

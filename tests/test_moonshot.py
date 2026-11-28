@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from datetime import date
 
-from stock_analyzer.discover import moonshot as ms
+from stock_analyzer.discover.planning import moonshot as ms
 
 TODAY = date(2026, 3, 1)
 

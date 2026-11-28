@@ -9,7 +9,7 @@ a legacy / partial-run fallback that must not crash on edge cases.
 
 from __future__ import annotations
 
-from stock_analyzer.discover.report import (
+from stock_analyzer.discover.reports.report import (
     parse_actions,
     parse_confidence,
     parse_picks,
@@ -135,7 +135,7 @@ def test_parse_picks_regex_fallback_on_free_text():
 
 
 def test_premium_income_renders_table_html():
-    from stock_analyzer.discover.report_html import render_html_email
+    from stock_analyzer.discover.reports.report_html import render_html_email
     from stock_analyzer.schemas.reports import Section
 
     sections = [
@@ -168,7 +168,7 @@ def test_premium_income_renders_table_html():
 
 
 def test_round_lot_coverage_html_emits_table():
-    from stock_analyzer.discover.report_html import render_html_email
+    from stock_analyzer.discover.reports.report_html import render_html_email
     from stock_analyzer.schemas.reports import Section
 
     sections = [
@@ -198,7 +198,7 @@ def test_round_lot_coverage_html_emits_table():
 
 
 def test_premium_deployment_html_emits_box():
-    from stock_analyzer.discover.report_html import render_html_email
+    from stock_analyzer.discover.reports.report_html import render_html_email
     from stock_analyzer.schemas.reports import Section
 
     sections = [
@@ -226,7 +226,7 @@ def test_premium_deployment_html_emits_box():
 
 
 def test_pdf_renders_with_cc_sections_smoke():
-    from stock_analyzer.discover.report_pdf import render_pdf
+    from stock_analyzer.discover.reports.report_pdf import render_pdf
     from stock_analyzer.schemas.reports import Section
 
     sections = [

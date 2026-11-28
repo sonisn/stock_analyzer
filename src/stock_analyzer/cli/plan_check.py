@@ -18,7 +18,7 @@ from dotenv import load_dotenv
 
 from ..config import Settings
 from ..data import finnhub, yf_gateway
-from ..discover.goal_pace import months_until
+from ..discover.planning.goal_pace import months_until
 from ..logging import get_logger
 
 logger = get_logger(__name__)
@@ -123,9 +123,9 @@ def build_plan_check(
     from ..data.options_income import summarize_contracts
     from ..data.reference import profiles
     from ..data.transactions import fetch_activities_by_account
-    from ..discover import asset_location as al
-    from ..discover import goal_projection as gp
-    from ..discover.tax_lot_helper import long_term_rate, short_term_rate
+    from ..discover.planning import goal_projection as gp
+    from ..discover.tax import asset_location as al
+    from ..discover.tax.tax_lot_helper import long_term_rate, short_term_rate
     from ..reporting.health import aggregate_positions
     from ..reporting.plan_check import (
         asset_location_headline,

@@ -903,7 +903,7 @@ def test_semiconductors_get_their_own_line_inside_technology():
 
 
 def test_the_rebalancer_prompt_follows_the_caps_in_settings():
-    from stock_analyzer.discover.rebalancer_prompt import (
+    from stock_analyzer.discover.stages.rebalancer_prompt import (
         _EXAMPLE_OVER_CAP,
         _POSITION_PHRASES,
         _SECTOR_RULE,

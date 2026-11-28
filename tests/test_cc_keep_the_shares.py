@@ -12,8 +12,8 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from stock_analyzer.discover.cc_validation import validate_option_writes
-from stock_analyzer.discover.rebalance_cc import drop_cheap_premium
+from stock_analyzer.discover.options.cc_validation import validate_option_writes
+from stock_analyzer.discover.options.rebalance_cc import drop_cheap_premium
 from stock_analyzer.schemas.portfolio import EligibleHolding, IvHvRegime
 from stock_analyzer.schemas.rebalance import OptionWrite, RebalanceAction, RebalancePlan
 
@@ -147,7 +147,7 @@ def test_the_gate_can_be_switched_off():
 
 def test_the_chain_row_shows_what_the_premium_pays_per_day():
     # "Further out pays more" is true per contract and false per day.
-    from stock_analyzer.discover.cc_eligibility import _format_chain_row
+    from stock_analyzer.discover.options.cc_eligibility import _format_chain_row
     from stock_analyzer.schemas.market import OptionQuote
 
     def row(days, bid, ask):

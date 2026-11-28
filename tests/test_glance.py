@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from stock_analyzer.discover.rebalance_sections import append_rebalance_glance
-from stock_analyzer.discover.report_sections import build_sections
+from stock_analyzer.discover.reports.rebalance_sections import append_rebalance_glance
+from stock_analyzer.discover.reports.report_sections import build_sections
 from stock_analyzer.schemas.llm import Allocation, RankerOutput, RankerPick, SizerOutput
 from stock_analyzer.schemas.rebalance import RebalanceAction, RebalancePlan
 

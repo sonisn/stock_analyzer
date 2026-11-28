@@ -68,10 +68,10 @@ def test_holding_blocks_get_the_bar_under_their_chart():
 
 
 def test_rebalance_report_puts_the_bar_under_picks_and_holding_reviews():
-    from stock_analyzer.discover.rebalance_sections import append_holding_review_sections
-    from stock_analyzer.discover.report_html import render_html_email
-    from stock_analyzer.discover.report_pdf import render_pdf
-    from stock_analyzer.discover.report_sections import append_pick_cards
+    from stock_analyzer.discover.reports.rebalance_sections import append_holding_review_sections
+    from stock_analyzer.discover.reports.report_html import render_html_email
+    from stock_analyzer.discover.reports.report_pdf import render_pdf
+    from stock_analyzer.discover.reports.report_sections import append_pick_cards
 
     fund = {
         "quote_price": 100.0,

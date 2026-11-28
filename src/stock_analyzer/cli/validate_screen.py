@@ -21,8 +21,8 @@ import os
 import sys
 
 from ..config import Settings
-from ..discover.calibration import format_calibration_block, measure_calibration
-from ..discover.score_validation import format_validation_report, validate_score
+from ..discover.tracking.calibration import format_calibration_block, measure_calibration
+from ..discover.tracking.score_validation import format_validation_report, validate_score
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:

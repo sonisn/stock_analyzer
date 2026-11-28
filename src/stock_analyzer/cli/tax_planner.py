@@ -39,15 +39,15 @@ def build_plan(settings: Settings, today: date) -> tuple[str, str]:
         fetch_transaction_history,
         to_tax_payloads,
     )
-    from ..discover.reinvest import sector_peers
-    from ..discover.tax_harvest import find_harvest_candidates, harvest_report_data
-    from ..discover.tax_planner import (
+    from ..discover.planning.reinvest import sector_peers
+    from ..discover.tax.tax_harvest import find_harvest_candidates, harvest_report_data
+    from ..discover.tax.tax_planner import (
         gains_turning_long_term,
         last_trading_day_of_year,
         plan_summary,
         realized_this_year,
     )
-    from ..discover.worthless import find_worthless_positions, worthless_report_data
+    from ..discover.tax.worthless import find_worthless_positions, worthless_report_data
     from ..reporting.tax_plan import render_tax_plan_html
     from .rebalance import _build_position_splits
 

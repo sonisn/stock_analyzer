@@ -2,7 +2,7 @@
 
 Calibration asks whether the ranker's *stated* numbers — expected return,
 conviction, and the bull/base/bear probabilities — bear any relationship to
-what actually happened. See `discover/calibration.py` for the measurement,
+what actually happened. See `discover/tracking/calibration.py` for the measurement,
 including why EV error and conviction ordering are measured over different
 horizons.
 """

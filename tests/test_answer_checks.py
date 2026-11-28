@@ -1,10 +1,10 @@
-"""Stage answer rules (discover/answer_checks.py) and the retry they drive."""
+"""Stage answer rules (discover/stages/answer_checks.py) and the retry they drive."""
 
 from __future__ import annotations
 
 from types import SimpleNamespace
 
-from stock_analyzer.discover.answer_checks import (
+from stock_analyzer.discover.stages.answer_checks import (
     ranker_check,
     rebalancer_check,
     redteam_check,
@@ -80,7 +80,7 @@ def test_the_ranker_sends_a_stray_pick_back_to_the_model(monkeypatch):
     the one used."""
     import json
 
-    from stock_analyzer.discover.ranker import Ranker
+    from stock_analyzer.discover.stages.ranker import Ranker
 
     from .llm_fakes import script
 

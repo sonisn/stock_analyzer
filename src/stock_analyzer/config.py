@@ -155,7 +155,7 @@ class Settings(BaseSettings):
     # Largest share of the portfolio any one stock may reach after a
     # rebalance (percent). The rebalancer's prompt and its examples follow it.
     rebalance_max_position_pct: float = 25.0
-    # Concentration limits (discover/concentration.py), from daily closes:
+    # Concentration limits (discover/planning/concentration.py), from daily closes:
     # holdings whose 6-month daily returns correlate at RISK_GROUP_MIN_CORR
     # or more form one group, held to RISK_GROUP_MAX_PCT of the portfolio
     # (100 = off) — sectors missed that BE, NVDA, TSLA, AVGO… were one bet
@@ -391,13 +391,13 @@ class Settings(BaseSettings):
     # A holding's yearly tax cost in a taxable account must reach this
     # before moving it is suggested, and the tax paid to move it must be
     # earned back within `asset_location_max_breakeven_years`.
-    # Core and satellite (discover/core_satellite.py): this share of the
+    # Core and satellite (discover/planning/core_satellite.py): this share of the
     # portfolio in a broad index fund, CORE_FUND to buy. 0 = off. Each
     # rebalance moves at most `core_step_pct` of the portfolio toward it.
     core_target_pct: float = 0.0
     core_fund: str = "VOO"
     core_step_pct: float = 10.0
-    # The moonshot basket (discover/moonshot.py, `uv run moonshot` only —
+    # The moonshot basket (discover/planning/moonshot.py, `uv run moonshot` only —
     # no other run reads these): this share of the portfolio over
     # `moonshot_slots` equal small-company bets, held ten years. 0 = off.
     moonshot_target_pct: float = 0.0

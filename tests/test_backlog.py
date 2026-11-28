@@ -282,7 +282,7 @@ def test_a_failed_fetch_does_not_stop_the_run(monkeypatch):
 
 
 def test_the_analyst_is_told_what_a_missing_book_means():
-    from stock_analyzer.discover.analyst import ANALYST_INSTRUCTIONS
+    from stock_analyzer.discover.stages.analyst import ANALYST_INSTRUCTIONS
 
     text = ANALYST_INSTRUCTIONS
     assert "contracted_book" in text

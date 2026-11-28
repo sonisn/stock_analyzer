@@ -12,11 +12,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Any
 
-from stock_analyzer.discover.cc_roll import (
-    best_roll,
-    roll_candidates,
-    roll_suggestion,
-)
+from stock_analyzer.discover.options.cc_roll import best_roll, roll_candidates, roll_suggestion
 from stock_analyzer.schemas.market import OptionChain, OptionQuote
 
 TODAY = date(2026, 9, 20)

@@ -1,4 +1,4 @@
-"""`moonshot` — the moonshot basket (discover/moonshot.py): MOONSHOT_TARGET_PCT
+"""`moonshot` — the moonshot basket (discover/planning/moonshot.py): MOONSHOT_TARGET_PCT
 of the portfolio over MOONSHOT_SLOTS equal small-company bets, held ten years.
 
     uv run moonshot screen            # candidates for the open slots (December)
@@ -47,7 +47,7 @@ def _universe(today: date) -> list[tuple[str, str, float]]:
     import polars as pl
 
     from ..data import universe_scan as us
-    from ..discover import moonshot as ms
+    from ..discover.planning import moonshot as ms
 
     rows = us.scan(ms.MIN_MARKET_CAP, quality=False)
     rows = rows.filter(
@@ -69,7 +69,7 @@ def _universe(today: date) -> list[tuple[str, str, float]]:
 
 def screen(settings: Settings, today: date) -> str:
     from ..data.sec_edgar import company_sic, load_ticker_cik_map
-    from ..discover import moonshot as ms
+    from ..discover.planning import moonshot as ms
 
     members = ms.load_members(settings.discover_db_path)
     held = {m.ticker for m in members}
@@ -146,7 +146,7 @@ def screen(settings: Settings, today: date) -> str:
 
 
 def check(settings: Settings, today: date) -> str:
-    from ..discover import moonshot as ms
+    from ..discover.planning import moonshot as ms
 
     members = ms.load_members(settings.discover_db_path)
     if not members:
@@ -164,7 +164,7 @@ def check(settings: Settings, today: date) -> str:
 
 
 def list_members(settings: Settings) -> str:
-    from ..discover import moonshot as ms
+    from ..discover.planning import moonshot as ms
 
     members = ms.load_members(settings.discover_db_path)
     book = _book_value(settings.discover_db_path)
@@ -208,7 +208,7 @@ def main(argv: list[str] | None = None) -> None:
     settings = Settings()
     today = date.today()
 
-    from ..discover import moonshot as ms
+    from ..discover.planning import moonshot as ms
 
     if args.cmd == "screen":
         print(screen(settings, today))

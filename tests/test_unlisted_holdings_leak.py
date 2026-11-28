@@ -27,7 +27,7 @@ def test_what_counts_as_unwritable():
 
 def test_round_lot_coverage_excludes_sweeps_and_dead_listings():
     """SPAXX offered 208 round lots and a revoked CUSIP offered one more."""
-    from stock_analyzer.discover.rebalance_cc import writable_positions
+    from stock_analyzer.discover.options.rebalance_cc import writable_positions
 
     positions = {
         "NVDA": {"units": 401.46},

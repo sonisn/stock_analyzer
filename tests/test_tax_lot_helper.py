@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from stock_analyzer.discover.tax_lot_helper import (
+from stock_analyzer.discover.tax.tax_lot_helper import (
     _compute_lot_impact,
     enrich_tax_lots_with_impact,
 )
@@ -176,7 +176,7 @@ def test_long_term_starts_the_day_after_the_anniversary():
 
 
 def test_tax_rates_follow_the_environment_and_ignore_nonsense(monkeypatch):
-    from stock_analyzer.discover import tax_lot_helper as h
+    from stock_analyzer.discover.tax import tax_lot_helper as h
 
     monkeypatch.delenv("TAX_RATE_SHORT_TERM", raising=False)
     monkeypatch.delenv("TAX_RATE_LONG_TERM", raising=False)

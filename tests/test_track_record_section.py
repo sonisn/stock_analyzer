@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from stock_analyzer.discover.report_html import render_html_email
-from stock_analyzer.discover.report_pdf import render_pdf
-from stock_analyzer.discover.report_sections import append_track_record_section
+from stock_analyzer.discover.reports.report_html import render_html_email
+from stock_analyzer.discover.reports.report_pdf import render_pdf
+from stock_analyzer.discover.reports.report_sections import append_track_record_section
 from stock_analyzer.schemas.track_record import (
     Direction,
     DirectionStats,

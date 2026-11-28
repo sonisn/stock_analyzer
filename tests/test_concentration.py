@@ -1,20 +1,20 @@
 """Correlated groups, volatility caps and the portfolio drawdown alert
-(discover/concentration.py, reporting/portfolio_drawdown.py,
-discover/position_cap.py's group and per-stock caps)."""
+(discover/planning/concentration.py, reporting/portfolio_drawdown.py,
+discover/planning/position_cap.py's group and per-stock caps)."""
 
 from __future__ import annotations
 
 import random
 from datetime import date, timedelta
 
-from stock_analyzer.discover.concentration import (
+from stock_analyzer.discover.planning.concentration import (
     BROAD_FUNDS,
     as_dict,
     assess,
     rebalance_block,
     vol_cap_pct,
 )
-from stock_analyzer.discover.position_cap import cap_positions
+from stock_analyzer.discover.planning.position_cap import cap_positions
 from stock_analyzer.reporting.health import PortfolioHealth, decision_items, render_health_html
 from stock_analyzer.reporting.portfolio_drawdown import (
     Drawdown,

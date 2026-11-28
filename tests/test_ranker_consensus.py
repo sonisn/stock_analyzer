@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from stock_analyzer.discover.ranker import Ranker
+from stock_analyzer.discover.stages.ranker import Ranker
 from stock_analyzer.schemas.llm import RankerOutput, RankerPick
 
 

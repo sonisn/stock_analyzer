@@ -6,9 +6,7 @@ from datetime import date
 from typing import Any
 
 from ...db.session import get_session
-from ...discover.rebalance_csp import (
-    csp_report_data,
-)
+from ...discover.options.rebalance_csp import csp_report_data
 from ...discover.rebalance_persist import (
     deliver_rebalance_email,
     fetch_pick_charts,
@@ -17,11 +15,7 @@ from ...discover.rebalance_persist import (
     persist_rebalance_run,
     print_rebalance_terminal,
 )
-from ...discover.report import (
-    build_rebalance_sections,
-    render_html_email,
-    render_pdf,
-)
+from ...discover.reports.report import build_rebalance_sections, render_html_email, render_pdf
 from ...logging import get_logger
 from ...usage import TRACKER
 from ..pipeline_base import PipelineBase

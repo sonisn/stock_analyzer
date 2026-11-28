@@ -107,7 +107,7 @@ class ProviderStats(BaseModel):
 
     A pick can count toward more than one provider's bucket when multiple
     ranker consensus rounds (different providers) agreed on it — see
-    `Pick.voting_providers` and `discover/track_record.py::
+    `Pick.voting_providers` and `discover/tracking/track_record.py::
     _compute_provider_breakdown`. Only populated for picks made after
     multi-provider consensus rounds existed; legacy single-provider picks
     have no `voting_providers` and are excluded, not bucketed as

@@ -5,7 +5,7 @@ Two consumers:
      IV-rank provider (ORATS, tastytrade, IBKR) is wired up. The IV/HV
      ratio captures the same "is implied vol elevated?" signal that IVR
      does, just in a different space.
-  2. `discover/output_validation.py` — sanity-checks a Ranker pick's
+  2. `discover/stages/output_validation.py` — sanity-checks a Ranker pick's
      stated bull-scenario return against the ticker's own realized
      volatility, scaled to the pick's horizon.
 

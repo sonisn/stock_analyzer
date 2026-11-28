@@ -9,10 +9,10 @@ from sqlalchemy import text
 
 from stock_analyzer.db.repository import insert_pick, insert_pick_catalysts, insert_run
 from stock_analyzer.db.session import exec_sql, get_session
-from stock_analyzer.discover.report_html import render_html_email
-from stock_analyzer.discover.report_pdf import render_pdf
-from stock_analyzer.discover.report_sections import append_thesis_check_section
-from stock_analyzer.discover.thesis_tracker import (
+from stock_analyzer.discover.reports.report_html import render_html_email
+from stock_analyzer.discover.reports.report_pdf import render_pdf
+from stock_analyzer.discover.reports.report_sections import append_thesis_check_section
+from stock_analyzer.discover.tracking.thesis_tracker import (
     OpenPick,
     check_theses,
     load_open_picks,

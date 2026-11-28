@@ -11,14 +11,14 @@ from sqlalchemy import text
 
 from stock_analyzer.db.repository import insert_pick, insert_run, insert_run_outputs
 from stock_analyzer.db.session import exec_sql, get_session
-from stock_analyzer.discover.paper_ledger import (
+from stock_analyzer.discover.reports.report_sections import append_paper_ledger_section
+from stock_analyzer.discover.tracking.paper_ledger import (
     Tranche,
     build_ledger,
     ledger_report_data,
     load_tranches,
     parse_weights,
 )
-from stock_analyzer.discover.report_sections import append_paper_ledger_section
 from tests.bars import bars, days
 
 D0 = date(2026, 6, 1)
@@ -199,14 +199,14 @@ def test_section_skipped_without_data():
 
 
 def test_nice_ticks_are_round_and_cover_the_range():
-    from stock_analyzer.discover.report_html import _nice_ticks
+    from stock_analyzer.discover.reports.report_html import _nice_ticks
 
     ticks = _nice_ticks(-12.4, 4.9)
     assert ticks == [-15.0, -10.0, -5.0, 0.0, 5.0]
 
 
 def test_chart_model_plots_return_on_invested_capital():
-    from stock_analyzer.discover.report_html import ledger_chart_model
+    from stock_analyzer.discover.reports.report_html import ledger_chart_model
 
     model = ledger_chart_model(
         {
@@ -225,7 +225,7 @@ def test_chart_model_plots_return_on_invested_capital():
 
 
 def test_chart_model_rejects_mismatched_series():
-    from stock_analyzer.discover.report_html import ledger_chart_model
+    from stock_analyzer.discover.reports.report_html import ledger_chart_model
 
     assert (
         ledger_chart_model({"dates": ["a", "b"], "strategy": [1.0], "invested": [1.0, 1.0]}) is None

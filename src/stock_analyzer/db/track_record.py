@@ -1,4 +1,4 @@
-"""Read-only analytics queries used by discover/track_record.py.
+"""Read-only analytics queries used by discover/tracking/track_record.py.
 
 These produce the (run_at, ticker) tuples consumed by _dedup_oldest in
 the orchestration module. Query logic stays here so SQL stays out of

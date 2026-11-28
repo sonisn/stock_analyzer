@@ -11,7 +11,7 @@ import pytest
 
 from stock_analyzer.db.repository import insert_pick_catalysts, insert_run
 from stock_analyzer.db.session import get_session
-from stock_analyzer.discover.catalyst_grading import (
+from stock_analyzer.discover.tracking.catalyst_grading import (
     CatalystReport,
     GradedCatalyst,
     format_catalyst_grading_block,

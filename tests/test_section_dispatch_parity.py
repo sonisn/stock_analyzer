@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import Any, get_args
 
-from stock_analyzer.discover.report import (
+from stock_analyzer.discover.reports.report import (
     Section,
     SectionKind,
     render_html_email,

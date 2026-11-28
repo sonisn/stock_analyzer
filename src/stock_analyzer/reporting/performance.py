@@ -31,7 +31,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from ..data import frames
-from ..discover.track_record import _close_on_or_before, _fetch_history
+from ..discover.tracking.track_record import _close_on_or_before, _fetch_history
 from ..logging import get_logger
 
 logger = get_logger(__name__)

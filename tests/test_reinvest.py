@@ -1,4 +1,4 @@
-"""Every sale comes with a destination for the money (discover/reinvest.py,
+"""Every sale comes with a destination for the money (discover/planning/reinvest.py,
 the daily email's decisions and the rebalance report's fallback)."""
 
 from __future__ import annotations
@@ -7,15 +7,15 @@ from pathlib import Path
 
 from stock_analyzer.db.repository import insert_candidate, insert_pick, insert_run
 from stock_analyzer.db.session import get_session
-from stock_analyzer.discover.rebalance_sections import append_reinvest_section
-from stock_analyzer.discover.reinvest import (
+from stock_analyzer.discover.planning.reinvest import (
     format_idea,
     load_pick_pool,
     reinvest_ideas,
     sector_peers,
     unfunded_sales,
 )
-from stock_analyzer.discover.report_html import render_html_email
+from stock_analyzer.discover.reports.rebalance_sections import append_reinvest_section
+from stock_analyzer.discover.reports.report_html import render_html_email
 from stock_analyzer.reporting.health import (
     build_portfolio_health,
     decision_items,
@@ -191,7 +191,7 @@ I chose this over DXCM.
 
 
 def test_the_rankers_own_sentence_is_read_back():
-    from stock_analyzer.discover.reinvest import pick_headline
+    from stock_analyzer.discover.planning.reinvest import pick_headline
 
     reason = pick_headline(RANKER_TEXT, "A")
     assert reason.startswith("Agilent provides defensive life-sciences exposure")
@@ -201,7 +201,7 @@ def test_the_rankers_own_sentence_is_read_back():
 
 
 def test_a_ticker_with_no_stored_reason_is_silent_not_invented():
-    from stock_analyzer.discover.reinvest import pick_headline
+    from stock_analyzer.discover.planning.reinvest import pick_headline
 
     assert pick_headline(RANKER_TEXT, "NVDA") == ""
     assert pick_headline(None, "A") == ""
@@ -209,7 +209,7 @@ def test_a_ticker_with_no_stored_reason_is_silent_not_invented():
 
 
 def test_the_idea_line_carries_the_reason_and_the_sector_standing():
-    from stock_analyzer.discover.reinvest import format_idea
+    from stock_analyzer.discover.planning.reinvest import format_idea
 
     idea = {
         "ticker": "A",
@@ -225,14 +225,14 @@ def test_the_idea_line_carries_the_reason_and_the_sector_standing():
 
 
 def test_the_old_bare_label_still_works_without_either():
-    from stock_analyzer.discover.reinvest import format_idea
+    from stock_analyzer.discover.planning.reinvest import format_idea
 
     idea = {"ticker": "ANET", "rank": 1, "pick_date": "2026-09-17", "sector": "Technology"}
     assert format_idea(idea) == "ANET (pick #1, 2026-09-17, Technology)"
 
 
 def test_sector_bias_is_tagged_from_the_rotation_summary():
-    from stock_analyzer.discover.reinvest import with_sector_bias
+    from stock_analyzer.discover.planning.reinvest import with_sector_bias
 
     summary = {
         "leaders": ["Technology", "Healthcare", "Financial Services"],
@@ -248,7 +248,7 @@ def test_sector_bias_is_tagged_from_the_rotation_summary():
 
 
 def test_without_a_rotation_summary_nothing_is_claimed():
-    from stock_analyzer.discover.reinvest import with_sector_bias
+    from stock_analyzer.discover.planning.reinvest import with_sector_bias
 
     ideas = [{"ticker": "A", "sector": "Healthcare"}]
     assert "sector_bias" not in with_sector_bias(ideas, None)[0]

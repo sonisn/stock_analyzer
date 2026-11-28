@@ -64,7 +64,7 @@ def load_inputs(db_path: str, run_id: int | None) -> tuple[int, dict[str, str], 
 
 
 def main(argv: list[str] | None = None) -> None:
-    from ..discover.rebalancer import Rebalancer
+    from ..discover.stages.rebalancer import Rebalancer
 
     parser = argparse.ArgumentParser(prog="replay-rebalance", description=__doc__.split("\n\n")[0])
     parser.add_argument("--run", type=int, default=None, help="run id (default: latest rebalance)")
@@ -94,7 +94,7 @@ def main(argv: list[str] | None = None) -> None:
         fetch_covered_call_obligations,
         fetch_portfolio_holdings,
     )
-    from ..discover.sale_validation import covered_call_block, validate_sales
+    from ..discover.options.sale_validation import covered_call_block, validate_sales
 
     holdings = fetch_portfolio_holdings()
     positions: dict[str, dict[str, Any]] = {}

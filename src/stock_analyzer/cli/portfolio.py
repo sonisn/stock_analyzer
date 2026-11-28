@@ -152,7 +152,11 @@ class _LiveHealthSources:
 
     def held_thesis_checks(self, held: set[str]) -> list[dict]:
         from ..data.eps_revisions import batch_eps_revisions
-        from ..discover.thesis_tracker import check_theses, load_open_picks, thesis_report_data
+        from ..discover.tracking.thesis_tracker import (
+            check_theses,
+            load_open_picks,
+            thesis_report_data,
+        )
 
         picks = [p for p in load_open_picks(self.db) if p.ticker in held]
         if not picks:
@@ -164,8 +168,8 @@ class _LiveHealthSources:
     def harvest(self) -> list[dict]:
         from ..data.brokerage import fetch_account_meta, fetch_covered_call_obligations
         from ..data.transactions import fetch_transaction_history, to_tax_payloads
-        from ..discover.reinvest import sector_peers
-        from ..discover.tax_harvest import find_harvest_candidates, harvest_report_data
+        from ..discover.planning.reinvest import sector_peers
+        from ..discover.tax.tax_harvest import find_harvest_candidates, harvest_report_data
         from .rebalance import _build_position_splits
 
         splits = _build_position_splits(self.holdings, fetch_account_meta())
@@ -201,7 +205,7 @@ class _LiveHealthSources:
 
     def income(self, units: dict[str, float], values: dict[str, float]) -> dict:
         from ..data.transactions import fetch_cash_activity
-        from ..discover.income import dividend_income, forward_dividend_rates
+        from ..discover.planning.income import dividend_income, forward_dividend_rates
 
         return dividend_income(
             units=units,
@@ -212,7 +216,7 @@ class _LiveHealthSources:
 
     def add_on(self, **kwargs) -> list[dict]:
         from ..data.eps_revisions import batch_eps_revisions
-        from ..discover.add_on import add_on_candidates, price_vs_high
+        from ..discover.planning.add_on import add_on_candidates, price_vs_high
 
         def estimates_cut(tickers: list[str]) -> set[str]:
             revisions = batch_eps_revisions(tickers)
@@ -224,7 +228,7 @@ class _LiveHealthSources:
 
     def earnings_results(self) -> list[dict]:
         from ..data.eps_revisions import batch_eps_revisions
-        from ..discover.post_earnings import recent_results, with_revisions
+        from ..discover.tracking.post_earnings import recent_results, with_revisions
 
         recent = recent_results(self.ticker_data or {}, today=date.today())
         if not recent:
@@ -232,7 +236,7 @@ class _LiveHealthSources:
         return with_revisions(recent, batch_eps_revisions([r["ticker"] for r in recent]))
 
     def pick_scorecard(self) -> dict:
-        from ..discover.pick_scorecard import pick_scorecard, suggestion_scorecard
+        from ..discover.tracking.pick_scorecard import pick_scorecard, suggestion_scorecard
         from ..ml.labels import label_candidates
 
         # The screen's survivors (the picks are among them), so the card can
@@ -267,7 +271,7 @@ class _LiveHealthSources:
         return recent_standouts(self.db, days=STANDOUT_EMAIL_DAYS)[:MAX_STANDOUTS]
 
     def reinvest(self, held: set[str], over_cap: set[str], n: int) -> list[dict]:
-        from ..discover.reinvest import load_pick_pool, reinvest_ideas, with_sector_bias
+        from ..discover.planning.reinvest import load_pick_pool, reinvest_ideas, with_sector_bias
 
         ideas = reinvest_ideas(load_pick_pool(self.db), held=held, avoid_sectors=over_cap, n=n)
         # The same rotation the report shows, so the tag on an idea and
@@ -380,7 +384,7 @@ def roll_ideas_for(
     not the email.
     """
     from ..data.options_chain import fetch_chains
-    from ..discover.cc_roll import roll_suggestion
+    from ..discover.options.cc_roll import roll_suggestion
     from ..reporting.health import ASSIGNMENT_WATCH_PCT
 
     at_risk = []
@@ -497,7 +501,7 @@ def goal_pace_for(settings: Settings) -> dict:
         return {}
     from ..db.repository import fetch_snapshots
     from ..db.session import get_session
-    from ..discover.goal_pace import goal_pace
+    from ..discover.planning.goal_pace import goal_pace
     from .plan_check import monthly_contribution
 
     try:
@@ -672,7 +676,7 @@ def closing_series(tickers: list[str], *, today: date) -> dict[str, list[tuple[d
 def _thesis_checks(db: str, held: set[str]) -> list[dict]:
     """The stored-pick thesis check for `held` (INTACT/WATCH/BROKEN/...)."""
     from ..data.eps_revisions import batch_eps_revisions
-    from ..discover.thesis_tracker import check_theses, load_open_picks, thesis_report_data
+    from ..discover.tracking.thesis_tracker import check_theses, load_open_picks, thesis_report_data
 
     picks = [p for p in load_open_picks(db) if p.ticker in held]
     if not picks:
@@ -861,9 +865,9 @@ def portfolio_drawdown_for(settings: Settings, *, today: date) -> dict:
 
 
 def concentration_for(settings: Settings, health) -> dict:
-    """Correlated groups and volatility caps (discover/concentration.py) as
+    """Correlated groups and volatility caps (discover/planning/concentration.py) as
     plain data for the email, or {}."""
-    from ..discover.concentration import as_dict, load_and_assess
+    from ..discover.planning.concentration import as_dict, load_and_assess
 
     if health is None or not health.values:
         return {}
@@ -886,7 +890,7 @@ def drawdown_alert(
 ) -> None:
     """Email the evening the whole portfolio first falls another step below
     its 1-year high (reporting/portfolio_drawdown.py). Silent otherwise."""
-    from ..discover.concentration import as_dict, load_and_assess
+    from ..discover.planning.concentration import as_dict, load_and_assess
     from ..reporting.health import aggregate_positions
     from ..reporting.portfolio_drawdown import (
         attribution,

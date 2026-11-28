@@ -12,8 +12,8 @@ import polars as pl
 import pytest
 
 from stock_analyzer.data.brokerage import classify_account_kind
-from stock_analyzer.discover import asset_location as al
-from stock_analyzer.discover import goal_projection as gp
+from stock_analyzer.discover.planning import goal_projection as gp
+from stock_analyzer.discover.tax import asset_location as al
 from tests.bars import bars as make_bars
 from tests.bars import days
 

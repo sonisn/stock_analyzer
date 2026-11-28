@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from stock_analyzer.discover.data_reconciliation import reconcile_price_targets
+from stock_analyzer.discover.stages.data_reconciliation import reconcile_price_targets
 
 
 def test_agreeing_targets_produce_no_warning():

@@ -7,26 +7,18 @@ from datetime import date
 from typing import Any
 
 from ...db.session import get_session
-from ...discover.core_satellite import check_core, core_block, core_status
-from ...discover.position_cap import cap_positions
-from ...discover.premortem import PreMortemAgent
-from ...discover.rebalance_cc import (
-    apply_cc_plan_validation,
-    log_rebalancer_input_estimate,
-)
-from ...discover.rebalance_csp import (
-    apply_csp_plan_validation,
-)
-from ...discover.rebalancer import (
+from ...discover.options.rebalance_cc import apply_cc_plan_validation, log_rebalancer_input_estimate
+from ...discover.options.rebalance_csp import apply_csp_plan_validation
+from ...discover.options.sale_validation import covered_call_block, validate_sales
+from ...discover.planning.core_satellite import check_core, core_block, core_status
+from ...discover.planning.position_cap import cap_positions
+from ...discover.stages.premortem import PreMortemAgent
+from ...discover.stages.rebalancer import (
     RebalancePlanUnparseable,
     Rebalancer,
     format_accounts_block,
 )
-from ...discover.sale_validation import covered_call_block, validate_sales
-from ...discover.tax_harvest import (
-    flag_plan_conflicts,
-    harvest_report_data,
-)
+from ...discover.tax.tax_harvest import flag_plan_conflicts, harvest_report_data
 from ...logging import get_logger
 from ...usage import BudgetExceededError
 from ..pipeline_base import PipelineBase
@@ -143,11 +135,11 @@ class RebalancePlanSteps(PipelineBase):
 
     def _concentration(self) -> Any:
         """Correlated groups and volatility caps for the held book
-        (discover/concentration.py), computed once per run; None when the
+        (discover/planning/concentration.py), computed once per run; None when the
         closes can't be read."""
         if "concentration" in self.state:
             return self.state["concentration"]
-        from ...discover.concentration import load_and_assess
+        from ...discover.planning.concentration import load_and_assess
 
         positions = self.state.get("holdings_positions") or {}
         values = {t: float((p or {}).get("value") or 0.0) for t, p in positions.items()}
@@ -164,7 +156,7 @@ class RebalancePlanSteps(PipelineBase):
 
     def _core_block(self) -> str:
         block = self._core_fund_block()
-        from ...discover.concentration import rebalance_block
+        from ...discover.planning.concentration import rebalance_block
 
         conc = self._concentration()
         risk = (
@@ -375,7 +367,7 @@ class RebalancePlanSteps(PipelineBase):
         )
 
     def _add_on_block(self) -> str:
-        from ...discover.add_on import format_add_on_block
+        from ...discover.planning.add_on import format_add_on_block
 
         technicals = self.state.get("holdings_technicals") or {}
         values = {
@@ -434,7 +426,7 @@ class RebalancePlanSteps(PipelineBase):
     def _reinvest_for_unfunded_sales(self) -> dict[str, Any] | None:
         """Ideas for proceeds the plan leaves without a destination (runs
         after persistence, so this run's picks are in the pool)."""
-        from ...discover.reinvest import load_pick_pool, reinvest_ideas, unfunded_sales
+        from ...discover.planning.reinvest import load_pick_pool, reinvest_ideas, unfunded_sales
 
         sold = unfunded_sales(self.state.get("rebalance_plan"))
         if not sold:

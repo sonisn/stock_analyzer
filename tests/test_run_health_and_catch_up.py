@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from stock_analyzer import catch_up, run_health
-from stock_analyzer.discover.pick_scorecard import model_step_verdict
+from stock_analyzer.discover.tracking.pick_scorecard import model_step_verdict
 
 # --- run health ----------------------------------------------------------------
 

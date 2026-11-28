@@ -20,7 +20,7 @@ import pytest
 from sqlalchemy import text
 
 from stock_analyzer.db.session import exec_sql, get_session
-from stock_analyzer.discover import score_validation as sv
+from stock_analyzer.discover.tracking import score_validation as sv
 from tests.bars import bars, days
 
 _HORIZON = 90

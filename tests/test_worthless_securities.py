@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import date
 
-from stock_analyzer.discover.tax_harvest import find_harvest_candidates
-from stock_analyzer.discover.worthless import find_worthless_positions, worthless_report_data
+from stock_analyzer.discover.tax.tax_harvest import find_harvest_candidates
+from stock_analyzer.discover.tax.worthless import find_worthless_positions, worthless_report_data
 from stock_analyzer.reporting.tax_plan import render_tax_plan_html
 
 # The two positions the Schwab reconnect surfaced, as the broker reports

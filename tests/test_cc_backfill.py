@@ -4,10 +4,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from stock_analyzer.discover.cc_backfill import (
-    _parse_sizing,
-    backfill_option_writes,
-)
+from stock_analyzer.discover.options.cc_backfill import _parse_sizing, backfill_option_writes
 from stock_analyzer.schemas.market import OptionChain, OptionQuote
 from stock_analyzer.schemas.rebalance import OptionWrite, RebalanceAction, RebalancePlan
 

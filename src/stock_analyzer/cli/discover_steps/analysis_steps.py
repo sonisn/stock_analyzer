@@ -8,18 +8,16 @@ from typing import Any
 from ...data.brokerage import fetch_portfolio_holdings
 from ...data.filing_evidence import earnings_releases, evidence_packs, prefer_pack
 from ...data.fundamentals import batch_fundamentals
-from ...discover.analyst import Analyst, analyze_tiered, plan_under_budget
 from ...discover.catalysts import repair_catalysts
-from ...discover.data_reconciliation import reconcile_price_targets
 from ...discover.evidence import hidden_from_model
-from ...discover.macro_filter import apply_macro_veto
-from ...discover.output_validation import validate_pick_scenarios
-from ...discover.ranker import Ranker
-from ...discover.redteam import RedTeam
-from ...discover.report import (
-    parse_picks,
-)
-from ...discover.sizer import (
+from ...discover.reports.report import parse_picks
+from ...discover.stages.analyst import Analyst, analyze_tiered, plan_under_budget
+from ...discover.stages.data_reconciliation import reconcile_price_targets
+from ...discover.stages.macro_filter import apply_macro_veto
+from ...discover.stages.output_validation import validate_pick_scenarios
+from ...discover.stages.ranker import Ranker
+from ...discover.stages.redteam import RedTeam
+from ...discover.stages.sizer import (
     Sizer,
     enforce_correlation_caps,
     enforce_earnings_blackout,

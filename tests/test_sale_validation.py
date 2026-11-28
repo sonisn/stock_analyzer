@@ -7,7 +7,7 @@ for the tax-loss harvester, and never reached the rebalancer.
 
 from __future__ import annotations
 
-from stock_analyzer.discover.sale_validation import (
+from stock_analyzer.discover.options.sale_validation import (
     _requested_shares,
     covered_call_block,
     free_shares,

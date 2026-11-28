@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from stock_analyzer.discover.goal_pace import (
+from stock_analyzer.discover.planning.goal_pace import (
     future_value,
     goal_pace,
     months_until,

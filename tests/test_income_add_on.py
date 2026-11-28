@@ -6,8 +6,8 @@ from datetime import date
 
 import pytest
 
-from stock_analyzer.discover.add_on import add_on_candidates, format_add_on_block
-from stock_analyzer.discover.income import dividend_income
+from stock_analyzer.discover.planning.add_on import add_on_candidates, format_add_on_block
+from stock_analyzer.discover.planning.income import dividend_income
 from stock_analyzer.reporting.health import (
     build_portfolio_health,
     decision_items,

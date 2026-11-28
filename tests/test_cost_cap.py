@@ -7,13 +7,13 @@ from types import SimpleNamespace
 import pytest
 
 from stock_analyzer import llm, usage
-from stock_analyzer.discover.analyst import (
+from stock_analyzer.discover.reports.report_sections import append_usage_section
+from stock_analyzer.discover.stages.analyst import (
     ANALYST_INSTRUCTIONS,
     EXPECTED_OUTPUT_TOKENS,
     plan_under_budget,
 )
-from stock_analyzer.discover.ranker import Ranker
-from stock_analyzer.discover.report_sections import append_usage_section
+from stock_analyzer.discover.stages.ranker import Ranker
 from stock_analyzer.llm import ModelAgent, run_with_fallback
 from stock_analyzer.usage import BUDGET, TRACKER, BudgetExceededError, estimate_cost
 

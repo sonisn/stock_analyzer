@@ -15,7 +15,7 @@ from io import BytesIO
 from PIL import Image as PILImage
 from reportlab.platypus import Image as RLImage
 
-from stock_analyzer.discover.report_pdf import _pdf_pick_card, _pdf_styles, render_pdf
+from stock_analyzer.discover.reports.report_pdf import _pdf_pick_card, _pdf_styles, render_pdf
 from stock_analyzer.schemas.reports import Section
 
 

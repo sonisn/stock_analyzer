@@ -18,8 +18,7 @@ from stock_analyzer.db.repository import (
     insert_scorecard,
 )
 from stock_analyzer.db.session import get_session
-from stock_analyzer.discover.rebalancer import REBALANCER_INSTRUCTIONS
-from stock_analyzer.discover.report import (
+from stock_analyzer.discover.reports.report import (
     build_sections,
     parse_picks,
     render_html_email,
@@ -29,6 +28,7 @@ from stock_analyzer.discover.screen import (
     passes_hard_filter,
     score_candidate,
 )
+from stock_analyzer.discover.stages.rebalancer import REBALANCER_INSTRUCTIONS
 
 # --- fixture data -----------------------------------------------------------
 
@@ -325,7 +325,7 @@ def test_pdf_renders_bytes_with_charts():
 
 def test_html_renders_visual_sections():
     """Status banner, metric strip, holdings dashboard, sector pie all render."""
-    from stock_analyzer.discover.report import Section, render_html_email
+    from stock_analyzer.discover.reports.report import Section, render_html_email
 
     sections = [
         Section(kind="status_banner", text="STATUS: NO ACTION RECOMMENDED", status="NO_ACTION"),
@@ -482,7 +482,7 @@ def test_rebalancer_prompt_includes_iv_regime_rule():
 def test_decide_includes_cc_context_in_prompt():
     from unittest.mock import MagicMock
 
-    from stock_analyzer.discover.rebalancer import Rebalancer
+    from stock_analyzer.discover.stages.rebalancer import Rebalancer
     from stock_analyzer.schemas.rebalance import RebalancePlan
 
     captured: dict[str, str] = {}
@@ -514,7 +514,7 @@ def test_decide_includes_cc_context_in_prompt():
 def test_decide_omits_cc_block_when_empty():
     from unittest.mock import MagicMock
 
-    from stock_analyzer.discover.rebalancer import Rebalancer
+    from stock_analyzer.discover.stages.rebalancer import Rebalancer
     from stock_analyzer.schemas.rebalance import RebalancePlan
 
     captured: dict[str, str] = {}
@@ -542,7 +542,7 @@ def test_decide_omits_cc_block_when_empty():
 
 
 def test_premortem_prompt_includes_cc_redteam_paragraph():
-    from stock_analyzer.discover.premortem import PREMORTEM_INSTRUCTIONS
+    from stock_analyzer.discover.stages.premortem import PREMORTEM_INSTRUCTIONS
 
     assert "WRITE_CALL" in PREMORTEM_INSTRUCTIONS
     assert "assignment lock-in" in PREMORTEM_INSTRUCTIONS
@@ -683,7 +683,7 @@ def test_step_cc_data_swallows_unexpected_errors():
 def test_validation_summary_log_includes_per_call_details(caplog):
     """When validation succeeds with WRITE_CALL actions, we must log
     a per-action summary so the operator can grep for it."""
-    from stock_analyzer.discover.cc_validation import validate_option_writes
+    from stock_analyzer.discover.options.cc_validation import validate_option_writes
     from stock_analyzer.schemas.portfolio import EligibleHolding
     from stock_analyzer.schemas.rebalance import OptionWrite, RebalanceAction, RebalancePlan
 
@@ -730,7 +730,7 @@ def test_validation_summary_log_includes_per_call_details(caplog):
 
 def test_rebalancer_instructions_template_respects_overrides():
     """Setting CC_* knobs must flow into the rebalancer prompt text."""
-    from stock_analyzer.discover.rebalancer import _build_rebalancer_instructions
+    from stock_analyzer.discover.stages.rebalancer import _build_rebalancer_instructions
 
     s = _build_rebalancer_instructions(
         cc_target_delta_min=0.25,
@@ -757,7 +757,7 @@ def test_rebalancer_instructions_template_respects_overrides():
 
 
 def test_rebalancer_instructions_omit_stub_section_when_disabled():
-    from stock_analyzer.discover.rebalancer import _build_rebalancer_instructions
+    from stock_analyzer.discover.stages.rebalancer import _build_rebalancer_instructions
 
     s = _build_rebalancer_instructions(cc_stub_optimization=False)
     assert "STUB CONSOLIDATION" not in s
@@ -766,7 +766,7 @@ def test_rebalancer_instructions_omit_stub_section_when_disabled():
 def test_rebalancer_instructions_default_constant_intact():
     """The module-level REBALANCER_INSTRUCTIONS constant must keep working
     for any existing import — equals the builder called with defaults."""
-    from stock_analyzer.discover.rebalancer import (
+    from stock_analyzer.discover.stages.rebalancer import (
         REBALANCER_INSTRUCTIONS,
         _build_rebalancer_instructions,
     )
@@ -781,7 +781,7 @@ def test_rebalancer_instructions_default_constant_intact():
 def test_rebalancer_prompt_documents_account_in_write_call():
     """The prompt must instruct Opus to emit one WRITE_CALL per
     (ticker, account) and include the account in sizing."""
-    from stock_analyzer.discover.rebalancer import REBALANCER_INSTRUCTIONS
+    from stock_analyzer.discover.stages.rebalancer import REBALANCER_INSTRUCTIONS
 
     text = REBALANCER_INSTRUCTIONS
     # Sizing format mentions "in <ACCOUNT NAME>" or equivalent.

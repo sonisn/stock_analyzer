@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 
 from stock_analyzer.data import fundamentals as fund
-from stock_analyzer.discover.data_reconciliation import (
+from stock_analyzer.discover.stages.data_reconciliation import (
     flag_non_usd_fundamentals,
     reconcile_fundamentals,
 )

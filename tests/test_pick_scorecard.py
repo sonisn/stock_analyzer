@@ -10,7 +10,7 @@ from sqlalchemy import text
 from stock_analyzer.db.repository import insert_candidate, insert_pick, insert_run
 from stock_analyzer.db.session import exec_sql, get_session
 from stock_analyzer.db.tables import CandidateOutcome
-from stock_analyzer.discover.pick_scorecard import pick_scorecard
+from stock_analyzer.discover.tracking.pick_scorecard import pick_scorecard
 from stock_analyzer.ml.labels import label_candidates
 from stock_analyzer.reporting.health import build_portfolio_health, render_health_html
 from tests.test_model_training import _panel
@@ -149,7 +149,7 @@ def test_scorecard_renders_in_the_health_block():
 def test_picks_from_different_universes_are_never_blended():
     from datetime import date
 
-    from stock_analyzer.discover.pick_scorecard import _summarize
+    from stock_analyzer.discover.tracking.pick_scorecard import _summarize
 
     eras = ((date.min, "S&P 500"), (date(2026, 9, 27), "US >= $2B quality"))
     entries: list[tuple[str, date, float | None, float | None]] = [
@@ -173,7 +173,7 @@ def test_picks_from_different_universes_are_never_blended():
 
 
 def test_picks_are_set_against_the_screens_own_choice(tmp_path, monkeypatch):
-    from stock_analyzer.discover import pick_scorecard as ps
+    from stock_analyzer.discover.tracking import pick_scorecard as ps
 
     monkeypatch.setattr(ps, "SCREEN_TOP", 2)
     db = str(tmp_path / "v.db")
@@ -259,7 +259,7 @@ def test_screen_comparison_and_calibration_render():
 
 def test_every_analysed_name_is_graded_by_the_analysts_score(tmp_path):
     from stock_analyzer.db.tables import Scorecard
-    from stock_analyzer.discover.pick_scorecard import analyst_score
+    from stock_analyzer.discover.tracking.pick_scorecard import analyst_score
 
     assert analyst_score("TICKER: ADI\nScore: 7\nOne-liner: x") == 7
     assert analyst_score("no score here") is None and analyst_score("Score: 42") is None

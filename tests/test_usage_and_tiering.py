@@ -7,8 +7,8 @@ from types import SimpleNamespace
 import pytest
 from pydantic_ai.usage import RequestUsage
 
-from stock_analyzer.discover.analyst import analyze_tiered
-from stock_analyzer.discover.report_sections import append_usage_section
+from stock_analyzer.discover.reports.report_sections import append_usage_section
+from stock_analyzer.discover.stages.analyst import analyze_tiered
 from stock_analyzer.llm import ModelAgent
 from stock_analyzer.usage import TRACKER, UsageTracker
 

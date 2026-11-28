@@ -14,8 +14,8 @@ from ...db.repository import (
 )
 from ...db.session import get_session
 from ...discover.catalysts import catalysts_to_dicts
-from ...discover.factor_tilt import average_factor_tilts, compute_factor_tilt
-from ...discover.report import (
+from ...discover.reports.factor_tilt import average_factor_tilts, compute_factor_tilt
+from ...discover.reports.report import (
     build_sections,
     print_terminal_summary,
     render_html_email,

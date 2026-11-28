@@ -1,4 +1,4 @@
-"""December tax planner (discover/tax_planner.py + reporting/tax_plan.py)."""
+"""December tax planner (discover/tax/tax_planner.py + reporting/tax_plan.py)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from datetime import date
 import pytest
 
 from stock_analyzer.cli.tax_planner import first_trading_day_of_december
-from stock_analyzer.discover.tax_planner import (
+from stock_analyzer.discover.tax.tax_planner import (
     gains_turning_long_term,
     last_trading_day_of_year,
     plan_summary,

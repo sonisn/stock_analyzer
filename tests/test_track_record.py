@@ -27,7 +27,7 @@ from sqlalchemy import text
 
 from stock_analyzer.db.session import exec_sql, get_session
 from stock_analyzer.db.track_record import fetch_recent_sell_runs
-from stock_analyzer.discover import track_record as tr
+from stock_analyzer.discover.tracking import track_record as tr
 from tests.bars import bars, days
 
 # --- synthetic price frames ----------------------------------------------

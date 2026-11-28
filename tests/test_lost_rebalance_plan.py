@@ -15,9 +15,9 @@ import pytest
 
 from stock_analyzer.cli.rebalance import build_email_subject
 from stock_analyzer.config import Settings
-from stock_analyzer.discover.rebalance_csp import _blocked_note
-from stock_analyzer.discover.rebalance_sections import build_rebalance_sections
-from stock_analyzer.discover.rebalancer import RebalancePlanUnparseable
+from stock_analyzer.discover.options.rebalance_csp import _blocked_note
+from stock_analyzer.discover.reports.rebalance_sections import build_rebalance_sections
+from stock_analyzer.discover.stages.rebalancer import RebalancePlanUnparseable
 
 TRUNCATED = '{"status":"ACTION","aggressiveness_applied":"balanced","summary":"sell MRVL'
 
@@ -55,7 +55,7 @@ def test_the_error_carries_the_text_the_run_paid_for():
 def test_a_cut_off_plan_keeps_its_text_and_says_it_was_truncated(monkeypatch):
     """A plan that stops at its output ceiling must say it was cut off,
     not that it was malformed, and keep the text the run paid for."""
-    from stock_analyzer.discover.rebalancer import Rebalancer
+    from stock_analyzer.discover.stages.rebalancer import Rebalancer
     from stock_analyzer.llm import OutputTruncatedError
 
     rb = Rebalancer("claude", "claude-opus-5")
@@ -185,7 +185,7 @@ def test_a_budget_over_the_unstreamed_ceiling_needs_an_explicit_timeout():
     only allowed above that ceiling because the model is given its own
     timeout, which is the one condition that skips the guard — so dropping
     the timeout must fail here rather than in the next run."""
-    from stock_analyzer.discover import rebalancer as r
+    from stock_analyzer.discover.stages import rebalancer as r
 
     configured = r.REBALANCER_MAX_OUTPUT_TOKENS
     assert configured > 16000, "16,000 is the value that truncated a real plan"
@@ -196,7 +196,7 @@ def test_the_output_budget_reaches_the_request():
     """The budget only helps if it is on the request the agent sends. (A
     Claude call past the SDK's unstreamed limit is streamed by Pydantic AI,
     so no timeout is needed to get it sent.)"""
-    from stock_analyzer.discover import rebalancer as r
+    from stock_analyzer.discover.stages import rebalancer as r
 
     agent = r.Rebalancer("claude", "claude-opus-5").agent
     assert agent.agent.model_settings == {
@@ -207,7 +207,7 @@ def test_the_output_budget_reaches_the_request():
 
 
 def test_a_plan_that_fails_the_schema_twice_keeps_its_text(monkeypatch):
-    from stock_analyzer.discover.rebalancer import Rebalancer
+    from stock_analyzer.discover.stages.rebalancer import Rebalancer
     from stock_analyzer.llm import InvalidOutputError
 
     rb = Rebalancer("claude", "claude-opus-5")

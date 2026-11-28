@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from stock_analyzer.discover.cc_eligibility import round_lot_coverage
+from stock_analyzer.discover.options.cc_eligibility import round_lot_coverage
 from stock_analyzer.schemas.portfolio import RoundLotCoverage
 
 

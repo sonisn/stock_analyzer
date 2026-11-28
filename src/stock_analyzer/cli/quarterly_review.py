@@ -98,7 +98,7 @@ def plan_section(settings: Settings, holdings: dict, today: date) -> str:
 def model_step_section(settings: Settings, today: date) -> str:
     """Six-month picks against the screen's own top names, with a verdict.
     Never blocks the review."""
-    from ..discover.pick_scorecard import pick_scorecard
+    from ..discover.tracking.pick_scorecard import pick_scorecard
     from ..reporting.quarterly import render_model_step_html
 
     try:

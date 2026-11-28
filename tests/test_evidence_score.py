@@ -7,7 +7,7 @@ from datetime import date
 
 from stock_analyzer.db.session import exec_sql, get_session
 from stock_analyzer.discover.evidence import WEIGHTS, evidence_scores, hidden_from_model
-from stock_analyzer.discover.pick_scorecard import evidence_of, pick_scorecard
+from stock_analyzer.discover.tracking.pick_scorecard import evidence_of, pick_scorecard
 from tests.test_pick_scorecard import _outcome, _run
 
 
@@ -37,7 +37,7 @@ def test_the_model_never_sees_the_evidence_score():
 def test_scorecard_grades_the_evidence_top_beside_the_picks(tmp_path, monkeypatch):
     from sqlalchemy import text
 
-    from stock_analyzer.discover import pick_scorecard as ps
+    from stock_analyzer.discover.tracking import pick_scorecard as ps
 
     monkeypatch.setattr(ps, "SCREEN_TOP", 1)
     db = str(tmp_path / "e.db")

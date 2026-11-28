@@ -158,7 +158,10 @@ def _overlay_filed_values(results: dict[str, dict[str, Any]], *, as_of: date | N
     `reconcile_fundamentals`), and every substitution is auditable: the
     filing's period and URL go on the row.
     """
-    from ..discover.data_reconciliation import flag_non_usd_fundamentals, reconcile_fundamentals
+    from ..discover.stages.data_reconciliation import (
+        flag_non_usd_fundamentals,
+        reconcile_fundamentals,
+    )
     from . import wisesheets
 
     # Independent of Wisesheets: a foreign issuer's balance sheet arrives

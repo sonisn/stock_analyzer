@@ -7,7 +7,7 @@ from sqlalchemy import text
 from stock_analyzer.db.repository import insert_holdings_review, insert_run
 from stock_analyzer.db.session import exec_sql, get_session
 from stock_analyzer.discover.rebalance_holdings import build_holding_review_payloads
-from stock_analyzer.discover.review_memory import previous_reviews
+from stock_analyzer.discover.stages.review_memory import previous_reviews
 
 
 def _review(db, run_at, ticker, verdict, confidence, text_):

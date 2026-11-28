@@ -12,20 +12,20 @@ import pandas as pd
 import pytest
 
 from stock_analyzer.data.options_chain import TradierChain, YFinanceChain
-from stock_analyzer.discover.cc_eligibility import apply_earnings_filter
-from stock_analyzer.discover.csp_eligibility import (
+from stock_analyzer.discover.options.cc_eligibility import apply_earnings_filter
+from stock_analyzer.discover.options.csp_eligibility import (
     build_csp_context_block,
     eligible_csp_tickers,
     fill_put_deltas,
     put_delta,
     puts_near_band,
 )
-from stock_analyzer.discover.csp_validation import backfill_csp_writes, validate_csp_writes
-from stock_analyzer.discover.rebalance_csp import csp_report_data
-from stock_analyzer.discover.rebalance_sections import append_csp_section
-from stock_analyzer.discover.rebalancer import REBALANCER_INSTRUCTIONS
-from stock_analyzer.discover.report_html import render_html_email
-from stock_analyzer.discover.report_pdf import render_pdf
+from stock_analyzer.discover.options.csp_validation import backfill_csp_writes, validate_csp_writes
+from stock_analyzer.discover.options.rebalance_csp import csp_report_data
+from stock_analyzer.discover.reports.rebalance_sections import append_csp_section
+from stock_analyzer.discover.reports.report_html import render_html_email
+from stock_analyzer.discover.reports.report_pdf import render_pdf
+from stock_analyzer.discover.stages.rebalancer import REBALANCER_INSTRUCTIONS
 from stock_analyzer.schemas.market import OptionChain, OptionQuote
 from stock_analyzer.schemas.portfolio import CspCandidate
 from stock_analyzer.schemas.rebalance import CashSecuredPut, RebalanceAction, RebalancePlan
@@ -475,7 +475,7 @@ _FrozenDate = frozen_date(TODAY)
 
 def test_csp_data_pipeline_offline(monkeypatch):
     from stock_analyzer.config import Settings
-    from stock_analyzer.discover import cc_eligibility, csp_eligibility, rebalance_csp
+    from stock_analyzer.discover.options import cc_eligibility, csp_eligibility, rebalance_csp
 
     for module in (rebalance_csp, csp_eligibility, cc_eligibility):
         monkeypatch.setattr(module, "date", _FrozenDate)
@@ -534,7 +534,7 @@ def test_split_shares_stay_put_candidates_when_cc_side_known():
 
 
 def test_estimate_action_dollars():
-    from stock_analyzer.discover.csp_validation import estimate_action_dollars
+    from stock_analyzer.discover.options.csp_validation import estimate_action_dollars
 
     def est(action, sizing, units=100.0, price=50.0):
         a = RebalanceAction(action=action, ticker="X", sizing=sizing)
@@ -552,7 +552,7 @@ def test_estimate_action_dollars():
 
 
 def test_puts_fit_the_cash_left_after_the_plans_buys():
-    from stock_analyzer.discover.csp_validation import cash_left_for_puts
+    from stock_analyzer.discover.options.csp_validation import cash_left_for_puts
 
     plan = RebalancePlan(
         status="ACTION",
@@ -600,7 +600,7 @@ def test_puts_fit_the_cash_left_after_the_plans_buys():
 def test_unnamed_buys_cannot_be_double_spent_per_account():
     """A BUY that names no account still spends cash, so no account may
     claim more put room than the whole plan leaves."""
-    from stock_analyzer.discover.csp_validation import cash_left_for_puts
+    from stock_analyzer.discover.options.csp_validation import cash_left_for_puts
     from stock_analyzer.schemas.rebalance import RebalanceAction
 
     plan = _plan([], [RebalanceAction(ticker="NVDA", action="BUY", sizing="$18,000")])
@@ -617,7 +617,7 @@ def test_unnamed_buys_cannot_be_double_spent_per_account():
 
 
 def test_a_buy_that_names_its_account_still_only_charges_that_account():
-    from stock_analyzer.discover.csp_validation import cash_left_for_puts
+    from stock_analyzer.discover.options.csp_validation import cash_left_for_puts
     from stock_analyzer.schemas.rebalance import RebalanceAction
 
     plan = _plan(
@@ -640,7 +640,7 @@ def test_cheap_put_premium_is_held_back_like_call_premium():
     chain has none, so the floor never fired and underpriced puts went
     through."""
     from stock_analyzer.config import Settings
-    from stock_analyzer.discover import rebalance_csp
+    from stock_analyzer.discover.options import rebalance_csp
     from stock_analyzer.schemas.market import RealizedVolatility
 
     state = {
@@ -673,7 +673,10 @@ def test_cheap_put_premium_is_held_back_like_call_premium():
 def test_puts_below_the_yield_floor_never_reach_the_rebalancer():
     from types import SimpleNamespace
 
-    from stock_analyzer.discover.rebalance_csp import _drop_low_yield_puts, annualized_yield_pct
+    from stock_analyzer.discover.options.rebalance_csp import (
+        _drop_low_yield_puts,
+        annualized_yield_pct,
+    )
 
     rich = _q(145.0, -0.15)  # $2.00 mid on $145 for 35 days ≈ 14.4%/yr
     thin = rich.model_copy(update={"strike": 140.0, "bid": 0.40, "ask": 0.60})  # ≈ 3.7%/yr
@@ -690,7 +693,7 @@ def test_puts_below_the_yield_floor_never_reach_the_rebalancer():
 
 
 def test_a_put_the_money_market_would_beat_is_dropped_from_the_plan():
-    from stock_analyzer.discover.rebalance_csp import _drop_low_yield_writes
+    from stock_analyzer.discover.options.rebalance_csp import _drop_low_yield_writes
 
     days = 35
     expiry = (date.today() + timedelta(days=days)).isoformat()
@@ -704,7 +707,7 @@ def test_a_put_the_money_market_would_beat_is_dropped_from_the_plan():
 
 
 def test_earnings_standouts_are_put_candidates_and_say_so():
-    from stock_analyzer.discover.csp_eligibility import _format_candidate_block
+    from stock_analyzer.discover.options.csp_eligibility import _format_candidate_block
 
     out = eligible_csp_tickers(
         [("NVDA", 1, "2026-09-17T00:00:00")],

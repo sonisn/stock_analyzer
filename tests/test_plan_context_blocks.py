@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from stock_analyzer.data.backlog import backlog_block
-from stock_analyzer.discover.rebalance_cc import stub_income_block
+from stock_analyzer.discover.options.rebalance_cc import stub_income_block
 
 
 def test_the_book_that_argues_against_a_sale():

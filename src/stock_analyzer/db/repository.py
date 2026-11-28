@@ -178,7 +178,7 @@ def insert_pick(
 
     `agreement_ratio`/`voting_providers` are the multi-provider Ranker
     consensus vote for this pick (None for single-round runs) — see
-    `discover/track_record.py::_compute_provider_breakdown`.
+    `discover/tracking/track_record.py::_compute_provider_breakdown`.
 
     Each scenario dict is {"label", "probability", "target_return_pct"}.
 

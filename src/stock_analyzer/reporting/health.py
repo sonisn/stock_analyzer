@@ -9,23 +9,23 @@ between rebalance runs:
     (3-5 year) investments, so this asks for a thesis re-check, not a sale
     (same threshold as discover/rebalance_holdings.flag_drawdown_reviews);
   - thesis check: holdings that were recent discover picks, re-checked
-    against their own targets and trend (discover/thesis_tracker.py);
+    against their own targets and trend (discover/tracking/thesis_tracker.py);
   - sector weight: any sector above the Sizer's book cap
     (DISCOVER_MAX_SECTOR_PCT);
   - tax-loss harvesting: taxable slices past the HARVEST_* thresholds
-    (discover/tax_harvest.py; swaps are in the rebalance report, which has
+    (discover/tax/tax_harvest.py; swaps are in the rebalance report, which has
     the peer data);
   - earnings in the next 7 days, and results of the last 7 days: the
     estimate direction since the report says whether the long-term case
-    changed (discover/post_earnings.py);
+    changed (discover/tracking/post_earnings.py);
   - dividend income: forward annual income and yield, and what the last
     12 months paid — reinvested automatically or left as cash
-    (discover/income.py);
+    (discover/planning/income.py);
   - add on weakness: holdings 15%+ below their 52-week high with the
-    long-term case intact — candidates for new money (discover/add_on.py);
+    long-term case intact — candidates for new money (discover/planning/add_on.py);
   - reinvestment ideas: whenever a line suggests selling, it names where
     the money could go — a recent discover pick not held, outside any
-    over-cap sector (discover/reinvest.py), or for a tax-loss sale a
+    over-cap sector (discover/planning/reinvest.py), or for a tax-loss sale a
     same-sector swap that keeps the exposure;
   - earnings standouts: companies anywhere in the US market that beat,
     were rewarded and then revised up, confirmed by the nightly
@@ -35,7 +35,7 @@ between rebalance runs:
     in the last 90 days, shown when the cluster forms (data/insider_buying.py);
   - pick scorecard: the discover picks graded six months on, one cohort
     per month picked, against SPY over the same days
-    (discover/pick_scorecard.py).
+    (discover/tracking/pick_scorecard.py).
 
 Each check is isolated: one that fails is listed as unavailable and the
 rest still render.
@@ -820,7 +820,7 @@ def _vs_screen_html(rows: list[dict[str, Any]]) -> str:
     """Picks against the screen's own top names and its whole pool."""
     if not rows:
         return ""
-    from ..discover.pick_scorecard import SCREEN_TOP
+    from ..discover.tracking.pick_scorecard import SCREEN_TOP
 
     def cell(c: dict[str, Any] | None) -> str:
         if c is None:
@@ -864,7 +864,7 @@ def _calibration_html(
 ) -> str:
     """Graded names by a model's own rating: the picks by conviction and
     provider agreement, or every analysed name by the Analyst's score."""
-    from ..discover.pick_scorecard import CALIBRATION_MIN_PICKS
+    from ..discover.tracking.pick_scorecard import CALIBRATION_MIN_PICKS
 
     graded = cal.get("graded") or 0
     if not graded:
@@ -972,7 +972,7 @@ def _income_html(h: PortfolioHealth) -> str:
 def _reinvest_html(h: PortfolioHealth) -> str:
     if not h.reinvest:
         return ""
-    from ..discover.reinvest import format_idea
+    from ..discover.planning.reinvest import format_idea
 
     return (
         "<h3>Where sale proceeds could go</h3>"
@@ -985,7 +985,7 @@ def _reinvest_html(h: PortfolioHealth) -> str:
 def _earnings_results_html(h: PortfolioHealth) -> str:
     if not h.earnings_results:
         return ""
-    from ..discover.post_earnings import result_text
+    from ..discover.tracking.post_earnings import result_text
 
     return (
         "<h3>Earnings results (last 7 days)</h3>"
@@ -1679,7 +1679,7 @@ class _SaleDestinations:
         return idea["ticker"] if idea else None
 
     def clause(self, ticker: str, amount: float | None, *, conditional: bool = False) -> str:
-        from ..discover.reinvest import format_idea
+        from ..discover.planning.reinvest import format_idea
 
         idea = self._dest.get(ticker)
         if idea is None:
@@ -1756,7 +1756,7 @@ def _thesis_items(h: PortfolioHealth, dest: _SaleDestinations) -> Iterator[dict[
 
 
 def _earnings_items(h: PortfolioHealth) -> Iterator[dict[str, Any]]:
-    from ..discover.post_earnings import result_text
+    from ..discover.tracking.post_earnings import result_text
 
     for r in h.earnings_results:
         lowering = r["direction"] == "lowering"

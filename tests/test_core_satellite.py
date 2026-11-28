@@ -5,9 +5,9 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any
 
-from stock_analyzer.discover import goal_projection as gp
-from stock_analyzer.discover.core_satellite import check_core, core_block, core_status
-from stock_analyzer.discover.rebalancer import _decide_prompt
+from stock_analyzer.discover.planning import goal_projection as gp
+from stock_analyzer.discover.planning.core_satellite import check_core, core_block, core_status
+from stock_analyzer.discover.stages.rebalancer import _decide_prompt
 from stock_analyzer.reporting.plan_check import render_goal_html
 from tests.test_plan_check import _returns
 

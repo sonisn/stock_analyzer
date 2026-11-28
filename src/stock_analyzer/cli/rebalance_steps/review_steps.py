@@ -9,24 +9,15 @@ from ...data.filing_evidence import earnings_releases, evidence_packs
 from ...db.repository import fetch_recent_picks
 from ...db.session import get_session
 from ...discover.catalysts import repair_catalysts
-from ...discover.rebalance_cc import (
-    cc_empty_state,
-    run_cc_data_pipeline,
-)
-from ...discover.rebalance_csp import (
-    csp_empty_state,
-    run_csp_data_pipeline,
-)
+from ...discover.options.rebalance_cc import cc_empty_state, run_cc_data_pipeline
+from ...discover.options.rebalance_csp import csp_empty_state, run_csp_data_pipeline
 from ...discover.rebalance_holdings import (
     build_holding_review_payloads,
     flag_drawdown_reviews,
 )
-from ...discover.review_memory import previous_reviews
-from ...discover.reviewer import REVIEWER_INSTRUCTIONS, Reviewer, review_batch
-from ...discover.tax_harvest import (
-    find_harvest_candidates,
-    format_harvest_block,
-)
+from ...discover.stages.review_memory import previous_reviews
+from ...discover.stages.reviewer import REVIEWER_INSTRUCTIONS, Reviewer, review_batch
+from ...discover.tax.tax_harvest import find_harvest_candidates, format_harvest_block
 from ...logging import get_logger
 from ...serialization import dumps_prompt
 from ...usage import BUDGET, estimate_cost

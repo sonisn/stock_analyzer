@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any
 
-from stock_analyzer.discover.cc_eligibility import (
+from stock_analyzer.discover.options.cc_eligibility import (
     apply_earnings_filter,
     build_cc_context_block,
     eligible_holdings_per_account,
@@ -364,9 +364,7 @@ def test_context_block_empty_when_no_eligible():
 def test_context_block_truncates_at_size_cap():
     """Defensive: if context exceeds _CC_CONTEXT_BLOCK_MAX_CHARS, output
     is truncated with a visible marker."""
-    from stock_analyzer.discover.cc_eligibility import (
-        _CC_CONTEXT_BLOCK_MAX_CHARS,
-    )
+    from stock_analyzer.discover.options.cc_eligibility import _CC_CONTEXT_BLOCK_MAX_CHARS
 
     # Manufacture a huge per-ticker review that forces the truncation path.
     big_review = HoldingReview(
@@ -434,7 +432,7 @@ def test_context_block_truncates_at_size_cap():
 def test_format_chain_row_handles_nan():
     """yfinance occasionally returns NaN for low-volume strikes — must
     render as a sentinel, not the string 'nan'."""
-    from stock_analyzer.discover.cc_eligibility import _format_chain_row
+    from stock_analyzer.discover.options.cc_eligibility import _format_chain_row
 
     q = OptionQuote(
         strike=260.0,
@@ -498,7 +496,7 @@ def test_context_block_marks_iv_hv_regime_unknown_when_no_data():
 def test_compute_iv_hv_regime_elevated():
     from datetime import datetime
 
-    from stock_analyzer.discover.cc_eligibility import compute_iv_hv_regime
+    from stock_analyzer.discover.options.cc_eligibility import compute_iv_hv_regime
     from stock_analyzer.schemas.market import OptionChain, OptionQuote, RealizedVolatility
 
     chain = OptionChain(
@@ -529,7 +527,7 @@ def test_compute_iv_hv_regime_elevated():
 def test_compute_iv_hv_regime_average():
     from datetime import datetime
 
-    from stock_analyzer.discover.cc_eligibility import compute_iv_hv_regime
+    from stock_analyzer.discover.options.cc_eligibility import compute_iv_hv_regime
     from stock_analyzer.schemas.market import OptionChain, OptionQuote, RealizedVolatility
 
     chain = OptionChain(
@@ -559,7 +557,7 @@ def test_compute_iv_hv_regime_average():
 def test_compute_iv_hv_regime_depressed():
     from datetime import datetime
 
-    from stock_analyzer.discover.cc_eligibility import compute_iv_hv_regime
+    from stock_analyzer.discover.options.cc_eligibility import compute_iv_hv_regime
     from stock_analyzer.schemas.market import OptionChain, OptionQuote, RealizedVolatility
 
     chain = OptionChain(
@@ -587,7 +585,7 @@ def test_compute_iv_hv_regime_depressed():
 
 
 def test_compute_iv_hv_regime_handles_missing_data():
-    from stock_analyzer.discover.cc_eligibility import compute_iv_hv_regime
+    from stock_analyzer.discover.options.cc_eligibility import compute_iv_hv_regime
 
     assert compute_iv_hv_regime(chain=None, hv=None) is None
 
@@ -702,7 +700,7 @@ def test_call_writing_honours_the_options_account_allowlist():
     # OPTIONS_ACCOUNTS gated cash-secured puts but not covered calls, so
     # there was no way to keep call-writing out of an account that cannot
     # trade options.
-    from stock_analyzer.discover.cc_eligibility import eligible_holdings_per_account
+    from stock_analyzer.discover.options.cc_eligibility import eligible_holdings_per_account
 
     splits: dict[str, dict[str, object]] = {
         "BE": {

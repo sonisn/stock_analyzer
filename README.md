@@ -236,27 +236,30 @@ src/stock_analyzer/
 │   ├── rebalance.py
 │   ├── portfolio.py
 │   └── insider.py
-├── discover/        # Multi-agent pipeline modules
-│   ├── analyst.py / ranker.py / redteam.py / sizer.py
-│   ├── reviewer.py / rebalancer.py / premortem.py
-│   ├── answer_checks.py                     # rules each stage's answer must keep
-│   │                                          # (sent back to the model once if broken)
-│   ├── review_memory.py                     # the Reviewer's last verdict per holding
-│   ├── market_themes.py / track_record.py / tax_lot_helper.py
-│   ├── calibration.py                       # grade the ranker's own EV + conviction,
-│   │                                          # plus factor-similar past setups
-│   ├── score_validation.py                   # grade the screen score vs forward returns
-│   ├── output_validation.py                  # sanity-check ranker targets vs price/HV
-│   ├── data_reconciliation.py                 # flag disagreeing data sources pre-LLM
-│   ├── macro_filter.py                       # deterministic macro-regime veto on picks
-│   ├── report.py                            # public re-exports (shim)
-│   ├── report_sections.py                   # Section IR + parsers + palettes
-│   ├── report_html.py                       # HTML email renderer
-│   └── report_pdf.py                        # ReportLab PDF renderer
+├── discover/        # Discovery core: universe, screen, evidence score,
+│   │                #   IBD ratings, peers, catalysts, run records
+│   ├── stages/      # Model-driven stages: analyst, ranker, market themes,
+│   │                #   reviewer (+ memory), rebalancer (+ prompt), sizer,
+│   │                #   red team, pre-mortem; answer_checks (rules each
+│   │                #   answer must keep), output/data checks, macro veto
+│   ├── options/     # Covered calls + cash-secured puts: eligibility,
+│   │                #   validation, rolls, shares promised to calls
+│   ├── tax/         # Loss harvesting, lot impact, December planner,
+│   │                #   worthless securities, asset location
+│   ├── planning/    # Concentration + position caps, index core, reinvest,
+│   │                #   add-on, goal pace/odds, income, moonshot basket
+│   ├── tracking/    # Track record, paper ledger, pick scorecard,
+│   │                #   calibration, score validation, thesis tracker
+│   └── reports/     # Section IR + HTML email + ReportLab PDF renderers
+├── ml/              # Forward-return model: dataset, features, labels,
+│                    #   walk-forward ranker model, factor study
+├── schemas/         # Pydantic data shapes shared across stages
+├── db/              # SQLModel tables, sessions, retention
 ├── data/            # Provider adapters (yfinance, FinnHub, FRED, SEC EDGAR,
 │                    #                    SnapTrade, Tavily, chart-img)
 ├── agents/          # Standalone agents (insider, news reranker, portfolio)
-├── reporting/       # SMTP + analyst-report HTML renderer
+├── reporting/       # Emails + alerts: weekly health, evening holding alert
+│                    #   (drops, filings, news digest), tax plan, SMTP
 ├── llm.py           # ModelAgent on Pydantic AI (Claude + Gemini + OpenAI): settings,
 │                    #   cost cap, output ceiling, answer checks, provider fallback
 ├── openrouter.py    # Open models over OpenRouter, also on Pydantic AI: approved
@@ -282,7 +285,7 @@ a regex — returned as the provider's native JSON-schema output (Claude
 keeps its thinking; a forced tool call would switch it off) and sent back
 to the model once with the validation errors when it doesn't fit.
 
-**Answer rules** (`discover/answer_checks.py`): each deciding stage's
+**Answer rules** (`discover/stages/answer_checks.py`): each deciding stage's
 answer is checked against facts the run already holds — the Ranker picks
 only from the candidates analysed (once each, as many as asked, ranks
 1..n, bull/base/bear scenarios), the Red team writes one bear case per
@@ -647,7 +650,7 @@ over 30 days is $13.33/day, while $1,000 over 120 days is $8.33/day.
 
 "Roll it up and out" is the right instruction and a useless one alone: at
 which strike, into which expiry, and does it still pay after buying the
-near call back? `discover/cc_roll.py` computes it — buy-back priced at
+near call back? `discover/options/cc_roll.py` computes it — buy-back priced at
 the **ask** and the replacement sold at the **bid**, the sides actually
 available, so nothing that only works at mid prices survives. The
 replacement must clear the same 15% floor and delta ceiling a new write
@@ -1072,7 +1075,7 @@ same average return, so only the swings differ. For a stretch target a
 swingier mix reaches it more often and fares far worse in the middle and
 bad cases; the table shows both, and the choice is the investor's.
 `CORE_TARGET_PCT` (0 = off) makes the rebalancer build that core
-(`discover/core_satellite.py`): every S&P 500 / total-market fund held
+(`discover/planning/core_satellite.py`): every S&P 500 / total-market fund held
 counts toward it, each run moves at most `CORE_STEP_PCT` (10%) of the
 portfolio into `CORE_FUND` (VOO), funded from idle cash and then trims in
 tax-advantaged accounts (never a taxable sale just for the core), and a

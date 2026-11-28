@@ -125,7 +125,7 @@ class PickScenario(SQLModel, table=True):
 
 class PickCatalyst(SQLModel, table=True):
     """An upcoming catalyst the Analyst named for a pick, kept so it can be
-    graded once its date passes (discover/catalyst_grading.py)."""
+    graded once its date passes (discover/tracking/catalyst_grading.py)."""
 
     __tablename__ = "pick_catalysts"
 
@@ -770,7 +770,7 @@ __all__ = [
 
 
 class MoonshotMember(SQLModel, table=True):
-    """The moonshot basket's members (discover/moonshot.py), the investor's
+    """The moonshot basket's members (discover/planning/moonshot.py), the investor's
     own choices. A removed member keeps its row, with the date and why, so
     the basket's ten-year record includes what it sold."""
 

@@ -7,7 +7,7 @@ table from three run dates and letting it change a weight.
 
 from __future__ import annotations
 
-from stock_analyzer.discover.score_attribution import (
+from stock_analyzer.discover.tracking.score_attribution import (
     MIN_DATES,
     MIN_ROWS_PER_DATE,
     ComponentResult,

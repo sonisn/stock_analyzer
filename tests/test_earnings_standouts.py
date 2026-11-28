@@ -205,7 +205,7 @@ def test_track_record_reads_the_year_before_the_report():
 
 def test_a_shown_standout_is_recorded_and_graded_six_months_on(tmp_path):
     from stock_analyzer.db.repository import record_suggestions
-    from stock_analyzer.discover.pick_scorecard import suggestion_scorecard
+    from stock_analyzer.discover.tracking.pick_scorecard import suggestion_scorecard
     from stock_analyzer.reporting.health import suggestion_rows
 
     held = {"Brokerage": [{"ticker": "HELD", "units": 1, "price": 10.0}]}

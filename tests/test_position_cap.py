@@ -3,8 +3,8 @@ enforces it on the plan the model returns."""
 
 from __future__ import annotations
 
-from stock_analyzer.discover.position_cap import cap_positions
-from stock_analyzer.discover.sale_validation import note_adjustments
+from stock_analyzer.discover.options.sale_validation import note_adjustments
+from stock_analyzer.discover.planning.position_cap import cap_positions
 from stock_analyzer.schemas.rebalance import RebalanceAction, RebalanceActionType, RebalancePlan
 
 # A $500k book: $100k cash, NVDA at $150k (30%).

@@ -129,7 +129,7 @@ def test_a_frozen_account_is_not_graded_as_a_stock_suggestion():
 
 
 def test_the_rebalance_glance_flags_it_before_the_plan():
-    from stock_analyzer.discover.rebalance_sections import append_rebalance_glance
+    from stock_analyzer.discover.reports.rebalance_sections import append_rebalance_glance
 
     sections = []
     append_rebalance_glance(
