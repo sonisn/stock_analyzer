@@ -313,7 +313,7 @@ def build_portfolio_health(
     attempt("add on weakness", dips)
 
     def ideas() -> None:
-        sales = len(_sale_items(health)) + (1 if health.income.get("cash_12m") else 0)
+        sales = len(sale_items(health)) + (1 if health.income.get("cash_12m") else 0)
         if reinvest is not None and sales:
             over = {r["sector"] for r in health.sectors if r["over"]}
             health.reinvest = reinvest(set(tickers), over, min(sales, 3))
@@ -433,7 +433,7 @@ def _sector_weights(
         )
 
 
-def _sale_items(h: PortfolioHealth) -> list[str]:
+def sale_items(h: PortfolioHealth) -> list[str]:
     """Tickers the email suggests selling (or may, after a thesis
     re-check) — each gets a destination for the money."""
     out = [c["ticker"] for c in h.thesis if c["status"] == "BROKEN"]

@@ -1,8 +1,8 @@
-"""_format_risk_parity_block: inverse-volatility sizing input for the Sizer."""
+"""format_risk_parity_block: inverse-volatility sizing input for the Sizer."""
 
 from __future__ import annotations
 
-from stock_analyzer.cli.discover_steps.helpers import _format_risk_parity_block
+from stock_analyzer.cli.discover_steps.helpers import format_risk_parity_block
 from stock_analyzer.schemas.llm import RankerOutput, RankerPick
 from stock_analyzer.schemas.market import RealizedVolatility
 
@@ -37,7 +37,7 @@ def _hv(ticker: str, hv_annualized: float) -> RealizedVolatility:
 def test_normalizes_to_100_pct_inverse_volatility():
     output = _output(["LOWVOL", "HIVOL"])
     hv_data = {"LOWVOL": _hv("LOWVOL", 0.10), "HIVOL": _hv("HIVOL", 0.40)}
-    block = _format_risk_parity_block(output, hv_data)
+    block = format_risk_parity_block(output, hv_data)
     assert "LOWVOL" in block
     assert "HIVOL" in block
     # inverse-vol weights: 1/0.10=10, 1/0.40=2.5 -> 80%/20%
@@ -48,7 +48,7 @@ def test_normalizes_to_100_pct_inverse_volatility():
 def test_missing_hv_for_a_pick_skips_it():
     output = _output(["A", "B", "C"])
     hv_data = {"A": _hv("A", 0.20), "B": _hv("B", 0.20)}  # C missing
-    block = _format_risk_parity_block(output, hv_data)
+    block = format_risk_parity_block(output, hv_data)
     assert "A" in block
     assert "B" in block
     assert "C" not in block
@@ -57,14 +57,14 @@ def test_missing_hv_for_a_pick_skips_it():
 def test_fewer_than_two_usable_picks_returns_empty():
     output = _output(["A", "B"])
     hv_data = {"A": _hv("A", 0.20)}  # only one usable
-    assert _format_risk_parity_block(output, hv_data) == ""
+    assert format_risk_parity_block(output, hv_data) == ""
 
 
 def test_zero_hv_is_skipped_not_divided_by():
     output = _output(["A", "B"])
     hv_data = {"A": _hv("A", 0.0), "B": _hv("B", 0.20)}
-    assert _format_risk_parity_block(output, hv_data) == ""
+    assert format_risk_parity_block(output, hv_data) == ""
 
 
 def test_non_ranker_output_returns_empty():
-    assert _format_risk_parity_block(None, {}) == ""
+    assert format_risk_parity_block(None, {}) == ""

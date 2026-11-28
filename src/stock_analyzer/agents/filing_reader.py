@@ -164,23 +164,23 @@ def has_placeholder(reply: Any) -> bool:
     return bool(_PLACEHOLDER.search(json.dumps(reply)))
 
 
-def _quotes(value: Any) -> list[str]:
+def quotes_in(value: Any) -> list[str]:
     """Every "quote" string anywhere in a reply."""
     if isinstance(value, dict):
         out = [value["quote"]] if isinstance(value.get("quote"), str) else []
         for k, v in value.items():
             if k != "quote":
-                out.extend(_quotes(v))
+                out.extend(quotes_in(v))
         return out
     if isinstance(value, list):
-        return [q for item in value for q in _quotes(item)]
+        return [q for item in value for q in quotes_in(item)]
     return []
 
 
 def check_quotes(reply: dict[str, Any], norm_source: str) -> tuple[int, int, list[str]]:
     """(quotes checked, quotes found, the ones not found). Empty quotes
     (nothing to quote) are not counted."""
-    quotes = [q for q in _quotes(reply) if q.strip()]
+    quotes = [q for q in quotes_in(reply) if q.strip()]
     missing = [q for q in quotes if not quote_found(q, norm_source)]
     return len(quotes), len(quotes) - len(missing), missing
 

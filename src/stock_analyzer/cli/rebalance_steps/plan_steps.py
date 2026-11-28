@@ -23,7 +23,7 @@ from ...logging import get_logger
 from ...usage import BudgetExceededError
 from ..pipeline_base import PipelineBase
 from .helpers import (
-    _build_history_block,
+    build_history_block,
 )
 
 logger = get_logger("stock_analyzer.cli.rebalance")
@@ -31,7 +31,7 @@ logger = get_logger("stock_analyzer.cli.rebalance")
 
 class RebalancePlanSteps(PipelineBase):
     def step_rebalance(self) -> str:
-        history_block = _build_history_block(self.settings.discover_db_path)
+        history_block = build_history_block(self.settings.discover_db_path)
         if history_block:
             logger.info(
                 "Cross-run context: %d holdings have prior decisions",

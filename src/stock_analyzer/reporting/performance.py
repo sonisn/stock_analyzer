@@ -31,7 +31,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from ..data import frames
-from ..discover.tracking.track_record import _close_on_or_before, _fetch_history
+from ..discover.tracking.track_record import close_on_or_before, fetch_history
 from ..logging import get_logger
 
 logger = get_logger(__name__)
@@ -106,12 +106,12 @@ def _account_total(entry: Any) -> float:
         return 0.0
 
 
-def spy_return(start: date, end: date, fetch: Callable = _fetch_history) -> float | None:
+def spy_return(start: date, end: date, fetch: Callable = fetch_history) -> float | None:
     frame = fetch("SPY", start - timedelta(days=7), end)
     closes = frames.closes(frame)
     if closes is None:
         return None
-    first, last = _close_on_or_before(closes, start), _close_on_or_before(closes, end)
+    first, last = close_on_or_before(closes, start), close_on_or_before(closes, end)
     if not first or not last or first[0] <= 0:
         return None
     return (last[0] / first[0] - 1) * 100
@@ -122,7 +122,7 @@ def performance_vs_spy(
     flows: list[tuple[date, float]],
     *,
     windows: dict[str, date],
-    fetch: Callable = _fetch_history,
+    fetch: Callable = fetch_history,
 ) -> list[dict[str, Any]]:
     """One row per named window ({"Since tracking began": start, ...}):
     portfolio TWR, SPY, and the difference. Windows with < 2 snapshots in
@@ -148,7 +148,7 @@ def performance_vs_spy(
 
 
 def render_performance_html(rows: list[dict[str, Any]], *, first_day: date | None) -> str:
-    from .health_format import _table
+    from .health_format import table
 
     parts = ["<h2>Your portfolio vs SPY</h2>"]
     if not rows:
@@ -163,7 +163,7 @@ def render_performance_html(rows: list[dict[str, Any]], *, first_day: date | Non
         return "—" if v is None else f"{v:+.1f}%"
 
     parts.append(
-        _table(
+        table(
             ["Period", "Your portfolio", "SPY", "Difference"],
             [
                 [

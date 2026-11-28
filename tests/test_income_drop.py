@@ -45,7 +45,7 @@ def test_describe_flags_big_drops_and_losses_only():
 
 
 def test_foreign_filers_and_missing_cik_are_not_checked(monkeypatch):
-    monkeypatch.setattr(idr._HTTP, "get_json", lambda url: 1 / 0)
+    monkeypatch.setattr(idr.HTTP, "get_json", lambda url: 1 / 0)
     assert idr.income_drops({"cik": 1, "accession": "a", "form": "20-F"}) == []
     assert idr.income_drops({"accession": "a", "form": "10-Q"}) == []
     # An unanswered concept is no check, not a failure.
@@ -53,7 +53,7 @@ def test_foreign_filers_and_missing_cik_are_not_checked(monkeypatch):
 
 
 def test_income_drops_reads_both_concepts(monkeypatch):
-    monkeypatch.setattr(idr._HTTP, "get_json", lambda url: {"units": {"USD": FACTS}})
+    monkeypatch.setattr(idr.HTTP, "get_json", lambda url: {"units": {"USD": FACTS}})
     got = idr.income_drops({"cik": 1, "accession": "new", "form": "10-Q"})
     assert len(got) == 2 and got[0].startswith("filed operating income -50%")
 

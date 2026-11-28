@@ -159,7 +159,7 @@ def _dollars(sizing: str) -> float | None:
     return value * 1000 if m.group(2) else value
 
 
-def _account(sizing: str, accounts: list[str]) -> str | None:
+def account(sizing: str, accounts: list[str]) -> str | None:
     """The account a sizing string names (longest match), if any."""
     text = str(sizing or "").lower()
     named = [a for a in accounts if a and a.lower() in text]
@@ -200,7 +200,7 @@ def resize_unfunded_buys(
     budgets: dict[str | None, float] = {}
     buys: dict[str | None, list[tuple[int, float]]] = {}
     for i, action in enumerate(plan.actions):
-        acct = _account(action.sizing, accounts)
+        acct = account(action.sizing, accounts)
         if action.action in SALE_ACTIONS:
             budgets[acct] = budgets.get(acct, 0.0) + _sale_proceeds(action, positions)
         elif action.action in BUY_ACTIONS and (usd := _dollars(action.sizing)):

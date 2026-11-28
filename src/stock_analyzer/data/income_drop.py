@@ -21,7 +21,7 @@ from datetime import date
 from typing import Any
 
 from ..logging import get_logger
-from .sec_edgar import _HTTP
+from .sec_edgar import HTTP
 
 logger = get_logger(__name__)
 
@@ -99,7 +99,7 @@ def income_drops(filing: dict[str, Any]) -> list[str]:
     reasons: list[str] = []
     for concept, label in CONCEPTS:
         try:
-            body = _HTTP.get_json(_CONCEPT_URL.format(cik=int(cik), concept=concept))
+            body = HTTP.get_json(_CONCEPT_URL.format(cik=int(cik), concept=concept))
         except Exception as e:  # noqa: BLE001 — untagged is normal; no check, no penalty
             logger.debug("%s: no %s (%s)", filing.get("ticker"), concept, e)
             continue

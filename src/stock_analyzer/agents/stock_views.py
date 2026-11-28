@@ -33,7 +33,7 @@ from ..logging import get_logger
 logger = get_logger(__name__)
 
 
-def _day(value: Any) -> date | None:
+def day(value: Any) -> date | None:
     try:
         return datetime.fromisoformat(str(value)[:10]).date()
     except TypeError, ValueError:
@@ -46,7 +46,7 @@ def last_earnings_event(data: dict[str, Any], today: date) -> date | None:
     days = [
         d
         for row in (data.get("earnings") or {}).get("history") or []
-        if (d := _day(row.get("Earnings Date"))) is not None and d <= today
+        if (d := day(row.get("Earnings Date"))) is not None and d <= today
     ]
     return max(days) if days else None
 
@@ -158,21 +158,21 @@ def _earnings_line(data: dict[str, Any], today: date) -> str | None:
     reported = [
         r
         for r in rows
-        if r.get("Reported EPS") is not None and (_day(r.get("Earnings Date")) or today) <= today
+        if r.get("Reported EPS") is not None and (day(r.get("Earnings Date")) or today) <= today
     ]
     if reported:
-        r = max(reported, key=lambda r: _day(r.get("Earnings Date")) or date.min)
+        r = max(reported, key=lambda r: day(r.get("Earnings Date")) or date.min)
         surprise = r.get("Surprise(%)")
         sur = f" ({float(surprise):+.1f}%)" if surprise is not None else ""
         parts.append(
             f"Last: EPS {r.get('Reported EPS')} vs est {r.get('EPS Estimate')}{sur} "
-            f"on {_day(r.get('Earnings Date'))}"
+            f"on {day(r.get('Earnings Date'))}"
         )
-    upcoming = [r for r in rows if (_day(r.get("Earnings Date")) or date.min) > today]
+    upcoming = [r for r in rows if (day(r.get("Earnings Date")) or date.min) > today]
     if upcoming:
-        r = min(upcoming, key=lambda r: _day(r.get("Earnings Date")) or date.max)
+        r = min(upcoming, key=lambda r: day(r.get("Earnings Date")) or date.max)
         est = f" (est EPS {r.get('EPS Estimate')})" if r.get("EPS Estimate") is not None else ""
-        parts.append(f"Next: {_day(r.get('Earnings Date'))}{est}")
+        parts.append(f"Next: {day(r.get('Earnings Date'))}{est}")
     return "; ".join(parts) or None
 
 

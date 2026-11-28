@@ -239,7 +239,7 @@ def test_an_empty_concept_falls_back_to_the_latest_tag_in_company_facts(monkeypa
         return {"units": {"USD/shares": []}} if "companyconcept" in url else company
 
     monkeypatch.setattr(q, "load_ticker_cik_map", lambda: {"IQV": 1478242})
-    monkeypatch.setattr(q._HTTP, "get_json", get_json)
+    monkeypatch.setattr(q.HTTP, "get_json", get_json)
     assert q.fetch_facts("IQV") == now
     assert asked == ["EarningsPerShareDiluted.json", "CIK0001478242.json"]
 
@@ -261,7 +261,7 @@ def test_a_stale_concept_falls_back_too(monkeypatch):
     }
     monkeypatch.setattr(q, "load_ticker_cik_map", lambda: {"MNST": 865752})
     monkeypatch.setattr(
-        q._HTTP,
+        q.HTTP,
         "get_json",
         lambda url: {"units": {"USD/shares": stale}} if "companyconcept" in url else company,
     )
@@ -908,17 +908,17 @@ def test_the_rebalancer_prompt_follows_the_caps_in_settings():
         _EXAMPLE_OVER_CAP,
         _POSITION_PHRASES,
         _SECTOR_RULE,
-        _build_rebalancer_instructions,
+        build_rebalancer_instructions,
     )
 
-    default = _build_rebalancer_instructions()
+    default = build_rebalancer_instructions()
     assert all(p in default for p in _POSITION_PHRASES) and _EXAMPLE_OVER_CAP in default
-    mine = _build_rebalancer_instructions(max_position_pct=35, max_sector_pct=100)
+    mine = build_rebalancer_instructions(max_position_pct=35, max_sector_pct=100)
     assert not any(p in mine for p in _POSITION_PHRASES)
     assert "No single position should exceed ~35% of post-rebalance" in mine
     assert _SECTOR_RULE not in mine and "Sector WEIGHT alone is not a" in mine
     assert "MARKET LEADERSHIP" in mine
-    capped = _build_rebalancer_instructions(max_sector_pct=45)
+    capped = build_rebalancer_instructions(max_sector_pct=45)
     assert "any sector >45% of portfolio" in capped
 
 

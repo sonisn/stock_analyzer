@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from stock_analyzer.cli.discover_steps.helpers import _holdings_value_by_sector
+from stock_analyzer.cli.discover_steps.helpers import holdings_value_by_sector
 from stock_analyzer.discover.stages.sizer import enforce_sector_caps, format_sector_exposure_block
 from stock_analyzer.schemas.llm import Allocation, SizerOutput
 
@@ -94,9 +94,7 @@ def test_holdings_value_by_sector_and_prompt_block():
         ],
         "IRA": [{"ticker": "AAPL", "units": 5, "price": 200.0}],
     }
-    values = _holdings_value_by_sector(
-        holdings, {"AAPL": "Technology", "JPM": "Financial Services"}
-    )
+    values = holdings_value_by_sector(holdings, {"AAPL": "Technology", "JPM": "Financial Services"})
     assert values == {"Technology": 3000.0, "Financial Services": 500.0}
     block = format_sector_exposure_block(
         {"NVDA": "Technology"}, values, max_book_pct=30, max_new_pct=50

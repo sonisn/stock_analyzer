@@ -30,16 +30,16 @@ from ...serialization import dumps_prompt
 from ...usage import BUDGET
 from ..pipeline_base import PipelineBase
 from .helpers import (
-    _QUARTERLY_MDA_CHARS,
-    _RISK_FACTORS_CHARS,
-    _TRANSCRIPT_CHARS,
-    _format_agreement_block,
-    _format_ev_table,
-    _format_risk_parity_block,
-    _holdings_summary,
-    _holdings_table_rows,
-    _holdings_value_by_sector,
-    _trim,
+    QUARTERLY_MDA_CHARS,
+    RISK_FACTORS_CHARS,
+    TRANSCRIPT_CHARS,
+    format_agreement_block,
+    format_ev_table,
+    format_risk_parity_block,
+    holdings_summary,
+    holdings_table_rows,
+    holdings_value_by_sector,
+    trim,
 )
 
 logger = get_logger("stock_analyzer.cli.discover")
@@ -154,14 +154,12 @@ class AnalysisSteps(PipelineBase):
                 "earnings_release": releases.get(ticker),
                 "risk_factors_10k": ""
                 if filing
-                else _trim(
-                    (risk_factors.get(ticker) or {}).get("risk_factors"), _RISK_FACTORS_CHARS
-                ),
-                "quarterly_mda": "" if filing else _trim(mda.get("mda"), _QUARTERLY_MDA_CHARS),
+                else trim((risk_factors.get(ticker) or {}).get("risk_factors"), RISK_FACTORS_CHARS),
+                "quarterly_mda": "" if filing else trim(mda.get("mda"), QUARTERLY_MDA_CHARS),
                 "peers": self.state.get("peer_comparison", {}).get(ticker),
-                "earnings_transcript": _trim(
+                "earnings_transcript": trim(
                     (self.state.get("earnings_transcripts", {}).get(ticker) or {}).get("snippet"),
-                    _TRANSCRIPT_CHARS,
+                    TRANSCRIPT_CHARS,
                 ),
                 "recent_news": recent_news.get(ticker, []),
                 "news": news.get(ticker, []),
@@ -211,8 +209,8 @@ class AnalysisSteps(PipelineBase):
             holdings = self.state.get("holdings_raw")
             if holdings is None:
                 holdings = fetch_portfolio_holdings()
-            self.state["holdings_summary"] = _holdings_summary(holdings)
-            self.state["holdings_table_rows"] = _holdings_table_rows(holdings)
+            self.state["holdings_summary"] = holdings_summary(holdings)
+            self.state["holdings_table_rows"] = holdings_table_rows(holdings)
         except Exception as e:
             logger.warning("Could not fetch holdings (%s) — proceeding without", e)
             self.state["holdings_summary"] = ""
@@ -324,15 +322,15 @@ class AnalysisSteps(PipelineBase):
         # scenarios — feeds Sizer as primary ranking signal.
         from ...schemas.llm import RankerOutput
 
-        ev_table = _format_ev_table(self.state.get("ranker_output"))
-        agreement_block = _format_agreement_block(self.state.get("ranker_output"))
+        ev_table = format_ev_table(self.state.get("ranker_output"))
+        agreement_block = format_agreement_block(self.state.get("ranker_output"))
         ranker_output = self.state.get("ranker_output")
         correlated_pairs = (
             ranker_output.pairs_not_to_hold_together
             if isinstance(ranker_output, RankerOutput)
             else []
         )
-        risk_parity_block = _format_risk_parity_block(
+        risk_parity_block = format_risk_parity_block(
             ranker_output, self.state.get("historical_volatility") or {}
         )
         picked = {t for _, t, _ in self.state.get("picks") or []}
@@ -471,4 +469,4 @@ class AnalysisSteps(PipelineBase):
         from ...data.pricing import reconcile_prices
 
         prices, _ = reconcile_prices(holdings)
-        return pick_sectors, _holdings_value_by_sector(holdings, sector_of, prices)
+        return pick_sectors, holdings_value_by_sector(holdings, sector_of, prices)

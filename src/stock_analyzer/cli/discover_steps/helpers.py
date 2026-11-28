@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 logger = get_logger("stock_analyzer.cli.discover")
 
 
-def _save_local_pdf(pdf_bytes: bytes, filename: str) -> Path:
+def save_local_pdf(pdf_bytes: bytes, filename: str) -> Path:
     """Persist the PDF to ~/.stock_analyzer/reports/ so a missed email
     never costs the user the report. Override via REPORTS_DIR env."""
     reports_dir = Path(os.path.expanduser(os.getenv("REPORTS_DIR", "~/.stock_analyzer/reports")))
@@ -25,7 +25,7 @@ def _save_local_pdf(pdf_bytes: bytes, filename: str) -> Path:
     return path
 
 
-def _pick_forecasts(ranker_output: object) -> dict[str, dict[str, Any]]:
+def pick_forecasts(ranker_output: object) -> dict[str, dict[str, Any]]:
     """Per-ticker forecast extracted from the structured ranker output.
 
     Returns {ticker: {conviction, ev_pct, time_horizon, scenarios,
@@ -60,7 +60,7 @@ def _pick_forecasts(ranker_output: object) -> dict[str, dict[str, Any]]:
     return out
 
 
-def _format_ev_table(ranker_output: object) -> str:
+def format_ev_table(ranker_output: object) -> str:
     """Build the expected-return table the Sizer reads as ranking signal.
 
     Format per row: ticker | E[ret] | bull P/ret | base P/ret | bear P/ret.
@@ -96,7 +96,7 @@ def _format_ev_table(ranker_output: object) -> str:
     return header + "\n" + "\n".join(rows)
 
 
-def _format_agreement_block(ranker_output: object) -> str:
+def format_agreement_block(ranker_output: object) -> str:
     """Per-ticker consensus agreement ratio, for the Sizer's prompt.
 
     Empty when the ranker ran a single round (agreement_ratio is None on
@@ -116,7 +116,7 @@ def _format_agreement_block(ranker_output: object) -> str:
     return "\n".join(rows)
 
 
-def _flatten_score_breakdown(
+def flatten_score_breakdown(
     components: dict[str, Any] | None, breakdown: dict[str, Any] | None
 ) -> dict[str, float]:
     """Every numeric sub-score as a flat {name: value} map, matching the
@@ -138,7 +138,7 @@ def _flatten_score_breakdown(
     return out
 
 
-def _format_risk_parity_block(ranker_output: object, hv_data: dict[str, Any]) -> str:
+def format_risk_parity_block(ranker_output: object, hv_data: dict[str, Any]) -> str:
     """Inverse-volatility (risk-parity) weight per pick, as a third sizing
     input alongside EV/conviction — high-volatility picks should carry
     less weight than EV alone implies, for equal risk contribution.
@@ -167,7 +167,7 @@ def _format_risk_parity_block(ranker_output: object, hv_data: dict[str, Any]) ->
     return header + "\n" + "\n".join(rows)
 
 
-def _validate_and_correct_themes(
+def validate_and_correct_themes(
     themes: MarketThemes | None,
     *,
     universe_tickers: set[str],
@@ -313,7 +313,7 @@ def _themes_full_text(corrected: list[Any]) -> str:
     return "\n\n".join(parts)
 
 
-def _top_fail_reasons(candidates: list[dict[str, Any]], *, k: int = 3) -> str:
+def top_fail_reasons(candidates: list[dict[str, Any]], *, k: int = 3) -> str:
     """Aggregate the top-K fail-reason strings across all candidates, so
     a 'no survivors' log line is actionable (e.g. tells you debt/equity
     or market-cap was the dominant filter)."""
@@ -328,7 +328,7 @@ def _top_fail_reasons(candidates: list[dict[str, Any]], *, k: int = 3) -> str:
     return ", ".join(f"{r} ({n})" for r, n in counter.most_common(k))
 
 
-def _log_discover_analysis(
+def log_discover_analysis(
     *,
     delivered: bool,
     delivery_error: str | None,
@@ -358,12 +358,12 @@ MAX_CANDIDATES_FOR_LLM = 25
 # Per-field char caps applied to analyst/reviewer payloads to keep each call
 # well under Sonnet's 30k input-tokens/min rate limit. 10-K text is mostly
 # boilerplate; MD&A and transcripts retain most signal at these sizes.
-_RISK_FACTORS_CHARS = 3500
-_QUARTERLY_MDA_CHARS = 4000
-_TRANSCRIPT_CHARS = 2500
+RISK_FACTORS_CHARS = 3500
+QUARTERLY_MDA_CHARS = 4000
+TRANSCRIPT_CHARS = 2500
 
 
-def _trim(text: str | None, max_chars: int) -> str | None:
+def trim(text: str | None, max_chars: int) -> str | None:
     if not text:
         return text
     return text[:max_chars]
@@ -385,7 +385,7 @@ def _fetch_news(ticker: str, limit: int = 3) -> list[dict[str, Any]]:
     return out
 
 
-def _batch_news(tickers: list[str]) -> dict[str, list[dict[str, Any]]]:
+def batch_news(tickers: list[str]) -> dict[str, list[dict[str, Any]]]:
     results: dict[str, list[dict[str, Any]]] = {}
     for ticker, news in yf_gateway.map_symbols(_fetch_news, tickers, workers=5):
         results[ticker] = news or []
@@ -407,10 +407,10 @@ def _aggregate_holdings(holdings: dict[str, list[dict[str, Any]]]) -> dict[str, 
     return agg
 
 
-def _holdings_summary(holdings: dict[str, list[dict[str, Any]]]) -> str:
+def holdings_summary(holdings: dict[str, list[dict[str, Any]]]) -> str:
     """Plain-text rendering — this is what the LLM stages (Sizer, Ranker,
     etc.) read as prompt input, so its format stays stable independent of
-    how the report renders the same data (see `_holdings_table_rows`)."""
+    how the report renders the same data (see `holdings_table_rows`)."""
     agg = _aggregate_holdings(holdings)
     if not agg:
         return ""
@@ -421,8 +421,8 @@ def _holdings_summary(holdings: dict[str, list[dict[str, Any]]]) -> str:
     return "\n".join(lines)
 
 
-def _holdings_table_rows(holdings: dict[str, list[dict[str, Any]]]) -> list[list[str]]:
-    """Same aggregated holdings as `_holdings_summary`, shaped as table
+def holdings_table_rows(holdings: dict[str, list[dict[str, Any]]]) -> list[list[str]]:
+    """Same aggregated holdings as `holdings_summary`, shaped as table
     rows for the report instead of a monospace bullet list."""
     agg = _aggregate_holdings(holdings)
     rows: list[list[str]] = []
@@ -432,7 +432,7 @@ def _holdings_table_rows(holdings: dict[str, list[dict[str, Any]]]) -> list[list
     return rows
 
 
-def _holdings_value_by_sector(
+def holdings_value_by_sector(
     holdings: dict[str, list[dict[str, Any]]],
     sector_of: dict[str, str],
     prices: dict[str, float] | None = None,

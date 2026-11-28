@@ -419,9 +419,9 @@ def test_rebalance_pipeline_imports_and_assembles(tmp_path, monkeypatch):
 
 def test_rebalance_section_layout():
     """Rebalance sections must put plan + reviews before the discover appendix."""
-    from stock_analyzer.cli.rebalance import _build_rebalance_sections
+    from stock_analyzer.cli.rebalance import build_rebalance_sections
 
-    sections = _build_rebalance_sections(
+    sections = build_rebalance_sections(
         rebalance_text="REBALANCE PLAN\n\nStatus: NO ACTION RECOMMENDED\n\nSummary: ...",
         holdings_reviews={
             "ABC": "TICKER: ABC\nVerdict: HOLD\nConfidence (1-10): 8\nReasoning: solid",
@@ -565,7 +565,7 @@ def test_subject_with_premium_annotates():
 
 
 def test_end_to_end_with_write_call_action():
-    from stock_analyzer.cli.rebalance import _build_rebalance_sections
+    from stock_analyzer.cli.rebalance import build_rebalance_sections
     from stock_analyzer.schemas.portfolio import EligibleHolding, RoundLotCoverage
     from stock_analyzer.schemas.rebalance import OptionWrite, RebalanceAction, RebalancePlan
 
@@ -625,7 +625,7 @@ def test_end_to_end_with_write_call_action():
             )
         ],
     }
-    sections = _build_rebalance_sections(
+    sections = build_rebalance_sections(
         rebalance_text="…",
         holdings_reviews={},
         ranker_text="",
@@ -730,9 +730,9 @@ def test_validation_summary_log_includes_per_call_details(caplog):
 
 def test_rebalancer_instructions_template_respects_overrides():
     """Setting CC_* knobs must flow into the rebalancer prompt text."""
-    from stock_analyzer.discover.stages.rebalancer import _build_rebalancer_instructions
+    from stock_analyzer.discover.stages.rebalancer import build_rebalancer_instructions
 
-    s = _build_rebalancer_instructions(
+    s = build_rebalancer_instructions(
         cc_target_delta_min=0.25,
         cc_target_delta_max=0.55,
         cc_dte_min=14,
@@ -757,9 +757,9 @@ def test_rebalancer_instructions_template_respects_overrides():
 
 
 def test_rebalancer_instructions_omit_stub_section_when_disabled():
-    from stock_analyzer.discover.stages.rebalancer import _build_rebalancer_instructions
+    from stock_analyzer.discover.stages.rebalancer import build_rebalancer_instructions
 
-    s = _build_rebalancer_instructions(cc_stub_optimization=False)
+    s = build_rebalancer_instructions(cc_stub_optimization=False)
     assert "STUB CONSOLIDATION" not in s
 
 
@@ -768,10 +768,10 @@ def test_rebalancer_instructions_default_constant_intact():
     for any existing import — equals the builder called with defaults."""
     from stock_analyzer.discover.stages.rebalancer import (
         REBALANCER_INSTRUCTIONS,
-        _build_rebalancer_instructions,
+        build_rebalancer_instructions,
     )
 
-    assert _build_rebalancer_instructions() == REBALANCER_INSTRUCTIONS
+    assert build_rebalancer_instructions() == REBALANCER_INSTRUCTIONS
     # The existing assertion in test_rebalancer_prompt_includes_cc_rules
     # still passes against the defaults.
     assert "0.35" in REBALANCER_INSTRUCTIONS

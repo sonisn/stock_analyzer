@@ -23,7 +23,7 @@ from typing import Any
 from ...logging import get_logger
 from ...schemas.rebalance import RebalancePlan
 from ..options.csp_validation import estimate_action_dollars
-from ..options.sale_validation import BUY_ACTIONS, SALE_ACTIONS, _account, note_adjustments
+from ..options.sale_validation import BUY_ACTIONS, SALE_ACTIONS, account, note_adjustments
 
 logger = get_logger(__name__)
 
@@ -122,7 +122,7 @@ def cap_positions(
                 "no room."
             )
             continue
-        acct = _account(action.sizing, accounts or [])
+        acct = account(action.sizing, accounts or [])
         where = f" in {acct}" if acct else ""
         actions[i] = action.model_copy(
             update={

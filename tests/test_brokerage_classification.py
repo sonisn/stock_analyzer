@@ -14,10 +14,10 @@ from unittest.mock import MagicMock, patch
 
 from stock_analyzer.data import brokerage
 from stock_analyzer.data.brokerage import (
-    _extract_ticker,
     _positions_from_response,
     _to_float,
     classify_tax_status,
+    extract_ticker,
     fetch_account_meta,
     fetch_open_option_positions,
 )
@@ -95,9 +95,9 @@ def test_positions_from_response_handles_missing_results_key():
 def test_extract_ticker_reads_v13_instrument_symbol():
     """v13's AccountPosition nests the symbol under instrument.symbol —
     every instrument kind (stock, option, ...) carries it directly."""
-    assert _extract_ticker({"instrument": {"kind": "stock", "symbol": "NVDA"}}) == "NVDA"
+    assert extract_ticker({"instrument": {"kind": "stock", "symbol": "NVDA"}}) == "NVDA"
     assert (
-        _extract_ticker({"instrument": {"kind": "option", "symbol": "NVDA  260620C00260000"}})
+        extract_ticker({"instrument": {"kind": "option", "symbol": "NVDA  260620C00260000"}})
         == "NVDA  260620C00260000"
     )
 
@@ -105,9 +105,9 @@ def test_extract_ticker_reads_v13_instrument_symbol():
 def test_extract_ticker_falls_back_to_legacy_nested_symbol_shape():
     """Pre-v13 (or get_user_holdings, which kept the old Position type)
     nested the symbol as {"symbol": {"symbol": {"symbol": "..."}}}."""
-    assert _extract_ticker({"symbol": {"symbol": {"symbol": "GOOG"}}}) == "GOOG"
-    assert _extract_ticker({"symbol": "AAPL"}) == "AAPL"
-    assert _extract_ticker({}) is None
+    assert extract_ticker({"symbol": {"symbol": {"symbol": "GOOG"}}}) == "GOOG"
+    assert extract_ticker({"symbol": "AAPL"}) == "AAPL"
+    assert extract_ticker({}) is None
 
 
 def test_to_float_coerces_v13_string_fields():
@@ -125,8 +125,8 @@ def test_fetch_account_meta_falls_back_to_raw_type():
     fake_client = MagicMock()
     fake_client.account_information.list_user_accounts.return_value = MagicMock(body=fake_accounts)
     with (
-        patch("stock_analyzer.data.brokerage._client", return_value=fake_client),
-        patch("stock_analyzer.data.brokerage._credentials", return_value=("u", "s")),
+        patch("stock_analyzer.data.brokerage.snaptrade_client", return_value=fake_client),
+        patch("stock_analyzer.data.brokerage.credentials", return_value=("u", "s")),
     ):
         meta = fetch_account_meta()
     assert meta["Vanguard IRA"]["type"] == "IRA"
@@ -158,8 +158,8 @@ def test_fetch_open_option_positions_groups_short_calls_by_underlying():
     )
 
     with (
-        patch("stock_analyzer.data.brokerage._client", return_value=fake_client),
-        patch("stock_analyzer.data.brokerage._credentials", return_value=("u", "s")),
+        patch("stock_analyzer.data.brokerage.snaptrade_client", return_value=fake_client),
+        patch("stock_analyzer.data.brokerage.credentials", return_value=("u", "s")),
     ):
         coverage = fetch_open_option_positions()
 
@@ -173,7 +173,7 @@ def test_fetch_open_option_positions_groups_short_calls_by_underlying():
 
 def test_fetch_open_option_positions_returns_empty_on_credential_error():
     with patch(
-        "stock_analyzer.data.brokerage._credentials",
+        "stock_analyzer.data.brokerage.credentials",
         side_effect=RuntimeError("creds missing"),
     ):
         assert fetch_open_option_positions() == {}
@@ -183,8 +183,8 @@ def test_fetch_open_option_positions_returns_empty_when_no_accounts():
     fake_client = MagicMock()
     fake_client.account_information.list_user_accounts.return_value = MagicMock(body=[])
     with (
-        patch("stock_analyzer.data.brokerage._client", return_value=fake_client),
-        patch("stock_analyzer.data.brokerage._credentials", return_value=("u", "s")),
+        patch("stock_analyzer.data.brokerage.snaptrade_client", return_value=fake_client),
+        patch("stock_analyzer.data.brokerage.credentials", return_value=("u", "s")),
     ):
         assert fetch_open_option_positions() == {}
 
@@ -196,10 +196,10 @@ def test_fetch_open_option_positions_returns_per_account_shape(monkeypatch):
     capacity. The per-account shape is what makes that correct downstream.
 
     Uses the legacy flat `symbol` shape (not `instrument.symbol`) deliberately
-    — `_extract_ticker`'s fallback path exists precisely for responses that
+    — `extract_ticker`'s fallback path exists precisely for responses that
     don't carry the v13 `instrument` nesting (e.g. get_user_holdings).
     """
-    monkeypatch.setattr(brokerage, "_credentials", lambda: ("uid", "secret"))
+    monkeypatch.setattr(brokerage, "credentials", lambda: ("uid", "secret"))
 
     fake_client = MagicMock()
     fake_client.account_information.list_user_accounts.return_value = [
@@ -217,7 +217,7 @@ def test_fetch_open_option_positions_returns_per_account_shape(monkeypatch):
     fake_client.account_information.get_all_account_positions.side_effect = lambda **kw: _positions(
         **kw
     )
-    monkeypatch.setattr(brokerage, "_client", lambda: fake_client)
+    monkeypatch.setattr(brokerage, "snaptrade_client", lambda: fake_client)
 
     out = brokerage.fetch_open_option_positions()
     assert out == {
@@ -231,7 +231,7 @@ def test_fetch_open_option_positions_empty_when_unavailable(monkeypatch):
     def _raise():
         raise RuntimeError("no creds")
 
-    monkeypatch.setattr(brokerage, "_credentials", _raise)
+    monkeypatch.setattr(brokerage, "credentials", _raise)
     assert brokerage.fetch_open_option_positions() == {}
 
 
@@ -265,8 +265,8 @@ def test_fetch_portfolio_holdings_skips_option_symbols():
         body={"results": fake_positions, "data_freshness": {}}
     )
     with (
-        patch("stock_analyzer.data.brokerage._client", return_value=fake_client),
-        patch("stock_analyzer.data.brokerage._credentials", return_value=("u", "s")),
+        patch("stock_analyzer.data.brokerage.snaptrade_client", return_value=fake_client),
+        patch("stock_analyzer.data.brokerage.credentials", return_value=("u", "s")),
     ):
         holdings = fetch_portfolio_holdings()
 
@@ -323,7 +323,7 @@ def test_account_cash_is_per_account_and_usd_only(monkeypatch):
     fake_client.account_information.get_user_account_balance.side_effect = lambda **kw: balances[
         kw["account_id"]
     ]
-    monkeypatch.setattr(brokerage, "_client", lambda: fake_client)
-    monkeypatch.setattr(brokerage, "_credentials", lambda: ("u", "s"))
+    monkeypatch.setattr(brokerage, "snaptrade_client", lambda: fake_client)
+    monkeypatch.setattr(brokerage, "credentials", lambda: ("u", "s"))
     assert brokerage.fetch_account_cash() == {"IRA": 1000.5, "Taxable": 200.0}
     assert brokerage.fetch_total_cash() == 1200.5

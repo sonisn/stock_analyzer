@@ -85,13 +85,13 @@ def canary_problems(read: Any, host: str) -> list[str]:
     facts = read.facts
     if not isinstance(facts, dict):
         return ["no usable JSON"]
-    from .agents.filing_reader import _quotes, filing_prompt, has_placeholder, normalise
+    from .agents.filing_reader import filing_prompt, has_placeholder, normalise, quotes_in
 
     problems = []
     # Strict here, unlike a filing read: every quote exactly as sent, since
     # one masked name inside a long quote would pass the loose match.
     source = normalise(filing_prompt(CANARY_FILING, CANARY_SECTIONS))
-    quotes = [q for q in _quotes(facts) if q.strip()]
+    quotes = [q for q in quotes_in(facts) if q.strip()]
     exact = sum(normalise(q) in source for q in quotes)
     if not quotes or exact < len(quotes):
         problems.append(f"quotes {exact}/{len(quotes)} match the text sent")

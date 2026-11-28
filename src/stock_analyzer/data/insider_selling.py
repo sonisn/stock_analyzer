@@ -14,7 +14,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from ..discover.universe import _extract_tickers
+from ..discover.universe import extract_tickers
 from ..logging import get_logger
 from . import web_search
 
@@ -79,7 +79,7 @@ def insider_selling_mentions(survivor_tickers: set[str], days: int = 14) -> dict
     counter: Counter[str] = Counter()
     for item in items:
         text = " ".join((item.get("title") or "", item.get("content") or ""))
-        for t in _extract_tickers(text):
+        for t in extract_tickers(text):
             if t in survivor_tickers:
                 counter[t] += 1
     return dict(counter)

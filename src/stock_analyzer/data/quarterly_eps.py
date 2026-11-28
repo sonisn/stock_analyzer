@@ -28,7 +28,7 @@ from typing import Any
 
 from ..logging import get_logger
 from . import fetch_cache, yf_gateway
-from .sec_edgar import _HTTP, load_ticker_cik_map
+from .sec_edgar import HTTP, load_ticker_cik_map
 
 logger = get_logger(__name__)
 
@@ -165,7 +165,7 @@ def fetch_facts(ticker: str, *, strict: bool = False) -> list[dict[str, Any]] | 
     if not cik:
         return None
     try:
-        body = _HTTP.get_json(_CONCEPT_URL.format(cik=cik))
+        body = HTTP.get_json(_CONCEPT_URL.format(cik=cik))
     except Exception as e:  # noqa: BLE001 — a missing concept is normal
         if strict and getattr(e, "status", None) != 404:
             raise
@@ -174,7 +174,7 @@ def fetch_facts(ticker: str, *, strict: bool = False) -> list[dict[str, Any]] | 
     if facts and _latest_end(facts) >= date.today() - timedelta(days=MAX_AGE_DAYS):
         return facts
     try:
-        company = _HTTP.get_json(_FACTS_URL.format(cik=cik))
+        company = HTTP.get_json(_FACTS_URL.format(cik=cik))
     except Exception as e:  # noqa: BLE001 — as above
         if strict and getattr(e, "status", None) != 404:
             raise

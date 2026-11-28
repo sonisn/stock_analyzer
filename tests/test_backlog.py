@@ -51,7 +51,7 @@ AVGO_FACTS = _facts(
 def sec(monkeypatch):
     def _install(body):
         monkeypatch.setattr(bl, "load_ticker_cik_map", lambda: {"AVGO": CIK, "X": 1})
-        monkeypatch.setattr(bl._HTTP, "get_json", lambda url: body)
+        monkeypatch.setattr(bl.HTTP, "get_json", lambda url: body)
 
     return _install
 
@@ -102,13 +102,13 @@ def test_a_company_with_no_concept_at_all_is_silent(monkeypatch):
     def boom(url):
         raise RuntimeError("404")
 
-    monkeypatch.setattr(bl._HTTP, "get_json", boom)
+    monkeypatch.setattr(bl.HTTP, "get_json", boom)
     assert bl.fetch_rpo("BE") is None
 
 
 def test_an_unknown_ticker_needs_no_request(monkeypatch):
     monkeypatch.setattr(bl, "load_ticker_cik_map", lambda: {})
-    monkeypatch.setattr(bl._HTTP, "get_json", lambda url: pytest.fail("should not be called"))
+    monkeypatch.setattr(bl.HTTP, "get_json", lambda url: pytest.fail("should not be called"))
     assert bl.fetch_rpo("NOPE") is None
 
 
@@ -319,7 +319,7 @@ def _answers(monkeypatch, calls, by_cik):
             raise ServerError("down", status=500, url=url)
         return answer
 
-    monkeypatch.setattr(bl._HTTP, "get_json", get_json)
+    monkeypatch.setattr(bl.HTTP, "get_json", get_json)
 
 
 def test_a_name_without_a_book_is_not_asked_again_this_week(monkeypatch, cached):

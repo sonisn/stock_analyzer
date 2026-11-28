@@ -48,7 +48,7 @@ def parse_picks(ranker_text_or_output: object) -> list[tuple[int, str, str]]:
     return out
 
 
-def _split_by_ticker_blocks(text: str) -> dict[str, str]:
+def split_by_ticker_blocks(text: str) -> dict[str, str]:
     blocks: dict[str, str] = {}
     matches = list(_TICKER_BLOCK_RE.finditer(text))
     for i, m in enumerate(matches):
@@ -59,7 +59,7 @@ def _split_by_ticker_blocks(text: str) -> dict[str, str]:
     return blocks
 
 
-def _split_by_pick_blocks(text: str) -> dict[str, str]:
+def split_by_pick_blocks(text: str) -> dict[str, str]:
     blocks: dict[str, str] = {}
     matches = list(_PICK_RE.finditer(text))
     for i, m in enumerate(matches):
@@ -151,20 +151,20 @@ def parse_actions(rebalance_text_or_plan: object) -> list[tuple[str, str]]:
 
 # Color palette for verdict/action badges. Used by both HTML (hex CSS) and
 # PDF (ReportLab HexColor) renderers so they look identical.
-_VERDICT_COLORS = {
+VERDICT_COLORS = {
     "HOLD": {"bg": "#e8f4f8", "fg": "#0c5e7c", "border": "#3b8fde"},
     "TRIM": {"bg": "#fff4e0", "fg": "#a36500", "border": "#e89c00"},
     "SELL": {"bg": "#fde4e4", "fg": "#9c1010", "border": "#d73030"},
     "ADD": {"bg": "#ece8fb", "fg": "#4c1d95", "border": "#7c3aed"},
     "BUY": {"bg": "#e6f4ea", "fg": "#0e6432", "border": "#1f9d55"},
 }
-_STATUS_COLORS = {
+STATUS_COLORS = {
     "NO_ACTION": {"bg": "#e6f4ea", "fg": "#0e6432", "border": "#1f9d55"},
     "ACTION": {"bg": "#fff4e0", "fg": "#8a4a00", "border": "#e89c00"},
     "UNKNOWN": {"bg": "#f0f0f0", "fg": "#444", "border": "#888"},
 }
 # Categorical palette for sector pie slices.
-_PIE_PALETTE = [
+PIE_PALETTE = [
     "#3b8fde",
     "#1f9d55",
     "#e89c00",
@@ -179,7 +179,7 @@ _PIE_PALETTE = [
     "#a16207",
 ]
 # Fragility-rank visual palette — 1 = most fragile (red), 5 = most resilient (green).
-_FRAGILITY_COLORS: dict[int, dict[str, str]] = {
+FRAGILITY_COLORS: dict[int, dict[str, str]] = {
     1: {"bg": "#fde4e4", "fg": "#9c1010", "border": "#d73030"},
     2: {"bg": "#fde8d3", "fg": "#a3550b", "border": "#e89c00"},
     3: {"bg": "#fff4e0", "fg": "#8a4a00", "border": "#e89c00"},
@@ -187,22 +187,22 @@ _FRAGILITY_COLORS: dict[int, dict[str, str]] = {
     5: {"bg": "#e6f4ea", "fg": "#0e6432", "border": "#1f9d55"},
 }
 # Trend arrows for the market-themes panel (HTML + PDF).
-_TREND_GLYPHS: dict[str, tuple[str, str]] = {
+TREND_GLYPHS: dict[str, tuple[str, str]] = {
     "up": ("▲", "#0e6432"),
     "flat": ("●", "#6b7280"),
     "down": ("▼", "#9c1010"),
 }
 # Pre-mortem palettes — verdict banner + per-failure pills.
-_VERDICT_PALETTE_PREMORTEM = {
+VERDICT_PALETTE_PREMORTEM = {
     "proceed_as_planned": {"bg": "#e6f4ea", "fg": "#0e6432", "border": "#1f9d55"},
     "proceed_with_caveat": {"bg": "#fff4e0", "fg": "#8a4a00", "border": "#e89c00"},
     "reconsider": {"bg": "#fde4e4", "fg": "#9c1010", "border": "#d73030"},
 }
-_LIKELIHOOD_COLOR = {"high": "#9c1010", "medium": "#a3550b", "low": "#0e6432"}
-_SEVERITY_COLOR = {"severe": "#9c1010", "moderate": "#a3550b", "mild": "#0e6432"}
+LIKELIHOOD_COLOR = {"high": "#9c1010", "medium": "#a3550b", "low": "#0e6432"}
+SEVERITY_COLOR = {"severe": "#9c1010", "moderate": "#a3550b", "mild": "#0e6432"}
 
 
-def _conviction_swatch(score: int | None) -> str:
+def conviction_swatch(score: int | None) -> str:
     """Return a hex color reflecting conviction strength (1=red → 10=green)."""
     if score is None:
         return "#9ca3af"
@@ -215,7 +215,7 @@ def _conviction_swatch(score: int | None) -> str:
     return "#9c1010"
 
 
-def _theme_strength_color(strength: int | None) -> str:
+def theme_strength_color(strength: int | None) -> str:
     """Color-grade a 1-10 theme strength for visual pills."""
     if strength is None:
         return "#9ca3af"
@@ -965,9 +965,9 @@ def append_pick_cards(
     rich pick_card section per ticker (renderer composes rank pill +
     conviction badge + fragility chip + allocation + bull/bear prose).
     Otherwise fall back to the legacy heading + preformatted layout."""
-    pick_blocks = _split_by_pick_blocks(ranker_text)
-    bear_blocks = _split_by_ticker_blocks(redteam_text)
-    alloc_blocks = _split_by_ticker_blocks(sizer_text)
+    pick_blocks = split_by_pick_blocks(ranker_text)
+    bear_blocks = split_by_ticker_blocks(redteam_text)
+    alloc_blocks = split_by_ticker_blocks(sizer_text)
     pick_by_ticker: dict[str, Any] = {}
     if structured_ranker:
         pick_by_ticker = {p.ticker: p for p in structured_ranker.picks}
@@ -1199,7 +1199,7 @@ def append_rejected_candidates(
 
 def print_terminal_summary(ranker_text: str, sizer_text: str) -> None:
     picks = parse_picks(ranker_text)
-    sizer_blocks = _split_by_ticker_blocks(sizer_text)
+    sizer_blocks = split_by_ticker_blocks(sizer_text)
 
     table = RichTable(title="Top picks for 6-12 month hold", show_lines=True)
     table.add_column("Rank", justify="right")

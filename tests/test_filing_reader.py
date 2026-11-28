@@ -596,7 +596,7 @@ def test_a_40f_takes_the_exhibit_titled_as_its_mda(monkeypatch):
             ]
         }
     }
-    monkeypatch.setattr(se._HTTP, "get_json", lambda url: index)
+    monkeypatch.setattr(se.HTTP, "get_json", lambda url: index)
     monkeypatch.setattr(se, "fetch_filing_text", lambda url: docs.get(url.rsplit("/", 1)[1], ""))
     filing: dict[str, Any] = {
         "accession": "a",

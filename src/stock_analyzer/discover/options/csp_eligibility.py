@@ -17,7 +17,7 @@ from datetime import date, timedelta
 
 from ...schemas.market import OptionChain, OptionQuote
 from ...schemas.portfolio import CspCandidate
-from .cc_eligibility import EARNINGS_BLACKLIST_DAYS, _format_chain_row
+from .cc_eligibility import EARNINGS_BLACKLIST_DAYS, format_chain_row
 
 __all__ = [
     "CspCandidate",
@@ -222,7 +222,7 @@ def _format_candidate_block(
     else:
         lines.append("  Earnings-blacklist:      earnings_unknown — be conservative on DTE")
     lines.append("  Option chain (OTM puts, Δ is negative):")
-    lines.extend(_format_chain_row(q) for q in rows)
+    lines.extend(format_chain_row(q) for q in rows)
     return "\n".join(lines)
 
 

@@ -119,8 +119,8 @@ def test_cash_activity_flows_and_dividends(monkeypatch):
             "symbol": {"symbol": "X"},
         },
     ]
-    monkeypatch.setattr(transactions, "_credentials", lambda: ("u", "s"))
-    monkeypatch.setattr(transactions, "_client", lambda: _client_with(acts))
+    monkeypatch.setattr(transactions, "credentials", lambda: ("u", "s"))
+    monkeypatch.setattr(transactions, "snaptrade_client", lambda: _client_with(acts))
     out = transactions.fetch_cash_activity(days_back=400)
     assert [(f["type"], f["amount"]) for f in out["flows"]] == [
         ("CONTRIBUTION", 4000.0),
@@ -152,8 +152,8 @@ def test_dividend_reinvestments_are_lots(monkeypatch):
             "account": {"id": "a"},
         },
     ]
-    monkeypatch.setattr(transactions, "_credentials", lambda: ("u", "s"))
-    monkeypatch.setattr(transactions, "_client", lambda: _client_with(acts))
+    monkeypatch.setattr(transactions, "credentials", lambda: ("u", "s"))
+    monkeypatch.setattr(transactions, "snaptrade_client", lambda: _client_with(acts))
     summary = transactions.fetch_transaction_history(years_back=3)["GOOGL"]
     assert sorted(lot.units for lot in summary.lots) == [0.13, 2.0]
     assert {lot.account for lot in summary.lots} == {"IRA"}

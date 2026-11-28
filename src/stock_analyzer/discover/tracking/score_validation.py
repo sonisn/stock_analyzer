@@ -47,7 +47,7 @@ from datetime import date, datetime, timedelta
 from ...data import frames
 from ...db.session import exec_sql, get_session
 from ...logging import get_logger
-from .track_record import _close_on_or_after, _close_on_or_before, _fetch_history
+from .track_record import close_on_or_after, close_on_or_before, fetch_history
 
 logger = get_logger(__name__)
 
@@ -211,7 +211,7 @@ def _flatten_components(
     return out
 
 
-def _load_candidates(
+def load_candidates(
     db_path: str, lookback_days: int, horizon_days: int
 ) -> list[tuple[str, str, float, dict[str, float]]]:
     """Stored scores old enough to have a finished forward window.
@@ -270,14 +270,14 @@ def _load_candidates(
 # --- forward returns -------------------------------------------------------
 
 
-def _forward_return(ticker: str, run_date: str, horizon_days: int) -> float | None:
+def ticker_forward_return(ticker: str, run_date: str, horizon_days: int) -> float | None:
     start = date.fromisoformat(run_date)
-    frame = _fetch_history(ticker, start - timedelta(days=5), start + timedelta(days=horizon_days))
+    frame = fetch_history(ticker, start - timedelta(days=5), start + timedelta(days=horizon_days))
     closes = frames.closes(frame)
     if closes is None:
         return None
-    entry = _close_on_or_after(closes, start)
-    exit_ = _close_on_or_before(closes, start + timedelta(days=horizon_days))
+    entry = close_on_or_after(closes, start)
+    exit_ = close_on_or_before(closes, start + timedelta(days=horizon_days))
     if entry is None or exit_ is None or entry[0] <= 0:
         return None
     if exit_[1] <= entry[1]:
@@ -322,7 +322,7 @@ def validate_score(
     lookback_days: int = _DEFAULT_LOOKBACK_DAYS,
 ) -> ValidationReport:
     """Grade every stored candidate score against its forward alpha."""
-    candidates = _load_candidates(db_path, lookback_days, horizon_days)
+    candidates = load_candidates(db_path, lookback_days, horizon_days)
     if not candidates:
         return ValidationReport(
             horizon_days=horizon_days,
@@ -339,12 +339,14 @@ def validate_score(
         spy_by_date = dict(
             zip(
                 distinct_dates,
-                ex.map(lambda d: _forward_return("SPY", d, horizon_days), distinct_dates),
+                ex.map(lambda d: ticker_forward_return("SPY", d, horizon_days), distinct_dates),
                 strict=False,
             )
         )
     with ThreadPoolExecutor(max_workers=_MAX_WORKERS) as ex:
-        returns = list(ex.map(lambda c: _forward_return(c[0], c[1], horizon_days), candidates))
+        returns = list(
+            ex.map(lambda c: ticker_forward_return(c[0], c[1], horizon_days), candidates)
+        )
 
     scored: list[ScoredCandidate] = []
     unmeasurable = 0

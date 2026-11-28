@@ -24,7 +24,7 @@ _BADGE = {
 }
 
 
-def _badge(label: str) -> str:
+def status_badge(label: str) -> str:
     fg, bg = _BADGE.get(label, ("#374151", "#f3f4f6"))
     return (
         f'<span style="display:inline-block;padding:1px 8px;border-radius:999px;'
@@ -32,15 +32,15 @@ def _badge(label: str) -> str:
     )
 
 
-def _table(header: list[str], rows: list[list[str]]) -> str:
+def table(header: list[str], rows: list[list[str]]) -> str:
     head = "".join(f'<th style="width:auto">{html.escape(h)}</th>' for h in header)
     body = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows)
     return f'<table class="health"><tr>{head}</tr>{body}</table>'
 
 
-def _money(v: float) -> str:
+def fmt_money(v: float) -> str:
     return f"-${-v:,.0f}" if v < 0 else f"${v:,.0f}"
 
 
-def _pct(v: float | None) -> str:
+def fmt_pct(v: float | None) -> str:
     return "—" if v is None else f"{v:+.1f}%"

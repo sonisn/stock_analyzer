@@ -36,9 +36,9 @@ from sqlalchemy import text
 from ..data import frames
 from ..db.repository import fetch_suggestions
 from ..db.session import exec_sql, get_session
-from ..discover.tracking.track_record import _close_on_or_after, _close_on_or_before, _fetch_history
+from ..discover.tracking.track_record import close_on_or_after, close_on_or_before, fetch_history
 from ..logging import get_logger
-from .health_format import _badge, _table
+from .health_format import status_badge, table
 
 logger = get_logger(__name__)
 
@@ -185,9 +185,9 @@ def _return_since(
     closes = frames.closes(frame)
     if closes is None:
         return None
-    last = _close_on_or_before(closes, today)
+    last = close_on_or_before(closes, today)
     if entry is None:
-        first = _close_on_or_after(closes, since)
+        first = close_on_or_after(closes, since)
         entry = first[0] if first else None
     if not last or not entry:
         return None
@@ -218,7 +218,7 @@ def grade_suggestions(
     *,
     today: date,
     units_now: dict[str, float],
-    fetch: Callable = _fetch_history,
+    fetch: Callable = fetch_history,
 ) -> list[dict[str, Any]]:
     """Each item plus: return_pct and spy_pct since it was suggested,
     reinvest_pct (the suggested replacement), edge_pct (positive = the
@@ -361,7 +361,7 @@ def render_options_income_html(income: Any, *, label: str) -> str:
             f"the portfolio at the strike — the premium above is what you were paid for "
             f"giving up the upside past it.</p>"
         )
-    parts.append(_table(["Underlying", "Contracts", "Net premium", "Shares called away"], rows))
+    parts.append(table(["Underlying", "Contracts", "Net premium", "Shares called away"], rows))
     extras = []
     if income.long_positions:
         net = sum(p.net_premium for p in income.long_positions)
@@ -425,7 +425,7 @@ def render_quarterly_html(
         header += ["Switch into", "Edge", "Acted?"] if sells else ["Edge", "Acted?"]
         table_rows = []
         for g in rows:
-            badge = _badge(g["verdict"].upper()) if g["verdict"] != "—" else ""
+            badge = status_badge(g["verdict"].upper()) if g["verdict"] != "—" else ""
             row = [
                 badge,
                 g["suggested_on"],
@@ -442,7 +442,7 @@ def render_quarterly_html(
                 )
             row += [_pts(g["edge_pct"]), g["acted"]]
             table_rows.append(row)
-        parts.append(_table(header, table_rows))
+        parts.append(table(header, table_rows))
     parts.append(
         '<p style="font-size:13px;color:#6b7280">Edge: for sell advice, how much the '
         "stock lagged its suggested replacement (or SPY when none was named) — positive "
@@ -466,7 +466,7 @@ def render_model_step_html(card: dict[str, Any]) -> str:
     """The verdict on the discover model step, with the month-by-month
     table behind it (pick_scorecard.model_step_verdict)."""
     from ..discover.tracking.pick_scorecard import model_step_verdict
-    from .health_html import _vs_screen_html
+    from .health_html import vs_screen_html
 
     rows = card.get("vs_screen") or []
     v = model_step_verdict(rows)
@@ -474,5 +474,5 @@ def render_model_step_html(card: dict[str, Any]) -> str:
     return (
         '<section class="health"><h2>Is the AI pick step worth it?</h2>'
         f'<p><b style="color:{color}">{html.escape(v["verdict"].upper())}</b> — '
-        f"{html.escape(v['text'])}</p>" + _vs_screen_html(rows) + "</section>"
+        f"{html.escape(v['text'])}</p>" + vs_screen_html(rows) + "</section>"
     )

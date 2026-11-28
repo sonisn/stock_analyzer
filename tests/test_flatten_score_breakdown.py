@@ -1,4 +1,4 @@
-"""_flatten_score_breakdown: fixes a pre-existing bug where
+"""flatten_score_breakdown: fixes a pre-existing bug where
 similar_past_setups() was called with the raw nested score_breakdown dict
 instead of the flat {"total.<group>": v, "<group>.<leaf>": v} shape that
 score_validation.py::_flatten_components produces for stored past
@@ -7,7 +7,7 @@ against a nested one and silently returned [] every run."""
 
 from __future__ import annotations
 
-from stock_analyzer.cli.discover_steps.helpers import _flatten_score_breakdown
+from stock_analyzer.cli.discover_steps.helpers import flatten_score_breakdown
 
 
 def test_flattens_components_and_breakdown_into_matching_key_shape():
@@ -16,7 +16,7 @@ def test_flattens_components_and_breakdown_into_matching_key_shape():
         "fundamentals": {"revenue_growth": 17.0, "fcf_yield": 5.0},
         "trend": {"rs_6mo": 10.0},
     }
-    flat = _flatten_score_breakdown(components, breakdown)
+    flat = flatten_score_breakdown(components, breakdown)
     assert flat == {
         "total.fundamentals": 30.0,
         "total.trend": 20.0,
@@ -34,7 +34,7 @@ def test_non_numeric_and_non_dict_leaves_skipped():
         "theme": {"matched_theme": "AI capex", "strength": 8},
         "junk": "not a dict",
     }
-    flat = _flatten_score_breakdown(components, breakdown)
+    flat = flatten_score_breakdown(components, breakdown)
     assert flat == {
         "total.fundamentals": 30.0,
         "fundamentals.revenue_growth": 17.0,
@@ -43,4 +43,4 @@ def test_non_numeric_and_non_dict_leaves_skipped():
 
 
 def test_none_inputs_return_empty_dict():
-    assert _flatten_score_breakdown(None, None) == {}
+    assert flatten_score_breakdown(None, None) == {}

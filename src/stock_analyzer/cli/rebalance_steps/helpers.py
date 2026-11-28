@@ -12,11 +12,10 @@ from ...logging import get_logger
 
 logger = get_logger("stock_analyzer.cli.rebalance")
 
+__all__ = ["build_rebalance_sections"]  # re-exported for cli/rebalance
 
-_build_rebalance_sections = build_rebalance_sections
 
-
-def _build_history_block(db_path: str, *, n_runs: int = 3) -> str:
+def build_history_block(db_path: str, *, n_runs: int = 3) -> str:
     """Reach into the discover DB and produce a compact `Previous decisions`
     block for the rebalancer prompt. Per-holding format:
 
@@ -49,7 +48,7 @@ def _build_history_block(db_path: str, *, n_runs: int = 3) -> str:
     return "\n".join(lines)
 
 
-def _aggregate_positions(
+def aggregate_positions(
     holdings: dict[str, list[dict[str, Any]]],
 ) -> dict[str, dict[str, float]]:
     """Collapse holdings-across-accounts into one position per ticker."""
@@ -96,7 +95,7 @@ def build_email_subject(
     return base
 
 
-def _build_position_splits(
+def build_position_splits(
     holdings: dict[str, list[dict[str, Any]]],
     account_meta: dict[str, dict[str, Any]],
 ) -> dict[str, dict[str, Any]]:

@@ -132,7 +132,7 @@ def classify_account_kind(account_type: str | None, account_name: str | None) ->
     return "tax_deferred"
 
 
-def _client() -> SnapTrade:
+def snaptrade_client() -> SnapTrade:
     client_id = os.getenv("SNAPTRADE_CLIENT_ID")
     consumer_key = os.getenv("SNAPTRADE_CONSUMER_KEY")
     if not (client_id and consumer_key):
@@ -144,7 +144,7 @@ def _client() -> SnapTrade:
     )
 
 
-def _credentials() -> tuple[str, str]:
+def credentials() -> tuple[str, str]:
     user_id = os.getenv("SNAPTRADE_USER_ID")
     user_secret = os.getenv("SNAPTRADE_USER_SECRET")
     if not (user_id and user_secret):
@@ -152,7 +152,7 @@ def _credentials() -> tuple[str, str]:
     return user_id, user_secret
 
 
-def _unwrap(resp: Any) -> Any:
+def unwrap(resp: Any) -> Any:
     return resp.body if hasattr(resp, "body") else resp
 
 
@@ -172,7 +172,7 @@ def _positions_from_response(resp: Any) -> list[dict]:
     list directly (the shape `get_user_account_positions` used to return,
     pre-v13). Handle both so this survives another SDK reshuffle the same
     way `transactions.py`'s activities pagination already does."""
-    body = _unwrap(resp)
+    body = unwrap(resp)
     if isinstance(body, dict):
         return body.get("results") or []
     if isinstance(body, list):
@@ -180,7 +180,7 @@ def _positions_from_response(resp: Any) -> list[dict]:
     return []
 
 
-def _extract_ticker(position: dict) -> str | None:
+def extract_ticker(position: dict) -> str | None:
     """Find the underlying ticker symbol in a SnapTrade position payload.
 
     SDK v13's `AccountPosition` nests the symbol under `instrument.symbol`
@@ -356,10 +356,10 @@ def fetch_account_sync_status() -> dict[str, dict[str, Any]]:
     """`account_sync_status` for the connected accounts. Never raises — a
     freshness check must not be what takes the daily report down."""
     try:
-        user_id, user_secret = _credentials()
+        user_id, user_secret = credentials()
         accounts = (
-            _unwrap(
-                _client().account_information.list_user_accounts(
+            unwrap(
+                snaptrade_client().account_information.list_user_accounts(
                     user_id=user_id, user_secret=user_secret
                 )
             )
@@ -381,10 +381,10 @@ def fetch_account_meta() -> dict[str, dict[str, Any]]:
     on IRA / HSA / 401k positions.
     """
     try:
-        user_id, user_secret = _credentials()
-        client = _client()
+        user_id, user_secret = credentials()
+        client = snaptrade_client()
         accounts = (
-            _unwrap(
+            unwrap(
                 client.account_information.list_user_accounts(
                     user_id=user_id, user_secret=user_secret
                 )
@@ -431,12 +431,12 @@ def fetch_account_meta() -> dict[str, dict[str, Any]]:
 
 def fetch_portfolio_holdings() -> dict[str, list[dict]]:
     """Return holdings keyed by account name across all connected SnapTrade accounts."""
-    user_id, user_secret = _credentials()
-    client = _client()
+    user_id, user_secret = credentials()
+    client = snaptrade_client()
 
     logger.info("Fetching SnapTrade accounts")
     accounts = (
-        _unwrap(
+        unwrap(
             client.account_information.list_user_accounts(user_id=user_id, user_secret=user_secret)
         )
         or []
@@ -462,7 +462,7 @@ def fetch_portfolio_holdings() -> dict[str, list[dict]]:
         holdings: list[dict] = []
         option_skip_count: int = 0
         for p in positions:
-            ticker = _extract_ticker(p)
+            ticker = extract_ticker(p)
             if not ticker:
                 continue
             if is_option_symbol(ticker):
@@ -503,15 +503,15 @@ def _short_option_positions(option_type: str) -> list[tuple[str, ParsedOCC, int]
     SHORT option of `option_type` ("C" or "P") across connected accounts.
     Long options are skipped. Returns [] when SnapTrade is unavailable."""
     try:
-        user_id, user_secret = _credentials()
-        client = _client()
+        user_id, user_secret = credentials()
+        client = snaptrade_client()
     except Exception as e:
         logger.info("SnapTrade unavailable for option-position lookup: %s", e)
         return []
 
     try:
         accounts = (
-            _unwrap(
+            unwrap(
                 client.account_information.list_user_accounts(
                     user_id=user_id,
                     user_secret=user_secret,
@@ -543,7 +543,7 @@ def _short_option_positions(option_type: str) -> list[tuple[str, ParsedOCC, int]
             continue
 
         for pos in positions:
-            symbol = _extract_ticker(pos)
+            symbol = extract_ticker(pos)
             if not isinstance(symbol, str):
                 continue
             try:
@@ -608,10 +608,10 @@ def fetch_option_values() -> dict[str, float] | None:
     obligation that came with it — $11,746 of open calls on 2026-09-25.
     """
     try:
-        user_id, user_secret = _credentials()
-        client = _client()
+        user_id, user_secret = credentials()
+        client = snaptrade_client()
         accounts = (
-            _unwrap(
+            unwrap(
                 client.account_information.list_user_accounts(
                     user_id=user_id, user_secret=user_secret
                 )
@@ -638,7 +638,7 @@ def fetch_option_values() -> dict[str, float] | None:
             return None
         total = 0.0
         for pos in positions:
-            symbol = _extract_ticker(pos)
+            symbol = extract_ticker(pos)
             if not isinstance(symbol, str) or not is_option_symbol(symbol):
                 continue
             # SnapTrade marks options per share; a contract is 100 shares.
@@ -715,10 +715,10 @@ def fetch_account_cash() -> dict[str, float]:
     readable balance. Cash only buys (or secures puts) in its own account,
     so plans are checked per account, not against one pooled total."""
     try:
-        user_id, user_secret = _credentials()
-        client = _client()
+        user_id, user_secret = credentials()
+        client = snaptrade_client()
         accounts = (
-            _unwrap(
+            unwrap(
                 client.account_information.list_user_accounts(
                     user_id=user_id, user_secret=user_secret
                 )
@@ -736,7 +736,7 @@ def fetch_account_cash() -> dict[str, float]:
         if not account_id:
             continue
         try:
-            balances = _unwrap(
+            balances = unwrap(
                 client.account_information.get_user_account_balance(
                     user_id=user_id,
                     user_secret=user_secret,

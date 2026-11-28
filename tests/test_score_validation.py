@@ -152,7 +152,7 @@ def test_validation_detects_a_score_that_predicts_returns():
             idx = int(ticker[1:])
             return _price_frame(start, entry=100.0, at_horizon=100.0 + idx)
 
-        with patch.object(sv, "_fetch_history", side_effect=fake_history):
+        with patch.object(sv, "fetch_history", side_effect=fake_history):
             report = sv.validate_score(db_path, horizon_days=_HORIZON)
 
     assert report.n_candidates == 30
@@ -199,7 +199,7 @@ def test_validation_flags_a_component_with_the_wrong_sign():
             idx = int(ticker[1:])
             return _price_frame(start, entry=100.0, at_horizon=100.0 + idx)
 
-        with patch.object(sv, "_fetch_history", side_effect=fake_history):
+        with patch.object(sv, "fetch_history", side_effect=fake_history):
             report = sv.validate_score(db_path, horizon_days=_HORIZON)
 
     mentions = next(c for c in report.component_ics if c.component == "conviction.mentions")
@@ -228,7 +228,7 @@ def test_validation_reports_a_flat_score_as_no_separation():
             # Same forward return for everyone → zero separation.
             return _price_frame(start, entry=100.0, at_horizon=105.0)
 
-        with patch.object(sv, "_fetch_history", side_effect=fake_history):
+        with patch.object(sv, "fetch_history", side_effect=fake_history):
             report = sv.validate_score(db_path, horizon_days=_HORIZON)
 
     assert report.buckets
@@ -244,7 +244,7 @@ def test_candidates_younger_than_the_horizon_are_excluded():
     with tempfile.TemporaryDirectory() as td:
         db_path = os.path.join(td, "discover.db")
         _seed_db(db_path, rows, age_days=7)
-        loaded = sv._load_candidates(db_path, 540, _HORIZON)
+        loaded = sv.load_candidates(db_path, 540, _HORIZON)
     assert loaded == []
 
 
@@ -255,7 +255,7 @@ def test_repeat_appearances_count_once():
         db_path = os.path.join(td, "discover.db")
         _seed_db(db_path, [("NVDA", 70.0, {}, {})], age_days=200)
         _seed_db(db_path, [("NVDA", 90.0, {}, {})], age_days=150)
-        loaded = sv._load_candidates(db_path, 540, _HORIZON)
+        loaded = sv.load_candidates(db_path, 540, _HORIZON)
     assert len(loaded) == 1
     assert loaded[0][2] == 70.0  # the earliest score is kept
 

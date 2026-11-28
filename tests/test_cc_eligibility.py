@@ -432,7 +432,7 @@ def test_context_block_truncates_at_size_cap():
 def test_format_chain_row_handles_nan():
     """yfinance occasionally returns NaN for low-volume strikes — must
     render as a sentinel, not the string 'nan'."""
-    from stock_analyzer.discover.options.cc_eligibility import _format_chain_row
+    from stock_analyzer.discover.options.cc_eligibility import format_chain_row
 
     q = OptionQuote(
         strike=260.0,
@@ -444,7 +444,7 @@ def test_format_chain_row_handles_nan():
         open_interest=0,
         volume=0,
     )
-    row = _format_chain_row(q)
+    row = format_chain_row(q)
     assert "nan" not in row.lower()
     assert "—" in row
 

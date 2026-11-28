@@ -167,7 +167,7 @@ _EXCHANGE_RE = re.compile(r"(?:NYSE|NASDAQ|NYSEARCA|AMEX)\s*:\s*([A-Z]{1,5})\b")
 _BARE_RE = re.compile(r"\b([A-Z]{2,5})\b")
 
 
-def _extract_tickers(text: str) -> set[str]:
+def extract_tickers(text: str) -> set[str]:
     if not text:
         return set()
     found: set[str] = set()
@@ -186,7 +186,7 @@ def _tickers_from_items(items: list[dict[str, Any]]) -> Counter[str]:
     counter: Counter[str] = Counter()
     for item in items:
         text = " ".join((item.get("title") or "", item.get("snippet") or ""))
-        for t in _extract_tickers(text):
+        for t in extract_tickers(text):
             counter[t] += 1
     return counter
 

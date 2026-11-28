@@ -53,7 +53,7 @@ def test_daily_index_returns_each_listed_party(monkeypatch):
             "10-K   Target Co   111111   20260921   edgar/data/111111/0000950142-26-000003.txt",
         ]
     )
-    monkeypatch.setattr(se._HTTP, "get", lambda url: type("R", (), {"text": index})())
+    monkeypatch.setattr(se.HTTP, "get", lambda url: type("R", (), {"text": index})())
     monkeypatch.setattr(se, "load_ticker_cik_map", lambda: {"TGT": 111111, "OTHER": 222})
     got = se.thirteen_d_targets(date(2026, 9, 21), {"TGT", "OTHER"})
     assert [(g["ticker"], g["accession"], g["holders"]) for g in got] == [

@@ -78,9 +78,9 @@ def insert_picks(
     """Forecast fields travel with the pick so calibration can grade them
     later; `entry_price` is the screen-time price, never a refetch, so a
     historical pick is never repriced with new data."""
-    from ..cli.discover_steps.helpers import _pick_forecasts
+    from ..cli.discover_steps.helpers import pick_forecasts
 
-    forecasts = _pick_forecasts(ranker_output)
+    forecasts = pick_forecasts(ranker_output)
     prices = {c["ticker"]: c.get("price") for c in candidates}
     for rank, ticker, _ in picks:
         forecast = forecasts.get(ticker, {})

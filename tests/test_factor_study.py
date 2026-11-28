@@ -38,7 +38,7 @@ REVENUE = [
 
 
 def test_ttm_from_year_to_date_and_only_what_was_filed():
-    known = sh.Known(sh._facts(_body(REVENUE), "us-gaap", ("Revenues",), "USD"))
+    known = sh.Known(sh.facts_for_tags(_body(REVENUE), "us-gaap", ("Revenues",), "USD"))
     known.advance(date(2024, 6, 15))  # the H1 2024 10-Q is not out yet
     ttm = sh.latest_ttm(known, date(2024, 6, 15))
     assert ttm is not None
@@ -57,7 +57,7 @@ def test_ttm_from_year_to_date_and_only_what_was_filed():
 
 def test_a_restatement_counts_only_once_filed():
     rows = [*REVENUE, _flow("2023-01-01", "2023-12-31", 500.0, "2024-10-01")]
-    known = sh.Known(sh._facts(_body(rows), "us-gaap", ("Revenues",), "USD"))
+    known = sh.Known(sh.facts_for_tags(_body(rows), "us-gaap", ("Revenues",), "USD"))
     known.advance(date(2024, 9, 1))
     assert sh.ttm(known.periods, date(2023, 12, 31)) == 400.0
     known.advance(date(2024, 10, 2))

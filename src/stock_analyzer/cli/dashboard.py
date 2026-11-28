@@ -59,7 +59,7 @@ def _reasoning(db_path: str) -> dict[str, dict[str, Any]]:
     none of it was reachable outside the PDF of the run that produced it.
     Newest run wins, so a ticker picked twice shows the current thinking.
     """
-    from ..discover.reports.report_sections import _split_by_pick_blocks, _split_by_ticker_blocks
+    from ..discover.reports.report_sections import split_by_pick_blocks, split_by_ticker_blocks
 
     out: dict[str, dict[str, Any]] = {}
     with get_session(db_path) as session:
@@ -100,9 +100,9 @@ def _reasoning(db_path: str) -> dict[str, dict[str, Any]]:
             rec["_cat_run"], rec["catalysts"] = run_id, []
         rec["catalysts"].append(dict(event=event, when=when, direction=direction, impact=impact))
     for _run_id, ranker_text, redteam_text in prose:
-        for ticker, block in _split_by_pick_blocks(ranker_text or "").items():
+        for ticker, block in split_by_pick_blocks(ranker_text or "").items():
             out.setdefault(ticker, {})["bull"] = block.strip()
-        for ticker, block in _split_by_ticker_blocks(redteam_text or "").items():
+        for ticker, block in split_by_ticker_blocks(redteam_text or "").items():
             out.setdefault(ticker, {})["bear"] = block.strip()
 
     for rec in out.values():

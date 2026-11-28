@@ -133,7 +133,7 @@ def _dedup_oldest(
 # --- price history ---------------------------------------------------------
 
 
-def _fetch_history(ticker: str, start: date, end: date) -> pl.DataFrame | None:
+def fetch_history(ticker: str, start: date, end: date) -> pl.DataFrame | None:
     """Daily bars for [start, end] (data/frames.py shape).
 
     One fetch per (ticker, decision) serves every horizon plus the beta
@@ -153,13 +153,13 @@ def _fetch_history(ticker: str, start: date, end: date) -> pl.DataFrame | None:
         return None
 
 
-def _close_on_or_after(closes: pl.DataFrame, on: date) -> tuple[float, date] | None:
+def close_on_or_after(closes: pl.DataFrame, on: date) -> tuple[float, date] | None:
     """First close at or after `on` — the entry fill a reader could get.
     `closes` is a (date, Close) frame."""
     return frames.value_on_or_after(closes, on)
 
 
-def _close_on_or_before(closes: pl.DataFrame, on: date) -> tuple[float, date] | None:
+def close_on_or_before(closes: pl.DataFrame, on: date) -> tuple[float, date] | None:
     """Last close at or before `on` — the horizon's measurement price."""
     return frames.value_on_or_before(closes, on)
 
@@ -231,8 +231,8 @@ def _score_decision(
     if t_closes is None or s_closes is None:
         return [], _unmeasurable(decision, no_data)
 
-    t_entry = _close_on_or_after(t_closes, pick_date)
-    s_entry = _close_on_or_after(s_closes, pick_date)
+    t_entry = close_on_or_after(t_closes, pick_date)
+    s_entry = close_on_or_after(s_closes, pick_date)
     if t_entry is None or s_entry is None:
         return [], _unmeasurable(decision, no_data)
 
@@ -287,8 +287,8 @@ def _measure(
     """Return, SPY return and alphas from entry to `measure_on`, or None
     when there is no bar yet past the entry."""
     t_closes, s_closes, t_entry, s_entry, beta = series
-    t_exit = _close_on_or_before(t_closes, measure_on)
-    s_exit = _close_on_or_before(s_closes, measure_on)
+    t_exit = close_on_or_before(t_closes, measure_on)
+    s_exit = close_on_or_before(s_closes, measure_on)
     if t_exit is None or s_exit is None:
         return None
     if t_exit[1] <= t_entry[1]:
@@ -454,7 +454,7 @@ def _fetch_frames(
 
     spy_frames: dict[str, pl.DataFrame | None] = {}
     with ThreadPoolExecutor(max_workers=_MAX_WORKERS) as ex:
-        futures = {d: ex.submit(_fetch_history, "SPY", *_window(d)) for d in distinct_dates}
+        futures = {d: ex.submit(fetch_history, "SPY", *_window(d)) for d in distinct_dates}
         for d, fut in futures.items():
             try:
                 spy_frames[d] = fut.result()
@@ -464,7 +464,7 @@ def _fetch_frames(
 
     ticker_frames: dict[tuple[str, str], pl.DataFrame | None] = {}
     with ThreadPoolExecutor(max_workers=_MAX_WORKERS) as ex:
-        futures2 = {key: ex.submit(_fetch_history, key[0], *_window(key[1])) for key in fetch_keys}
+        futures2 = {key: ex.submit(fetch_history, key[0], *_window(key[1])) for key in fetch_keys}
         for key, fut in futures2.items():
             try:
                 ticker_frames[key] = fut.result()

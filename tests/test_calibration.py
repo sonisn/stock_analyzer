@@ -139,7 +139,7 @@ def test_ev_error_is_negative_when_the_forecast_was_too_optimistic():
                 return _price_frame(start, entry=400.0, at_horizon=400.0, horizon=_EV_HORIZON)
             return _price_frame(start, entry=100.0, at_horizon=105.0, horizon=_EV_HORIZON)
 
-        with patch.object(cal, "_fetch_history", side_effect=fake_history):
+        with patch.object(cal, "fetch_history", side_effect=fake_history):
             record = cal.measure_calibration(db_path)
 
     assert record.n_scored == 1
@@ -160,7 +160,7 @@ def test_ev_error_is_positive_when_the_forecast_was_too_conservative():
                 return _price_frame(start, entry=400.0, at_horizon=400.0, horizon=_EV_HORIZON)
             return _price_frame(start, entry=100.0, at_horizon=150.0, horizon=_EV_HORIZON)
 
-        with patch.object(cal, "_fetch_history", side_effect=fake_history):
+        with patch.object(cal, "fetch_history", side_effect=fake_history):
             record = cal.measure_calibration(db_path)
 
     assert record.mean_ev_error_pct == pytest.approx(50.0 - 20.5, abs=0.5)
@@ -179,7 +179,7 @@ def test_forecast_younger_than_the_ev_horizon_is_pending_not_scored():
             scenarios=_BALANCED,
             age_days=100,
         )
-        with patch.object(cal, "_fetch_history", return_value=None):
+        with patch.object(cal, "fetch_history", return_value=None):
             record = cal.measure_calibration(db_path)
 
     assert record.n_scored == 0
@@ -204,7 +204,7 @@ def test_scenario_reliability_attributes_the_outcome_to_the_nearest_target():
                 return _price_frame(start, entry=400.0, at_horizon=400.0, horizon=_EV_HORIZON)
             return _price_frame(start, entry=100.0, at_horizon=82.0, horizon=_EV_HORIZON)
 
-        with patch.object(cal, "_fetch_history", side_effect=fake_history):
+        with patch.object(cal, "fetch_history", side_effect=fake_history):
             record = cal.measure_calibration(db_path)
 
     bear = next(s for s in record.scenario_reliability if s.label == "bear")
@@ -302,7 +302,7 @@ def test_conviction_buckets_are_built_from_realized_alpha():
                 return _price_frame(start, entry=100.0, at_horizon=120.0, horizon=horizon)
             return _price_frame(start, entry=100.0, at_horizon=100.0, horizon=horizon)
 
-        with patch.object(cal, "_fetch_history", side_effect=fake_history):
+        with patch.object(cal, "fetch_history", side_effect=fake_history):
             record = cal.measure_calibration(db_path)
 
     by_label = {b.label: b for b in record.conviction_buckets}
@@ -352,7 +352,7 @@ def test_legacy_picks_without_a_forecast_are_counted_separately():
                 ),
                 params={"rid": rid},
             )
-        with patch.object(cal, "_fetch_history", return_value=None):
+        with patch.object(cal, "fetch_history", return_value=None):
             record = cal.measure_calibration(db_path)
 
     assert record.n_without_forecast == 1

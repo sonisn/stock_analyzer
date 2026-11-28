@@ -32,8 +32,8 @@ from ...reporting.smtp import SmtpServer
 from ...usage import TRACKER
 from ..pipeline_base import PipelineBase
 from .helpers import (
-    _log_discover_analysis,
-    _save_local_pdf,
+    log_discover_analysis,
+    save_local_pdf,
 )
 
 logger = get_logger("stock_analyzer.cli.discover")
@@ -155,7 +155,7 @@ class ReportSteps(PipelineBase):
 
         # Always dump the full analysis to the log so the user can recover
         # every section — even when email is offline or wasn't configured.
-        _log_discover_analysis(
+        log_discover_analysis(
             delivered=delivered,
             delivery_error=delivery_error,
             local_pdf_path=str(local_pdf_path),
@@ -297,7 +297,7 @@ class ReportSteps(PipelineBase):
 
         # Save PDF locally BEFORE the email attempt so a delivery failure
         # (SMTP outage, wrong creds, etc.) never costs the user the report.
-        local_pdf_path = _save_local_pdf(pdf_bytes, pdf_filename)
+        local_pdf_path = save_local_pdf(pdf_bytes, pdf_filename)
         logger.info("Saved discover PDF locally: %s", local_pdf_path)
 
         delivered = False

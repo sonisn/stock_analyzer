@@ -6,7 +6,7 @@ section builder) and emits a styled HTML document with inline images
 referenced via `cid:` so the SMTP layer can attach the PNG charts.
 
 Stays in sync with `report_pdf.py` because both pull palettes from
-`report_sections` — see `_VERDICT_COLORS`, `_STATUS_COLORS`, etc.
+`report_sections` — see `VERDICT_COLORS`, `STATUS_COLORS`, etc.
 """
 
 from __future__ import annotations
@@ -20,16 +20,16 @@ from typing import Any
 from ...reporting.target_bar import analyst_target_html
 from ...schemas.reports import Section
 from .report_sections import (
-    _FRAGILITY_COLORS,
-    _LIKELIHOOD_COLOR,
-    _PIE_PALETTE,
-    _SEVERITY_COLOR,
-    _STATUS_COLORS,
-    _TREND_GLYPHS,
-    _VERDICT_COLORS,
-    _VERDICT_PALETTE_PREMORTEM,
-    _conviction_swatch,
-    _theme_strength_color,
+    FRAGILITY_COLORS,
+    LIKELIHOOD_COLOR,
+    PIE_PALETTE,
+    SEVERITY_COLOR,
+    STATUS_COLORS,
+    TREND_GLYPHS,
+    VERDICT_COLORS,
+    VERDICT_PALETTE_PREMORTEM,
+    conviction_swatch,
+    theme_strength_color,
 )
 
 _HTML_HEAD = """<!DOCTYPE html><html><head><meta charset='utf-8'><style>
@@ -82,7 +82,7 @@ hr{border:none;border-top:1px dashed #d1d5db;margin:24px 0}
 
 def _badge_html(label: str) -> str:
     """Inline-styled badge for verdict/action keywords (HOLD/TRIM/SELL/etc.)."""
-    colors_set = _VERDICT_COLORS.get(label.upper(), _VERDICT_COLORS["HOLD"])
+    colors_set = VERDICT_COLORS.get(label.upper(), VERDICT_COLORS["HOLD"])
     return (
         f"<span class='badge' style='background:{colors_set['bg']};"
         f"color:{colors_set['fg']};border-color:{colors_set['border']}'>"
@@ -135,7 +135,7 @@ def _svg_pie(pie_data: list[tuple[str, float]], diameter: int = 180) -> str:
             continue
         fraction = value / total
         end_angle = start_angle + fraction * 2 * math.pi
-        color = _PIE_PALETTE[i % len(_PIE_PALETTE)]
+        color = PIE_PALETTE[i % len(PIE_PALETTE)]
 
         x1 = cx + r * math.cos(start_angle)
         y1 = cy + r * math.sin(start_angle)
@@ -170,12 +170,12 @@ def _svg_pie(pie_data: list[tuple[str, float]], diameter: int = 180) -> str:
 
 # Chart series colors — validated categorical slots 1/2 (light surface):
 # lightness band, chroma floor, CVD + normal-vision separation, contrast.
-_SERIES_1 = "#2a78d6"
+SERIES_1 = "#2a78d6"
 _SERIES_2 = "#eb6834"
-_REFERENCE_LINE = "#9ca3af"
-_GRID = "#e5e7eb"
-_INK = "#374151"
-_INK_MUTED = "#6b7280"
+REFERENCE_LINE = "#9ca3af"
+GRID = "#e5e7eb"
+INK = "#374151"
+INK_MUTED = "#6b7280"
 
 
 def _money_short(v: float) -> str:
@@ -184,14 +184,14 @@ def _money_short(v: float) -> str:
     return f"${v:,.0f}"
 
 
-def _short_date(iso: str) -> str:
+def short_date(iso: str) -> str:
     try:
         return date.fromisoformat(iso).strftime("%b %d")
     except ValueError:
         return iso
 
 
-def _nudge_apart(ys: list[float], min_gap: float) -> list[float]:
+def nudge_apart(ys: list[float], min_gap: float) -> list[float]:
     """Spread label y-positions so none sit closer than `min_gap`."""
     order = sorted(range(len(ys)), key=lambda i: ys[i])
     out = list(ys)
@@ -234,7 +234,7 @@ def ledger_chart_model(d: dict[str, Any]) -> dict[str, Any] | None:
     if n < 2 or len(invested) != n:
         return None
     series = []
-    for name, key, color in (("Picks", "strategy", _SERIES_1), ("SPY", "benchmark", _SERIES_2)):
+    for name, key, color in (("Picks", "strategy", SERIES_1), ("SPY", "benchmark", _SERIES_2)):
         vals = d.get(key) or []
         if len(vals) != n:
             return None
@@ -266,26 +266,26 @@ def _equity_curve_svg(d: dict[str, Any]) -> str:
         f"<svg viewBox='0 0 {w} {h}' width='100%' style='max-width:{w}px;display:block' "
         f"font-family='-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif' "
         f"role='img' aria-label='Paper portfolio return vs SPY'>",
-        f"<title>{html.escape(_short_date(dates[-1]))}: "
+        f"<title>{html.escape(short_date(dates[-1]))}: "
         + ", ".join(f"{name} {vals[-1]:+.1f}%" for name, vals, _ in series)
         + "</title>",
     ]
     for t in model["ticks"]:
         parts.append(
             f"<line x1='{left}' x2='{w - right}' y1='{y(t):.1f}' y2='{y(t):.1f}' "
-            f"stroke='{_GRID}' stroke-width='1'/>"
+            f"stroke='{GRID}' stroke-width='1'/>"
             f"<text x='{left - 6}' y='{y(t) + 4:.1f}' text-anchor='end' font-size='11' "
-            f"fill='{_INK_MUTED}' style='font-variant-numeric:tabular-nums'>{pct_tick(t)}</text>"
+            f"fill='{INK_MUTED}' style='font-variant-numeric:tabular-nums'>{pct_tick(t)}</text>"
         )
     parts.append(
         f"<line x1='{left}' x2='{w - right}' y1='{y(0):.1f}' y2='{y(0):.1f}' "
-        f"stroke='{_REFERENCE_LINE}' stroke-width='1.5' stroke-dasharray='4 3'/>"
+        f"stroke='{REFERENCE_LINE}' stroke-width='1.5' stroke-dasharray='4 3'/>"
     )
     for i in sorted({0, (n - 1) // 2, n - 1}):
         anchor = "start" if i == 0 else "end" if i == n - 1 else "middle"
         parts.append(
             f"<text x='{x(i):.1f}' y='{h - 8}' text-anchor='{anchor}' font-size='11' "
-            f"fill='{_INK_MUTED}'>{html.escape(_short_date(dates[i]))}</text>"
+            f"fill='{INK_MUTED}'>{html.escape(short_date(dates[i]))}</text>"
         )
     for _, vals, color in series:
         points = " ".join(f"{x(i):.1f},{y(v):.1f}" for i, v in enumerate(vals))
@@ -293,12 +293,12 @@ def _equity_curve_svg(d: dict[str, Any]) -> str:
             f"<polyline points='{points}' fill='none' stroke='{color}' "
             f"stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>"
         )
-    label_ys = _nudge_apart([y(vals[-1]) for _, vals, _ in series], 14)
+    label_ys = nudge_apart([y(vals[-1]) for _, vals, _ in series], 14)
     for (name, vals, color), ly in zip(series, label_ys, strict=True):
         parts.append(
             f"<circle cx='{x(n - 1):.1f}' cy='{y(vals[-1]):.1f}' r='4' fill='{color}' "
             f"stroke='#fff' stroke-width='2'/>"
-            f"<text x='{w - right + 10}' y='{ly + 4:.1f}' font-size='11' fill='{_INK}'>"
+            f"<text x='{w - right + 10}' y='{ly + 4:.1f}' font-size='11' fill='{INK}'>"
             f"{name} {vals[-1]:+.1f}%</text>"
         )
     parts.append("</svg>")
@@ -308,11 +308,11 @@ def _equity_curve_svg(d: dict[str, Any]) -> str:
         f"stroke='{color}' stroke-width='2'{dash}/></svg>{label}</span>"
         for label, color, dash in [
             *((name, color, "") for name, _, color in series),
-            ("Break-even", _REFERENCE_LINE, " stroke-dasharray='4 3'"),
+            ("Break-even", REFERENCE_LINE, " stroke-dasharray='4 3'"),
         ]
     ]
     return (
-        f"<div style='font-size:12px;color:{_INK};margin:6px 0'>"
+        f"<div style='font-size:12px;color:{INK};margin:6px 0'>"
         f"Return on invested capital — {''.join(legend_items)}</div>"
         f"<div style='overflow-x:auto'>{''.join(parts)}</div>"
     )
@@ -350,7 +350,7 @@ def _bar_chart_svg(d: dict[str, Any]) -> str:
         f"<svg viewBox='0 0 {w} {h}' width='100%' style='max-width:{w}px;display:block' "
         f"role='img' aria-label='{html.escape(str(d.get('title') or 'Bar chart'))}'>",
         f"<line x1='{zero:.1f}' x2='{zero:.1f}' y1='{top - 4}' y2='{h - top + 4}' "
-        f"stroke='{_INK_MUTED}' stroke-width='1'/>",
+        f"stroke='{INK_MUTED}' stroke-width='1'/>",
     ]
     for i, (b, v) in enumerate(zip(bars, values, strict=True)):
         cy = top + row_h * i + row_h / 2
@@ -379,11 +379,11 @@ def _bar_chart_svg(d: dict[str, Any]) -> str:
         parts.append(
             f"<g><title>{html.escape(str(b.get('label')))}: {v:+.1f}{unit} {note}</title>"
             f"<text x='{label_w}' y='{cy + 4:.1f}' text-anchor='end' font-size='12' "
-            f"fill='{_INK}'>{html.escape(str(b.get('label')))}</text>"
-            + (f"<path d='{path}' fill='{_SERIES_1}'/>" if length > 0 else "")
+            f"fill='{INK}'>{html.escape(str(b.get('label')))}</text>"
+            + (f"<path d='{path}' fill='{SERIES_1}'/>" if length > 0 else "")
             + f"<text x='{value_x:.1f}' y='{cy + 4:.1f}' text-anchor='{anchor}' "
-            f"font-size='11' fill='{_INK}'>{v:+.1f}{unit}"
-            + (f" <tspan fill='{_INK_MUTED}'>{note}</tspan>" if note else "")
+            f"font-size='11' fill='{INK}'>{v:+.1f}{unit}"
+            + (f" <tspan fill='{INK_MUTED}'>{note}</tspan>" if note else "")
             + "</text></g>"
         )
     parts.append("</svg>")
@@ -462,7 +462,7 @@ def _pick_pills_html(d: dict[str, Any]) -> str:
         if rank is not None
         else ""
     )
-    conv_color = _conviction_swatch(conviction if isinstance(conviction, int) else None)
+    conv_color = conviction_swatch(conviction if isinstance(conviction, int) else None)
     conv_html = (
         f"<span style='background:{conv_color};color:#fff;padding:3px 10px;"
         f"border-radius:12px;font-size:12px;font-weight:600'>"
@@ -471,8 +471,8 @@ def _pick_pills_html(d: dict[str, Any]) -> str:
         else ""
     )
     frag_html = ""
-    if isinstance(fragility, int) and fragility in _FRAGILITY_COLORS:
-        c = _FRAGILITY_COLORS[fragility]
+    if isinstance(fragility, int) and fragility in FRAGILITY_COLORS:
+        c = FRAGILITY_COLORS[fragility]
         frag_html = (
             f"<span style='background:{c['bg']};color:{c['fg']};"
             f"border:1px solid {c['border']};padding:3px 10px;border-radius:12px;"
@@ -689,8 +689,8 @@ def _market_themes_panel_html(d: dict[str, Any]) -> str:
         strength = theme.get("strength")
         trending = str(theme.get("trending") or "flat")
         members = theme.get("member_tickers") or []
-        glyph, glyph_color = _TREND_GLYPHS.get(trending, _TREND_GLYPHS["flat"])
-        strength_color = _theme_strength_color(strength if isinstance(strength, int) else None)
+        glyph, glyph_color = TREND_GLYPHS.get(trending, TREND_GLYPHS["flat"])
+        strength_color = theme_strength_color(strength if isinstance(strength, int) else None)
         strength_pill = (
             f"<span style='background:{strength_color};color:#fff;"
             f"padding:2px 10px;border-radius:10px;font-size:11px;"
@@ -734,7 +734,7 @@ def _premortem_panel_html(d: dict[str, Any]) -> str:
     if not failures and not summary:
         return ""
 
-    vp = _VERDICT_PALETTE_PREMORTEM.get(verdict, _VERDICT_PALETTE_PREMORTEM["proceed_with_caveat"])
+    vp = VERDICT_PALETTE_PREMORTEM.get(verdict, VERDICT_PALETTE_PREMORTEM["proceed_with_caveat"])
     verdict_label = {
         "proceed_as_planned": "PROCEED AS PLANNED",
         "proceed_with_caveat": "PROCEED WITH CAVEAT",
@@ -756,8 +756,8 @@ def _premortem_panel_html(d: dict[str, Any]) -> str:
         trig = html.escape(str(f.get("triggering_action") or ""))
         narrative = html.escape(str(f.get("failure_narrative") or ""))
         warning = html.escape(str(f.get("early_warning") or ""))
-        like_color = _LIKELIHOOD_COLOR.get(likelihood, "#6b7280")
-        sev_color = _SEVERITY_COLOR.get(severity, "#6b7280")
+        like_color = LIKELIHOOD_COLOR.get(likelihood, "#6b7280")
+        sev_color = SEVERITY_COLOR.get(severity, "#6b7280")
         parts.append(
             f"<div style='border:1px solid #e5e7eb;border-radius:8px;"
             f"padding:14px 16px;margin:10px 0;background:#fff'>"
@@ -819,7 +819,7 @@ def _review_pills_html(d: dict[str, Any]) -> list[str]:
     verdict = str(d.get("verdict") or "HOLD").upper()
     confidence = d.get("confidence")
     trim_pct = d.get("trim_pct")
-    vc = _VERDICT_COLORS.get(verdict) or _VERDICT_COLORS["HOLD"]
+    vc = VERDICT_COLORS.get(verdict) or VERDICT_COLORS["HOLD"]
     verdict_pill = (
         f"<span style='background:{vc['bg']};color:{vc['fg']};"
         f"border:1px solid {vc['border']};padding:3px 12px;"
@@ -828,7 +828,7 @@ def _review_pills_html(d: dict[str, Any]) -> list[str]:
     )
     pills = [verdict_pill]
     if isinstance(confidence, int):
-        cs = _conviction_swatch(confidence)
+        cs = conviction_swatch(confidence)
         pills.append(
             f"<span style='background:{cs};color:#fff;padding:3px 10px;"
             f"border-radius:12px;font-size:12px;font-weight:600'>"
@@ -916,7 +916,7 @@ def _rebalance_action_table_html(d: dict[str, Any]) -> str:
         action_type = str(a.get("action") or "")
         ticker = str(a.get("ticker") or "")
         sizing = str(a.get("sizing") or "")
-        c = _VERDICT_COLORS.get(action_type) or _VERDICT_COLORS["HOLD"]
+        c = VERDICT_COLORS.get(action_type) or VERDICT_COLORS["HOLD"]
         badge = (
             f"<span style='background:{c['bg']};color:{c['fg']};"
             f"border:1px solid {c['border']};padding:3px 12px;"
@@ -1068,7 +1068,7 @@ def _table_html(s: Section, chart_cids: dict[str, str]) -> str:
 
 
 def _status_banner_html(s: Section, chart_cids: dict[str, str]) -> str:
-    cs = _STATUS_COLORS.get(s.status, _STATUS_COLORS["UNKNOWN"])
+    cs = STATUS_COLORS.get(s.status, STATUS_COLORS["UNKNOWN"])
     return (
         f"<div class='banner' style='background:{cs['bg']};"
         f"color:{cs['fg']};border-left-color:{cs['border']}'>"

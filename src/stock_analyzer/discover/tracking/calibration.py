@@ -47,7 +47,7 @@ from ...data import frames
 from ...db.session import exec_sql, get_session
 from ...logging import get_logger
 from ...schemas.calibration import CalibrationRecord, ConvictionBucket, EVError, ScenarioReliability
-from .track_record import _close_on_or_after, _close_on_or_before, _fetch_history
+from .track_record import close_on_or_after, close_on_or_before, fetch_history
 
 logger = get_logger(__name__)
 
@@ -175,7 +175,7 @@ def _realized_return_pct(forecast: _Forecast, horizon_days: int) -> float | None
     if forecast.age_days < horizon_days:
         return None
     pick_date = date.fromisoformat(forecast.pick_date)
-    frame = _fetch_history(
+    frame = fetch_history(
         forecast.ticker,
         pick_date - timedelta(days=5),
         pick_date + timedelta(days=horizon_days),
@@ -183,12 +183,12 @@ def _realized_return_pct(forecast: _Forecast, horizon_days: int) -> float | None
     closes = frames.closes(frame)
     if closes is None:
         return None
-    exit_ = _close_on_or_before(closes, pick_date + timedelta(days=horizon_days))
+    exit_ = close_on_or_before(closes, pick_date + timedelta(days=horizon_days))
     if exit_ is None:
         return None
     entry_price = forecast.entry_price
     if entry_price is None or entry_price <= 0:
-        entry = _close_on_or_after(closes, pick_date)
+        entry = close_on_or_after(closes, pick_date)
         if entry is None:
             return None
         entry_price = entry[0]
@@ -199,12 +199,12 @@ def _realized_return_pct(forecast: _Forecast, horizon_days: int) -> float | None
 
 def _spy_return_pct(pick_date: str, horizon_days: int) -> float | None:
     start = date.fromisoformat(pick_date)
-    frame = _fetch_history("SPY", start - timedelta(days=5), start + timedelta(days=horizon_days))
+    frame = fetch_history("SPY", start - timedelta(days=5), start + timedelta(days=horizon_days))
     closes = frames.closes(frame)
     if closes is None:
         return None
-    entry = _close_on_or_after(closes, start)
-    exit_ = _close_on_or_before(closes, start + timedelta(days=horizon_days))
+    entry = close_on_or_after(closes, start)
+    exit_ = close_on_or_before(closes, start + timedelta(days=horizon_days))
     if entry is None or exit_ is None or entry[0] <= 0:
         return None
     return (exit_[0] / entry[0] - 1) * 100
@@ -447,9 +447,9 @@ def similar_past_setups(
 ) -> list[tuple[str, str, float | None]]:
     """The k past candidates whose `score_breakdown` most resembles this one.
 
-    Reuses `score_validation._load_candidates`'s point-in-time-safe query
+    Reuses `score_validation.load_candidates`'s point-in-time-safe query
     (stored scores, not recomputed from today's data) as the candidate
-    pool, and `score_validation._forward_return` for the outcome — same
+    pool, and `score_validation.ticker_forward_return` for the outcome — same
     module that already does this kind of retrospective, no-leakage
     lookup for the score-quintile/IC report.
 
@@ -466,11 +466,11 @@ def similar_past_setups(
     """
     import math
 
-    from .score_validation import _forward_return, _load_candidates
+    from .score_validation import load_candidates, ticker_forward_return
 
     if not score_breakdown:
         return []
-    past = _load_candidates(db_path, lookback_days, horizon_days)
+    past = load_candidates(db_path, lookback_days, horizon_days)
     if not past:
         return []
 
@@ -487,7 +487,7 @@ def similar_past_setups(
 
     out: list[tuple[str, str, float | None]] = []
     for _dist, ticker, run_date in scored[:k]:
-        out.append((ticker, run_date, _forward_return(ticker, run_date, horizon_days)))
+        out.append((ticker, run_date, ticker_forward_return(ticker, run_date, horizon_days)))
     return out
 
 

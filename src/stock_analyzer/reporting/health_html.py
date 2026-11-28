@@ -9,7 +9,7 @@ import html
 from typing import Any
 
 from .health import GOAL_PACE_WARN, PortfolioHealth
-from .health_format import _badge, _money, _table
+from .health_format import fmt_money, status_badge, table
 from .weekly_sections import (
     render_backlog_html,
     render_covered_calls_html,
@@ -96,7 +96,7 @@ def _risk_strip_html(h: PortfolioHealth) -> str:
             else ""
         )
         parts.append(
-            f"<b>{d['pct']:.1f}% below</b> the {_money(d['peak'])} high of "
+            f"<b>{d['pct']:.1f}% below</b> the {fmt_money(d['peak'])} high of "
             f"{html.escape(str(d['peak_day']))}{spy}"
         )
     m = h.market
@@ -129,26 +129,26 @@ def _concentration_html(h: PortfolioHealth) -> str:
         worst = g.get("worst_drop_pct")
         rows.append(
             [
-                _badge("CONCENTRATED"),
+                status_badge("CONCENTRATED"),
                 html.escape(", ".join(g["tickers"])),
                 f"{g['pct']:.0f}% (cap {c['max_group_pct']:g}%)",
-                (f"-{worst:.0f}% / {_money(-g['loss_at_worst_usd'])}" if worst else "—"),
-                _money(g["trim_usd"]),
+                (f"-{worst:.0f}% / {fmt_money(-g['loss_at_worst_usd'])}" if worst else "—"),
+                fmt_money(g["trim_usd"]),
             ]
         )
     for v in vols:
         rows.append(
             [
-                _badge("TOO VOLATILE"),
+                status_badge("TOO VOLATILE"),
                 f"{html.escape(v['ticker'])} (swings {v['vol_pct']:.0f}%/yr)",
                 f"{v['pct']:.0f}% (cap {v['cap_pct']:g}%)",
                 "—",
-                _money(v["trim_usd"]),
+                fmt_money(v["trim_usd"]),
             ]
         )
     return (
         "<h3>Concentration: how much rides on one bet</h3>"
-        + _table(
+        + table(
             [
                 "",
                 "Holdings",
@@ -202,18 +202,18 @@ def _snapshot_html(h: PortfolioHealth) -> str:
     color = "#0e6432" if s["unrealized"] >= 0 else "#9c1010"
     return (
         '<p class="health-strip">'
-        f"<b>{_money(s['value'])}</b> across {int(s['positions'])} positions · unrealized "
-        f'<b style="color:{color}">{_money(s["unrealized"])} ({s["unrealized_pct"]:+.1f}%)</b></p>'
+        f"<b>{fmt_money(s['value'])}</b> across {int(s['positions'])} positions · unrealized "
+        f'<b style="color:{color}">{fmt_money(s["unrealized"])} ({s["unrealized_pct"]:+.1f}%)</b></p>'
     )
 
 
 def _drawdowns_html(h: PortfolioHealth) -> str:
     if not h.drawdowns:
         return ""
-    return "<h3>Down 20%+ from cost: re-check the long-term thesis</h3>" + _table(
+    return "<h3>Down 20%+ from cost: re-check the long-term thesis</h3>" + table(
         ["", "Ticker", "From cost"],
         [
-            [_badge("DRAWDOWN"), html.escape(r["ticker"]), f"{r['pnl_pct']:+.1f}%"]
+            [status_badge("DRAWDOWN"), html.escape(r["ticker"]), f"{r['pnl_pct']:+.1f}%"]
             for r in h.drawdowns
         ],
     )
@@ -259,7 +259,7 @@ def _market_checks_html(h: PortfolioHealth) -> str:
         alt = c.get("alternative")
         rows.append(
             [
-                _badge("RE-CHECK"),
+                status_badge("RE-CHECK"),
                 html.escape(c["ticker"]),
                 html.escape("; ".join(c["reasons"])),
                 html.escape(f"{alt['ticker']} (Composite {alt['composite']}, {alt['industry']})")
@@ -267,7 +267,7 @@ def _market_checks_html(h: PortfolioHealth) -> str:
                 else "—",
             ]
         )
-    return "<h3>Market turned on these: re-check the thesis (not a sell signal)</h3>" + _table(
+    return "<h3>Market turned on these: re-check the thesis (not a sell signal)</h3>" + table(
         ["", "Ticker", "What changed", "Strongest in its group you don’t own"], rows
     )
 
@@ -275,11 +275,11 @@ def _market_checks_html(h: PortfolioHealth) -> str:
 def _thesis_html(h: PortfolioHealth) -> str:
     if not h.thesis:
         return ""
-    return "<h3>Held former picks: thesis check</h3>" + _table(
+    return "<h3>Held former picks: thesis check</h3>" + table(
         ["", "Ticker", "Since pick", "vs SPY", "Why"],
         [
             [
-                _badge(c["status"]),
+                status_badge(c["status"]),
                 html.escape(c["ticker"]),
                 f"{c['return_pct']:+.1f}%",
                 f"{c['excess_pct']:+.1f} pts" if c.get("excess_pct") is not None else "—",
@@ -294,23 +294,23 @@ def _over_cap_html(h: PortfolioHealth) -> str:
     over = [r for r in h.sectors if r["over"]]
     if not over:
         return ""
-    return "<h3>Sector weight above the cap</h3>" + _table(
+    return "<h3>Sector weight above the cap</h3>" + table(
         ["", "Sector", "Share of holdings"],
-        [[_badge("OVER CAP"), html.escape(r["sector"]), f"{r['pct']:.1f}%"] for r in over],
+        [[status_badge("OVER CAP"), html.escape(r["sector"]), f"{r['pct']:.1f}%"] for r in over],
     )
 
 
 def _harvest_html(h: PortfolioHealth) -> str:
     if not h.harvest:
         return ""
-    return "<h3>Tax-loss harvesting candidates</h3>" + _table(
+    return "<h3>Tax-loss harvesting candidates</h3>" + table(
         ["Ticker", "Account", "Loss", "Est. tax saving", "Note"],
         [
             [
                 html.escape(c["ticker"]),
                 html.escape(c["account"]),
-                f"{_money(c['loss_usd'])} ({c['loss_pct']:+.1f}%)",
-                f"~{_money(c['est_tax_saving_usd'])}",
+                f"{fmt_money(c['loss_usd'])} ({c['loss_pct']:+.1f}%)",
+                f"~{fmt_money(c['est_tax_saving_usd'])}",
                 html.escape(
                     f"bought within 30 days — a loss sale before {c['wash_sale_until']} "
                     "may be a wash sale"
@@ -326,7 +326,7 @@ def _harvest_html(h: PortfolioHealth) -> str:
 def _add_on_html(h: PortfolioHealth) -> str:
     if not h.add_on:
         return ""
-    return "<h3>Add on weakness (long-term case intact)</h3>" + _table(
+    return "<h3>Add on weakness (long-term case intact)</h3>" + table(
         ["Ticker", "Below 52-week high", "Share of portfolio", "Sector"],
         [
             [
@@ -346,7 +346,7 @@ def _pick_scorecard_html(h: PortfolioHealth) -> str:
         return ""
     parts = [
         _scorecard_block(sc, "Discover picks", "Picked", "pick"),
-        _vs_screen_html(sc.get("vs_screen") or []),
+        vs_screen_html(sc.get("vs_screen") or []),
         _calibration_html(sc.get("calibration") or {}),
         _calibration_html(
             sc.get("analyst") or {},
@@ -361,7 +361,7 @@ def _pick_scorecard_html(h: PortfolioHealth) -> str:
     return "<h3>Scorecard: six months after each idea</h3>" + "".join(parts)
 
 
-def _vs_screen_html(rows: list[dict[str, Any]]) -> str:
+def vs_screen_html(rows: list[dict[str, Any]]) -> str:
     """Picks against the screen's own top names and its whole pool."""
     if not rows:
         return ""
@@ -374,7 +374,7 @@ def _vs_screen_html(rows: list[dict[str, Any]]) -> str:
 
     return (
         "<h4>Picks vs the screen they came from</h4>"
-        + _table(
+        + table(
             [
                 "Picked",
                 "Picks vs SPY",
@@ -419,7 +419,7 @@ def _calibration_html(
             f'<p style="font-size:13px;color:#6b7280">{html.escape(what)} check: shown once '
             f"{CALIBRATION_MIN_PICKS} names are graded ({graded} so far).</p>"
         )
-    return f"<h4>{html.escape(title)}</h4>" + _table(
+    return f"<h4>{html.escape(title)}</h4>" + table(
         ["Picks", "Count", "vs SPY", "Beat SPY"],
         [
             [
@@ -441,7 +441,7 @@ def _scorecard_block(sc: dict[str, Any], title: str, when: str, noun: str) -> st
     rows = sc["cohorts"] + overall
     if rows:
         parts.append(
-            _table(
+            table(
                 [when, "Count", "Avg return", "SPY", "vs SPY", "Beat SPY"],
                 [
                     [
@@ -478,11 +478,11 @@ def _income_html(h: PortfolioHealth) -> str:
     parts = ["<h3>Dividend income</h3>"]
     yld = f" ({inc['yield_pct']:.2f}% of holdings)" if inc.get("yield_pct") else ""
     line = (
-        f"About <b>{_money(inc['forward_annual'])}/yr</b> at current rates{yld}; "
-        f"{_money(inc['received_12m'])} received over the last 12 months"
+        f"About <b>{fmt_money(inc['forward_annual'])}/yr</b> at current rates{yld}; "
+        f"{fmt_money(inc['received_12m'])} received over the last 12 months"
     )
     if inc.get("reinvested_12m"):
-        line += f", {_money(inc['reinvested_12m'])} of it reinvested automatically"
+        line += f", {fmt_money(inc['reinvested_12m'])} of it reinvested automatically"
     parts.append(f"<p>{line}.</p>")
     if inc.get("cash_12m"):
         where = (
@@ -491,20 +491,20 @@ def _income_html(h: PortfolioHealth) -> str:
             else ""
         )
         parts.append(
-            f"<p>{_money(inc['cash_12m'])} of dividends arrived as cash in "
+            f"<p>{fmt_money(inc['cash_12m'])} of dividends arrived as cash in "
             f"{html.escape(', '.join(inc.get('cash_accounts') or []))}{where}.</p>"
         )
     payers = [r for r in inc.get("rows") or [] if r["annual"]][:5]
     if payers:
         parts.append(
-            _table(
+            table(
                 ["Ticker", "Per year", "Yield", "Last 12 months", "Reinvested"],
                 [
                     [
                         html.escape(r["ticker"]),
-                        _money(r["annual"]),
+                        fmt_money(r["annual"]),
                         f"{r['yield_pct']:.2f}%" if r.get("yield_pct") else "—",
-                        _money(r["received_12m"]),
+                        fmt_money(r["received_12m"]),
                         {True: "yes", False: "no", None: "—"}[r["reinvested"]],
                     ]
                     for r in payers
@@ -543,7 +543,7 @@ def _earnings_results_html(h: PortfolioHealth) -> str:
 def _upcoming_earnings_html(h: PortfolioHealth) -> str:
     if not h.earnings:
         return ""
-    return "<h3>Earnings in the next 7 days</h3>" + _table(
+    return "<h3>Earnings in the next 7 days</h3>" + table(
         ["Ticker", "Date", "In"],
         [
             [

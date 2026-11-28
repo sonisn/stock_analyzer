@@ -51,10 +51,10 @@ from ...usage import BudgetExceededError
 from ..pipeline_base import PipelineBase
 from .helpers import (
     MAX_CANDIDATES_FOR_LLM,
-    _batch_news,
-    _flatten_score_breakdown,
-    _top_fail_reasons,
-    _validate_and_correct_themes,
+    batch_news,
+    flatten_score_breakdown,
+    top_fail_reasons,
+    validate_and_correct_themes,
 )
 
 logger = get_logger("stock_analyzer.cli.discover")
@@ -326,7 +326,7 @@ class DataSteps(PipelineBase):
             themes = None
         # Anti-hallucination pass: filter unknown tickers + recompute
         # strength against the actual cohort relative-strength data.
-        themes = _validate_and_correct_themes(
+        themes = validate_and_correct_themes(
             themes,
             universe_tickers=set(self.state.get("tickers") or []),
             technicals=self.state.get("technicals", {}),
@@ -415,7 +415,7 @@ class DataSteps(PipelineBase):
                 "(top fail reasons: %s). Continuing with empty survivors "
                 "so downstream steps degrade cleanly.",
                 len(candidates),
-                _top_fail_reasons(candidates),
+                top_fail_reasons(candidates),
             )
             return f"Screen: 0/{len(candidates)} passed — no survivors"
         return f"Screen: {passed}/{len(candidates)} passed; top {len(survivors)} → LLM"
@@ -608,7 +608,7 @@ class DataSteps(PipelineBase):
                     line := format_similar_setups_block(
                         c["ticker"],
                         similar_past_setups(
-                            _flatten_score_breakdown(c["score_components"], c["score_breakdown"]),
+                            flatten_score_breakdown(c["score_components"], c["score_breakdown"]),
                             self.settings.discover_db_path,
                         ),
                     )
@@ -640,7 +640,7 @@ class DataSteps(PipelineBase):
             self.state["news"] = {}
             self.state["recent_news"] = {}
             return "news: no survivors; skipping"
-        self.state["news"] = _batch_news(tickers)
+        self.state["news"] = batch_news(tickers)
         self.state["recent_news"] = self._fetch_recent_news(tickers)
         return f"News fetched for {len(tickers)}"
 

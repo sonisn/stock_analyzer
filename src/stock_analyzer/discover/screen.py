@@ -360,7 +360,7 @@ def typical_book_points(books: Iterable[dict[str, Any] | None]) -> float:
     return round(median(points), 1) if points else 0.0
 
 
-def _score_trend(
+def score_trend(
     t: dict[str, Any],
     revisions: dict[str, Any] | None = None,
 ) -> tuple[float, dict[str, float]]:
@@ -483,7 +483,7 @@ def score_candidate(
     # across every candidate, not only the flagged ones.
     fund_parts["filing_red_flags"] = _score_filing_flags(filing_flags)
     fund_total += fund_parts["filing_red_flags"]
-    trend_total, trend_parts = _score_trend(technicals, revisions=revisions)
+    trend_total, trend_parts = score_trend(technicals, revisions=revisions)
     conv_total, conv_parts = _score_conviction(universe_entry)
     return {
         "score": round(fund_total + trend_total + conv_total, 1),

@@ -210,7 +210,7 @@ def test_option_trades_do_not_become_share_lots(monkeypatch):
             "trade_date": "2026-04-20T00:00:00Z",
         },
     ]
-    monkeypatch.setattr(transactions, "_credentials", lambda: ("u", "s"))
-    monkeypatch.setattr(transactions, "_client", lambda: client)
+    monkeypatch.setattr(transactions, "credentials", lambda: ("u", "s"))
+    monkeypatch.setattr(transactions, "snaptrade_client", lambda: client)
     lots = transactions.fetch_transaction_history(years_back=3)["NFLX"].lots
     assert [(lot.units, lot.price) for lot in lots] == [(2.0, 95.0)]

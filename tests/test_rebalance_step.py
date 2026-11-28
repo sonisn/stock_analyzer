@@ -46,7 +46,7 @@ def _run(outcome, **patched):
     )
     with (
         patch.object(plan_steps, "Rebalancer", FakeRebalancer),
-        patch.object(plan_steps, "_build_history_block", return_value=""),
+        patch.object(plan_steps, "build_history_block", return_value=""),
         patch.multiple(plan_steps, **patched) if patched else nullcontext(),
     ):
         out = p.step_rebalance()
@@ -132,7 +132,7 @@ def test_puts_are_checked_against_the_plan_after_dropped_sales():
     )
     with (
         patch.object(plan_steps, "Rebalancer", FakeRebalancer),
-        patch.object(plan_steps, "_build_history_block", return_value=""),
+        patch.object(plan_steps, "build_history_block", return_value=""),
         patch.object(plan_steps, "apply_csp_plan_validation", capture),
     ):
         p.step_rebalance()

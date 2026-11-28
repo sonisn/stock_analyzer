@@ -25,7 +25,7 @@ from collections import deque
 from datetime import date, timedelta
 from typing import Any
 
-from ...data.transactions import _coerce_date, _extract_ticker, is_option_activity
+from ...data.transactions import coerce_date, extract_ticker, is_option_activity
 from ...schemas.portfolio import long_term_on
 from .tax_lot_helper import long_term_rate, short_term_rate
 
@@ -50,8 +50,8 @@ def realized_this_year(activities: list[dict[str, Any]], *, year: int) -> dict[s
         if is_option_activity(a):
             continue
         kind = (a.get("type") or "").upper()
-        day = _coerce_date(a.get("trade_date") or a.get("settlement_date"))
-        ticker = _extract_ticker(a)
+        day = coerce_date(a.get("trade_date") or a.get("settlement_date"))
+        ticker = extract_ticker(a)
         if day is None or not ticker or kind not in ("BUY", "REI", "SELL"):
             continue
         events.append((day, 0 if kind != "SELL" else 1, kind, ticker, a))
@@ -116,7 +116,7 @@ def option_realized(activities: list[dict[str, Any]], *, year: int) -> float:
         if kind in ("BUY", "SELL"):
             rec["units"] += _num(a.get("units"))
         rec["cash"] += _num(a.get("amount"))
-        day = _coerce_date(a.get("trade_date") or a.get("settlement_date"))
+        day = coerce_date(a.get("trade_date") or a.get("settlement_date"))
         closes = kind in ("OPTIONEXPIRATION", "OPTIONASSIGNMENT", "OPTIONEXERCISE")
         if day and (rec["last"] is None or day > rec["last"]):
             rec["last"] = day

@@ -25,12 +25,12 @@ from ...logging import get_logger
 from ...schemas.llm import HoldingReview
 from ...schemas.rebalance import RebalancePlan
 from .answer_checks import rebalancer_check
-from .rebalancer_prompt import _build_rebalancer_instructions
+from .rebalancer_prompt import build_rebalancer_instructions
 
 logger = get_logger(__name__)
 
 
-REBALANCER_INSTRUCTIONS = _build_rebalancer_instructions()
+REBALANCER_INSTRUCTIONS = build_rebalancer_instructions()
 
 
 def format_accounts_block(
@@ -97,7 +97,7 @@ class Rebalancer:
         max_position_pct: float = 25.0,
         max_sector_pct: float = 100.0,
     ):
-        instructions = _build_rebalancer_instructions(
+        instructions = build_rebalancer_instructions(
             cc_target_delta_min=cc_target_delta_min,
             cc_target_delta_max=cc_target_delta_max,
             cc_dte_min=cc_dte_min,

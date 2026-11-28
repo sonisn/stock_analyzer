@@ -24,7 +24,7 @@ def test_filings_since_keeps_dates_items_and_accessions(monkeypatch):
         "reportDate": ["", "2026-06-30", "", ""],
         "items": ["2.02,9.01", "", "5.07", ""],
     }
-    monkeypatch.setattr(sec_edgar._HTTP, "get_json", lambda url: {"filings": {"recent": recent}})
+    monkeypatch.setattr(sec_edgar.HTTP, "get_json", lambda url: {"filings": {"recent": recent}})
     got = sec_edgar.filings_since("abc", date(2026, 9, 21))
     assert [(f["form"], f["accession"]) for f in got] == [
         ("10-Q", "0001-26-2"),
@@ -40,7 +40,7 @@ def test_exhibit_99_is_the_press_release(monkeypatch):
             "item": [{"name": "abc-20260925.htm"}, {"name": "abc-x8kxex99.htm"}, {"name": "R1.htm"}]
         }
     }
-    monkeypatch.setattr(sec_edgar._HTTP, "get_json", lambda url: listing)
+    monkeypatch.setattr(sec_edgar.HTTP, "get_json", lambda url: listing)
     fetched = []
     monkeypatch.setattr(sec_edgar, "fetch_filing_text", lambda url: fetched.append(url) or "PR")
     f = {"url": "https://www.sec.gov/Archives/edgar/data/42/0001/abc.htm", "accession": "a"}
@@ -158,7 +158,7 @@ def test_press_release_without_an_ex99_name_is_the_largest_other_document(monkey
             ]
         }
     }
-    monkeypatch.setattr(sec_edgar._HTTP, "get_json", lambda url: listing)
+    monkeypatch.setattr(sec_edgar.HTTP, "get_json", lambda url: listing)
     monkeypatch.setattr(sec_edgar, "fetch_filing_text", lambda url: url.rsplit("/", 1)[1])
     f = {"url": "https://www.sec.gov/Archives/edgar/data/1/2/nvda-20260826.htm", "accession": "a"}
     assert sec_edgar.exhibit_99_text(f) == "q2fy27pr.htm"
@@ -174,7 +174,7 @@ def test_tesla_names_its_press_release_exhibit991(monkeypatch):
             ]
         }
     }
-    monkeypatch.setattr(sec_edgar._HTTP, "get_json", lambda url: listing)
+    monkeypatch.setattr(sec_edgar.HTTP, "get_json", lambda url: listing)
     monkeypatch.setattr(sec_edgar, "fetch_filing_text", lambda url: url.rsplit("/", 1)[1])
     f = {"url": "https://www.sec.gov/Archives/edgar/data/1/2/tsla-20260722.htm", "accession": "a"}
     assert sec_edgar.exhibit_99_text(f) == "exhibit991.htm"

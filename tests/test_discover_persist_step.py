@@ -60,7 +60,7 @@ def _run(p, smtp):
     with (
         patch(f"{STEPS}.fetch_charts", return_value={"NVDA": b"png"}),
         patch(f"{STEPS}.SmtpServer", return_value=smtp),
-        patch(f"{STEPS}._save_local_pdf", return_value=Path("/x/discover.pdf")),
+        patch(f"{STEPS}.save_local_pdf", return_value=Path("/x/discover.pdf")),
         patch(f"{STEPS}.print_terminal_summary"),
         patch("builtins.print"),
     ):

@@ -48,9 +48,9 @@ from ...ml.sec_history import (
     FLOWS,
     Known,
     Shares,
-    _facts,
-    _gross,
-    _gross_margin,
+    facts_for_tags,
+    gross_margin_of,
+    gross_profit_of,
     latest_instant,
     latest_ttm,
 )
@@ -161,9 +161,9 @@ def snapshot(
 ) -> Snapshot:
     """`body` is the SEC company-facts JSON; `splits` the stock's splits,
     so a split is not read as a share issue."""
-    flows = {k: Known(_facts(body, "us-gaap", tags, "USD")) for k, tags in FLOWS.items()}
-    cash = Known(_facts(body, "us-gaap", CASH_TAGS, "USD"))
-    securities = Known(_facts(body, "us-gaap", SHORT_TERM_INVESTMENT_TAGS, "USD"))
+    flows = {k: Known(facts_for_tags(body, "us-gaap", tags, "USD")) for k, tags in FLOWS.items()}
+    cash = Known(facts_for_tags(body, "us-gaap", CASH_TAGS, "USD"))
+    securities = Known(facts_for_tags(body, "us-gaap", SHORT_TERM_INVESTMENT_TAGS, "USD"))
     shares = Shares(body, list(splits))
 
     def revenue_at(day: date) -> float | None:
@@ -195,8 +195,8 @@ def snapshot(
         operating_margin=now["operating_income"] / revenue
         if revenue and revenue > 0 and now["operating_income"] is not None
         else None,
-        gross_margin=_gross_margin(_gross(now), revenue),
-        gross_margin_1y=_gross_margin(_gross(before), before["revenue"]),
+        gross_margin=gross_margin_of(gross_profit_of(now), revenue),
+        gross_margin_1y=gross_margin_of(gross_profit_of(before), before["revenue"]),
         free_cash_flow=fcf,
         cash=None if held is None else held + (extra or 0.0),
         shares=shares.at(today),

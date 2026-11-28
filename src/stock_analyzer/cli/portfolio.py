@@ -159,9 +159,9 @@ class _LiveHealthSources:
         from ..data.transactions import fetch_transaction_history, to_tax_payloads
         from ..discover.planning.reinvest import sector_peers
         from ..discover.tax.tax_harvest import find_harvest_candidates, harvest_report_data
-        from .rebalance import _build_position_splits
+        from .rebalance import build_position_splits
 
-        splits = _build_position_splits(self.holdings, fetch_account_meta())
+        splits = build_position_splits(self.holdings, fetch_account_meta())
         lot_prices = {
             h["ticker"]: self.prices.get(str(h["ticker"]).upper()) or h.get("price")
             for items in self.holdings.values()

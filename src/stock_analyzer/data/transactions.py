@@ -23,7 +23,7 @@ from typing import Any
 
 from ..logging import get_logger
 from ..schemas.portfolio import Lot, TickerTaxSummary, TickerTaxSummaryMut
-from .brokerage import _client, _credentials, _extract_ticker, _unwrap
+from .brokerage import credentials, extract_ticker, snaptrade_client, unwrap
 
 logger = get_logger(__name__)
 
@@ -58,7 +58,7 @@ def is_option_activity(activity: dict[str, Any]) -> bool:
     return bool(activity.get("option_symbol"))
 
 
-def _coerce_date(value: Any) -> date | None:
+def coerce_date(value: Any) -> date | None:
     """SnapTrade activity dates come back as datetime, date, or ISO string —
     normalize to a plain `date`."""
     if value is None:
@@ -109,7 +109,7 @@ def _fetch_account_activities(
     offset = 0
     for _ in range(max_pages):
         try:
-            resp = _unwrap(
+            resp = unwrap(
                 client.account_information.get_account_activities(
                     user_id=user_id,
                     user_secret=user_secret,
@@ -145,17 +145,17 @@ def _fetch_account_activities(
     return all_activities
 
 
-def _live_activities_by_account(
+def live_activities_by_account(
     start: date, end: date, *, since: dict[str, date] | None = None
 ) -> dict[str, list[dict[str, Any]]]:
     """{account label: activities in [start, end]} straight from SnapTrade;
     `since` overrides the start per account label. {} when SnapTrade is
     unavailable."""
     try:
-        user_id, user_secret = _credentials()
-        client = _client()
+        user_id, user_secret = credentials()
+        client = snaptrade_client()
         accounts = (
-            _unwrap(
+            unwrap(
                 client.account_information.list_user_accounts(
                     user_id=user_id, user_secret=user_secret
                 )
@@ -192,7 +192,7 @@ def activities_by_account(
 
         return ledger_activities(db_path, start=start)
     today = date.today()
-    return _live_activities_by_account(start or today - timedelta(days=3 * 365), today)
+    return live_activities_by_account(start or today - timedelta(days=3 * 365), today)
 
 
 def fetch_transaction_history(
@@ -217,7 +217,7 @@ def fetch_transaction_history(
 
     working: dict[str, TickerTaxSummaryMut] = {}
     for activity in activities:
-        ticker = _extract_ticker(activity)
+        ticker = extract_ticker(activity)
         if not ticker or is_option_activity(activity):
             continue
         activity_type = (activity.get("type") or "").upper()
@@ -229,7 +229,7 @@ def fetch_transaction_history(
                 activity,
                 account_name,
                 today,
-                coerce_date=_coerce_date,
+                coerce_date=coerce_date,
                 logger=logger,
             )
             if lot:
@@ -249,7 +249,7 @@ def fetch_transaction_history(
             except ValueError, TypeError:
                 continue
             summary.total_units_sold += units_sold
-            sell_date = _coerce_date(activity.get("trade_date") or activity.get("settlement_date"))
+            sell_date = coerce_date(activity.get("trade_date") or activity.get("settlement_date"))
             if sell_date and units_sold > 0:
                 days_ago = (today - sell_date).days
                 if 0 <= days_ago <= 60:
@@ -294,7 +294,7 @@ def fetch_cash_activity(
     for label, rows in activities_by_account(start=start, db_path=db_path).items():
         for a in rows:
             kind = (a.get("type") or "").upper()
-            day = _coerce_date(a.get("trade_date") or a.get("settlement_date"))
+            day = coerce_date(a.get("trade_date") or a.get("settlement_date"))
             try:
                 amount = float(a.get("amount") or 0)
             except ValueError, TypeError:
@@ -304,13 +304,13 @@ def fetch_cash_activity(
             if kind in _FLOW_TYPES and amount:
                 out["flows"].append({"date": day, "amount": amount, "account": label, "type": kind})
             elif kind == "DIVIDEND" and amount > 0:
-                ticker = _extract_ticker(a)
+                ticker = extract_ticker(a)
                 if ticker:
                     dividends.append(
                         {"date": day, "ticker": ticker, "amount": amount, "account": label}
                     )
             elif kind == "REI":
-                ticker = _extract_ticker(a)
+                ticker = extract_ticker(a)
                 if ticker:
                     reinvested.add((label, ticker, day))
     for d in dividends:
@@ -362,7 +362,7 @@ def implied_plan_flows(
         for a in rows:
             if (a.get("type") or "").upper() not in _TRADE_TYPES:
                 continue
-            day = _coerce_date(a.get("trade_date") or a.get("settlement_date"))
+            day = coerce_date(a.get("trade_date") or a.get("settlement_date"))
             if day is None or day < start:
                 continue
             try:

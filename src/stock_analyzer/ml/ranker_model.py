@@ -33,7 +33,7 @@ from dateutil.relativedelta import relativedelta
 from ..data.frames import DATE
 from ..db.session import get_session
 from ..db.tables import ModelVersion
-from ..discover.screen import _score_trend
+from ..discover.screen import score_trend
 from .features import FEATURES
 from .fundamental_features import FUNDAMENTAL_FEATURES
 
@@ -76,10 +76,10 @@ def fit_ridge(x: np.ndarray, y: np.ndarray, alpha: float = RIDGE_ALPHA) -> np.nd
 
 
 def baseline_trend_score(frame: pl.DataFrame) -> np.ndarray:
-    """The screen's price-only trend points (screen._score_trend without the
+    """The screen's price-only trend points (screen.score_trend without the
     EPS-revision term, which has no history) for every row."""
     records = frame.select("rs_6mo", "dist_from_52w_high", "volume_trend_20_60", "weekly_rsi")
-    return np.array([_score_trend(r)[0] for r in records.to_dicts()], dtype=float)
+    return np.array([score_trend(r)[0] for r in records.to_dicts()], dtype=float)
 
 
 def _daily_ic(dates: np.ndarray, pred: np.ndarray, label: np.ndarray) -> pl.DataFrame:

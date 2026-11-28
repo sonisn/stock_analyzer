@@ -31,7 +31,7 @@ _TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 _SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
 
 # SEC enforces 10 req/sec; cap to 8/sec (= 480/min) to stay comfortably under.
-_HTTP = HttpClient(
+HTTP = HttpClient(
     default_headers=_HEADERS,
     timeout=30.0,
     rate_limit_per_min=480,
@@ -61,7 +61,7 @@ def _load_ticker_map() -> dict[str, int]:
     if _TICKER_TO_CIK is not None:
         return _TICKER_TO_CIK
     try:
-        data = _HTTP.get_json(_TICKERS_URL)
+        data = HTTP.get_json(_TICKERS_URL)
         _TICKER_TO_CIK = {row["ticker"].upper(): int(row["cik_str"]) for row in data.values()}
         _TICKER_TO_TITLE.update(
             {row["ticker"].upper(): str(row.get("title") or "") for row in data.values()}
@@ -76,7 +76,7 @@ def company_sic(cik: int) -> tuple[int | None, str]:
     """(SIC code, its description) from the SEC submissions file; (None, "")
     when the request fails or the company has none."""
     try:
-        sub = _HTTP.get_json(_SUBMISSIONS_URL.format(cik=cik))
+        sub = HTTP.get_json(_SUBMISSIONS_URL.format(cik=cik))
     except HttpClientError as e:
         logger.warning("SEC submissions fetch failed for CIK %s: %s", cik, e)
         return None, ""
@@ -88,7 +88,7 @@ def _latest_filing_url(cik: int, form_type: str) -> tuple[str, str] | None:
     """Return (filing_date, primary_doc_url) for the latest filing of the
     given form type (e.g. '10-K' or '10-Q'), or None."""
     try:
-        sub = _HTTP.get_json(_SUBMISSIONS_URL.format(cik=cik))
+        sub = HTTP.get_json(_SUBMISSIONS_URL.format(cik=cik))
     except HttpClientError as e:
         logger.warning("SEC submissions fetch failed for CIK %s: %s", cik, e)
         return None
@@ -125,7 +125,7 @@ def fetch_recent_filings(
     if cik is None:
         return []
     try:
-        sub = _HTTP.get_json(_SUBMISSIONS_URL.format(cik=cik))
+        sub = HTTP.get_json(_SUBMISSIONS_URL.format(cik=cik))
     except HttpClientError as e:
         logger.warning("SEC submissions fetch failed for %s: %s", ticker, e)
         return []
@@ -197,7 +197,7 @@ def fetch_risk_factors(ticker: str) -> dict[str, Any] | None:
         return None
     filing_date, url = pair
     try:
-        resp = _HTTP.get(url)
+        resp = HTTP.get(url)
     except HttpClientError as e:
         logger.warning("SEC 10-K fetch failed for %s: %s", ticker, e)
         return None
@@ -258,7 +258,7 @@ def fetch_quarterly_mda(ticker: str) -> dict[str, Any] | None:
         return None
     filing_date, url = pair
     try:
-        resp = _HTTP.get(url)
+        resp = HTTP.get(url)
     except HttpClientError as e:
         logger.warning("SEC 10-Q fetch failed for %s: %s", ticker, e)
         return None
@@ -500,7 +500,7 @@ def latest_filings(
     if cik is None:
         return []
     try:
-        sub = _HTTP.get_json(_SUBMISSIONS_URL.format(cik=cik))
+        sub = HTTP.get_json(_SUBMISSIONS_URL.format(cik=cik))
     except HttpClientError as e:
         logger.warning("SEC submissions fetch failed for %s: %s", ticker, e)
         return []
@@ -541,7 +541,7 @@ MAX_FILING_BYTES = 15_000_000
 
 def fetch_filing_text(url: str) -> str | None:
     try:
-        response = _HTTP.get(url)
+        response = HTTP.get(url)
     except HttpClientError as e:
         logger.warning("SEC filing fetch failed (%s): %s", url, e)
         return None
@@ -577,7 +577,7 @@ def filings_since(
     if cik is None:
         return []
     try:
-        sub = _HTTP.get_json(_SUBMISSIONS_URL.format(cik=cik))
+        sub = HTTP.get_json(_SUBMISSIONS_URL.format(cik=cik))
     except HttpClientError as e:
         logger.warning("SEC submissions fetch failed for %s: %s", ticker, e)
         return []
@@ -620,7 +620,7 @@ def exhibit_99_text(filing: dict[str, Any]) -> str | None:
     (NVIDIA files it as "q2fy27pr.htm")."""
     folder, primary = filing["url"].rsplit("/", 1)
     try:
-        index = _HTTP.get_json(f"{folder}/index.json")
+        index = HTTP.get_json(f"{folder}/index.json")
     except HttpClientError as e:
         logger.info("No filing index for %s (%s)", filing["accession"], e)
         return None
@@ -690,7 +690,7 @@ def exhibit_sections(filing: dict[str, Any], *, max_chars: dict[str, int]) -> di
     inside the financial statements or an exhibit list doesn't count."""
     folder, primary = filing["url"].rsplit("/", 1)
     try:
-        index = _HTTP.get_json(f"{folder}/index.json")
+        index = HTTP.get_json(f"{folder}/index.json")
     except HttpClientError as e:
         logger.info("No filing index for %s (%s)", filing.get("accession"), e)
         return {}

@@ -407,7 +407,7 @@ def test_tradier_both_sides(monkeypatch):
 def test_fetch_open_short_puts_sums_collateral(monkeypatch):
     from stock_analyzer.data import brokerage
 
-    monkeypatch.setattr(brokerage, "_credentials", lambda: ("u", "s"))
+    monkeypatch.setattr(brokerage, "credentials", lambda: ("u", "s"))
     client = MagicMock()
     client.account_information.list_user_accounts.return_value = [
         {"id": "a", "name": "IRA"},
@@ -424,7 +424,7 @@ def test_fetch_open_short_puts_sums_collateral(monkeypatch):
     client.account_information.get_all_account_positions.side_effect = lambda **kw: positions[
         kw["account_id"]
     ]
-    monkeypatch.setattr(brokerage, "_client", lambda: client)
+    monkeypatch.setattr(brokerage, "snaptrade_client", lambda: client)
     assert brokerage.fetch_open_short_puts() == {
         "NVDA": {
             "contracts": 3,

@@ -1,7 +1,7 @@
 """The rebalancer's system prompt, one piece per section.
 
 Static sections are constants; sections that template CC/CSP settings from
-`.env` are functions. `_build_rebalancer_instructions` joins them in order.
+`.env` are functions. `build_rebalancer_instructions` joins them in order.
 """
 
 from __future__ import annotations
@@ -775,7 +775,7 @@ and each sector's direction: LEADING / UPTREND / CAUTION / CORRECTION.
 """
 
 
-def _build_rebalancer_instructions(
+def build_rebalancer_instructions(
     *,
     cc_target_delta_min: float = 0.35,
     cc_target_delta_max: float = 0.45,

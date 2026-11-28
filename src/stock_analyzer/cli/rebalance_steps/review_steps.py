@@ -22,9 +22,9 @@ from ...logging import get_logger
 from ...serialization import dumps_prompt
 from ...usage import BUDGET, estimate_cost
 from ..discover_steps.helpers import (
-    _QUARTERLY_MDA_CHARS,
-    _RISK_FACTORS_CHARS,
-    _TRANSCRIPT_CHARS,
+    QUARTERLY_MDA_CHARS,
+    RISK_FACTORS_CHARS,
+    TRANSCRIPT_CHARS,
 )
 from ..pipeline_base import PipelineBase
 
@@ -64,9 +64,9 @@ class RebalanceReviewSteps(PipelineBase):
             filing_packs=evidence_packs(self.settings.discover_db_path, sorted(analyzable)),
             releases=earnings_releases(self.settings.discover_db_path, sorted(analyzable)),
             previous=previous_reviews(self.settings.discover_db_path, sorted(analyzable)),
-            risk_factors_chars=_RISK_FACTORS_CHARS,
-            quarterly_mda_chars=_QUARTERLY_MDA_CHARS,
-            transcript_chars=_TRANSCRIPT_CHARS,
+            risk_factors_chars=RISK_FACTORS_CHARS,
+            quarterly_mda_chars=QUARTERLY_MDA_CHARS,
+            transcript_chars=TRANSCRIPT_CHARS,
         )
         provider, _ = self.settings.stage("sonnet")
         reviewer = Reviewer(

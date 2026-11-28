@@ -32,7 +32,7 @@ from typing import Any
 
 from ..http_client import HttpClientError
 from ..logging import get_logger
-from .sec_edgar import _HTTP, load_ticker_cik_map
+from .sec_edgar import HTTP, load_ticker_cik_map
 
 logger = get_logger(__name__)
 
@@ -77,7 +77,7 @@ def _folder(filing: dict[str, Any]) -> str:
 def primary_xml(filing: dict[str, Any]) -> str | None:
     """The filing's structured XML (Form 144, the new Schedule 13D)."""
     try:
-        return _HTTP.get(f"{_folder(filing)}/primary_doc.xml").text
+        return HTTP.get(f"{_folder(filing)}/primary_doc.xml").text
     except HttpClientError as e:
         logger.info("No primary_doc.xml for %s (%s)", filing.get("accession"), e)
         return None
@@ -143,7 +143,7 @@ def shares_change(cik: int, *, today: date) -> dict[str, Any] | None:
     """Shares outstanding now vs a year earlier, from the cover-page XBRL
     of the company's own filings ({latest, year_ago, change_pct}), or None."""
     try:
-        body = _HTTP.get_json(_SHARES_URL.format(cik=int(cik)))
+        body = HTTP.get_json(_SHARES_URL.format(cik=int(cik)))
     except Exception as e:  # noqa: BLE001 — not tagged (foreign filers) is normal
         logger.debug("No share count for CIK %s (%s)", cik, e)
         return None
@@ -174,7 +174,7 @@ def thirteen_d_targets(day: date, tickers: set[str]) -> list[dict[str, Any]]:
     q = (day.month - 1) // 3 + 1
     url = _DAILY_INDEX.format(y=day.year, q=q, d=day.strftime("%Y%m%d"))
     try:
-        text = _HTTP.get(url).text
+        text = HTTP.get(url).text
     except HttpClientError as e:
         # No index on weekends and holidays (EDGAR answers 403 or 404).
         if day.weekday() < 5 and getattr(e, "status", None) not in (403, 404):

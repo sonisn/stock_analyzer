@@ -453,7 +453,7 @@ def test_measure_track_record_counts_unmeasurable_instead_of_hiding_it():
                 return _flat_then_path(pick_date, entry=400.0, at_90=420.0)
             return _flat_then_path(pick_date, entry=100.0, at_90=120.0)
 
-        with patch.object(tr, "_fetch_history", side_effect=fake_history):
+        with patch.object(tr, "fetch_history", side_effect=fake_history):
             record = tr.measure_track_record(db_path)
 
     assert record.n_picks_total == 2  # MCAH still counted

@@ -32,8 +32,8 @@ from ...data import frames
 from ...data.frames import DATE
 from ...db.session import exec_sql, get_session
 from ...logging import get_logger
-from ..reports.report_sections import _split_by_ticker_blocks
-from .track_record import _close_on_or_after, _fetch_history
+from ..reports.report_sections import split_by_ticker_blocks
+from .track_record import close_on_or_after, fetch_history
 
 logger = get_logger(__name__)
 
@@ -85,7 +85,7 @@ class LedgerReport:
 
 
 def parse_weights(sizer_text: str, tickers: list[str]) -> dict[str, float]:
-    blocks = _split_by_ticker_blocks(sizer_text or "")
+    blocks = split_by_ticker_blocks(sizer_text or "")
     raw: dict[str, float] = {}
     for t in tickers:
         m = _ALLOC_RE.search(blocks.get(t, ""))
@@ -129,7 +129,7 @@ def build_ledger(
     tranches: list[Tranche],
     *,
     today: date | None = None,
-    fetch: Callable[[str, date, date], Any] = _fetch_history,
+    fetch: Callable[[str, date, date], Any] = fetch_history,
 ) -> LedgerReport:
     report = LedgerReport()
     if not tranches:
@@ -158,7 +158,7 @@ def build_ledger(
     n = len(days)
     strategy, benchmark, invested = np.zeros(n), np.zeros(n), np.zeros(n)
     for tr in tranches:
-        spy_entry = _close_on_or_after(spy_closes, tr.run_date)
+        spy_entry = close_on_or_after(spy_closes, tr.run_date)
         if spy_entry is None:
             continue  # run is newer than the last available close
         entry_day = np.datetime64(spy_entry[1])

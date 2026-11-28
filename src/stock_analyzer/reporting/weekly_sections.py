@@ -9,7 +9,7 @@ from typing import Any
 
 from .decisions import ASSIGNMENT_WATCH_PCT, decision_items
 from .health import PortfolioHealth
-from .health_format import _money, _pct, _table
+from .health_format import fmt_money, fmt_pct, table
 from .target_bar import analyst_target_html, target_summary
 
 MAX_ANALYST_LINES = 6  # per standout, newest first
@@ -38,7 +38,7 @@ def render_backlog_html(h: PortfolioHealth) -> str:
     """
     if not h.backlog:
         return ""
-    from ..data.backlog import _money
+    from ..data.backlog import money
 
     rows = []
     for ticker, rec in sorted(h.backlog.items(), key=lambda kv: -(kv[1].get("yoy_pct") or -999)):
@@ -53,14 +53,14 @@ def render_backlog_html(h: PortfolioHealth) -> str:
         rows.append(
             [
                 html.escape(ticker),
-                _money(rec["value"]),
+                money(rec["value"]),
                 pct("qoq_pct"),
                 pct("yoy_pct"),
                 html.escape(str(rec.get("period_end") or "—")),
             ]
         )
     parts = ["<h3>Contracted book (order backlog)</h3>"]
-    parts.append(_table(["Ticker", "Book", "Quarter", "Year", "As of"], rows))
+    parts.append(table(["Ticker", "Book", "Quarter", "Year", "As of"], rows))
     parts.append(
         '<p style="font-size:13px;color:#6b7280">Revenue already under contract and not '
         "yet delivered, from each company's SEC filing. Quarterly, so it lags the price "
@@ -81,7 +81,7 @@ def render_standouts_html(h: PortfolioHealth) -> str:
         "lone blip: it beat the quarter before too, with revenue up on a year ago. "
         "An idea to look at, not a buy signal: it still has to fit a 3-5 year hold."
         "</p>",
-        _table(
+        table(
             [
                 "Ticker",
                 "Reported",
@@ -97,12 +97,12 @@ def render_standouts_html(h: PortfolioHealth) -> str:
                 [
                     html.escape(s["ticker"]) + (" (held)" if s["ticker"] in h.values else ""),
                     html.escape(s["report_date"]),
-                    _pct(s.get("eps_surprise_pct")),
-                    _pct(s.get("revenue_surprise_pct")),
-                    _pct(s.get("reaction_pct")),
-                    f"<b>{_pct(s.get('revision_pct'))}</b>",
+                    fmt_pct(s.get("eps_surprise_pct")),
+                    fmt_pct(s.get("revenue_surprise_pct")),
+                    fmt_pct(s.get("reaction_pct")),
+                    f"<b>{fmt_pct(s.get('revision_pct'))}</b>",
                     ("yes" if s["prior_beats"] else "no") if s.get("prior_quarters") else "—",
-                    _pct(s.get("revenue_yoy_pct")),
+                    fmt_pct(s.get("revenue_yoy_pct")),
                     _analysts_cell(s.get("analysts")),
                 ]
                 for s in h.standouts
@@ -128,13 +128,13 @@ def render_insider_clusters_html(h: PortfolioHealth) -> str:
         "stocks like this beat SPY by about 9.5% on average over the next year (median +3%), against "
         "about 3% with no buying — promising, not proven, and graded in the scorecard "
         "below. An idea to look at, not a buy signal.</p>"
-        + _table(
+        + table(
             ["Ticker", "Insiders buying", "Bought", "Who"],
             [
                 [
                     html.escape(c["ticker"]) + (" (held)" if c["ticker"] in h.values else ""),
                     str(c["buyers"]),
-                    _money(c["value_usd"]),
+                    fmt_money(c["value_usd"]),
                     html.escape(", ".join(c["names"][:4]))
                     + (f" and {len(c['names']) - 4} more" if len(c["names"]) > 4 else ""),
                 ]
@@ -164,7 +164,7 @@ def render_fund_moves_html(h: PortfolioHealth) -> str:
         f'<p style="font-size:13px;color:#6b7280">From tracked funds\' filings for the '
         f"quarter ending {html.escape(as_of)} — positions up to 4½ months old when filed. "
         "Only moves in positions of 2%+ of a fund's portfolio; context, not a signal."
-        "</p>" + _table(["Ticker", "Tracked funds"], rows)
+        "</p>" + table(["Ticker", "Tracked funds"], rows)
     )
 
 
@@ -306,7 +306,7 @@ def render_sector_rotation_html(h: PortfolioHealth) -> str:
             ]
         )
     parts = [f"<h3>Sector rotation ({months} months)</h3>"]
-    parts.append(_table(["Sector", f"{months}mo", "Standing", "You hold it"], rows))
+    parts.append(table(["Sector", f"{months}mo", "Standing", "You hold it"], rows))
     parts.append(
         '<p style="font-size:13px;color:#6b7280">New money is steered away from a '
         "sector already at the concentration cap, so an idea outside the leadership "
@@ -349,7 +349,7 @@ def render_covered_calls_html(h: PortfolioHealth) -> str:
         )
     parts = ["<h3>Covered calls written</h3>"]
     parts.append(
-        _table(["Ticker", "Calls", "Shares promised", "Strike", "To strike", "Expiry"], rows)
+        table(["Ticker", "Calls", "Shares promised", "Strike", "To strike", "Expiry"], rows)
     )
     parts.append(
         '<p style="font-size:13px;color:#6b7280">Shares backing a call cannot be sold '
@@ -377,7 +377,7 @@ def render_world_markets_html(h: PortfolioHealth) -> str:
 
     parts = ["<h3>World markets</h3>"]
     parts.append(
-        _table(
+        table(
             ["Market", "Region", "6mo", "1y", "1mo", "1d"],
             [
                 [

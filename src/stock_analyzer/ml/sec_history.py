@@ -115,7 +115,7 @@ def company_facts(
     """The SEC company-facts JSON for `cik`, from the disk cache when no
     older than `max_age_days`; None when the SEC has none (a 404) or the
     request fails."""
-    from ..data.sec_edgar import _HTTP
+    from ..data.sec_edgar import HTTP
     from ..http_client import ClientError, HttpClientError
 
     path = _cache_path(cache_dir, cik)
@@ -128,7 +128,7 @@ def company_facts(
             except (OSError, ValueError) as e:
                 logger.warning("SEC facts cache unreadable (%s): %s — fetching again", path, e)
     try:
-        body = _HTTP.get_json(FACTS_URL.format(cik=cik))
+        body = HTTP.get_json(FACTS_URL.format(cik=cik))
     except ClientError:
         return None  # no XBRL facts for this company
     except HttpClientError as e:
@@ -157,7 +157,9 @@ class Fact:
     accn: str = field(compare=False, default="")
 
 
-def _facts(body: dict[str, Any], taxonomy: str, tags: Iterable[str], unit: str) -> list[Fact]:
+def facts_for_tags(
+    body: dict[str, Any], taxonomy: str, tags: Iterable[str], unit: str
+) -> list[Fact]:
     """Every fact under `tags` in `unit`; for a period two tags both report,
     the earlier tag in `tags` wins."""
     space = (body.get("facts") or {}).get(taxonomy) or {}
@@ -449,7 +451,7 @@ def _ratio(a: float | None, b: float | None) -> float | None:
     return a / b
 
 
-def _gross(flows: dict[str, float | None]) -> float | None:
+def gross_profit_of(flows: dict[str, float | None]) -> float | None:
     """Gross profit as tagged, else revenue less cost of revenue."""
     if flows["gross_profit"] is not None:
         return flows["gross_profit"]
@@ -458,7 +460,7 @@ def _gross(flows: dict[str, float | None]) -> float | None:
     return None
 
 
-def _gross_margin(gross: float | None, revenue: float | None) -> float | None:
+def gross_margin_of(gross: float | None, revenue: float | None) -> float | None:
     return gross / revenue if gross is not None and revenue and revenue > 0 else None
 
 
@@ -471,9 +473,11 @@ def company_rows(
 ) -> list[dict[str, Any]]:
     """One row per month-end with what `ticker` had filed by then. `closes`
     maps each month-end to that day's (or the last earlier) traded close."""
-    flows = {k: Known(_facts(body, "us-gaap", tags, "USD")) for k, tags in FLOWS.items()}
-    instants = {k: Known(_facts(body, "us-gaap", tags, "USD")) for k, tags in INSTANTS.items()}
-    eps = Known(_facts(body, "us-gaap", EPS_TAGS, "USD/shares"))
+    flows = {k: Known(facts_for_tags(body, "us-gaap", tags, "USD")) for k, tags in FLOWS.items()}
+    instants = {
+        k: Known(facts_for_tags(body, "us-gaap", tags, "USD")) for k, tags in INSTANTS.items()
+    }
+    eps = Known(facts_for_tags(body, "us-gaap", EPS_TAGS, "USD/shares"))
     shares = Shares(body, list(splits))
     rows = []
     # (revenue, EPS) as known at each earlier month-end, for the 5-year growth.
@@ -486,9 +490,9 @@ def company_rows(
         bal = {k: latest_instant(known, day) for k, known in instants.items()}
         revenue, revenue_before = val["revenue"], (t["revenue"] or (None, None, None))[2]
         before = {k: (v[2] if v else None) for k, v in t.items()}
-        gross = _gross(val)
-        margin = _gross_margin(gross, revenue)
-        margin_before = _gross_margin(_gross(before), revenue_before)
+        gross = gross_profit_of(val)
+        margin = gross_margin_of(gross, revenue)
+        margin_before = gross_margin_of(gross_profit_of(before), revenue_before)
         fcf = None
         if val["cfo"] is not None:
             fcf = val["cfo"] - abs(val["capex"] or 0.0)

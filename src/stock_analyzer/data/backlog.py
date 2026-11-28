@@ -32,7 +32,7 @@ from typing import Any
 
 from ..logging import get_logger
 from . import fetch_cache, yf_gateway
-from .sec_edgar import _HTTP, load_ticker_cik_map
+from .sec_edgar import HTTP, load_ticker_cik_map
 
 logger = get_logger(__name__)
 
@@ -73,7 +73,7 @@ def fetch_rpo(
     if not cik:
         return None
     try:
-        body = _HTTP.get_json(_CONCEPT_URL.format(cik=cik))
+        body = HTTP.get_json(_CONCEPT_URL.format(cik=cik))
     except Exception as e:  # noqa: BLE001 — a missing concept is normal
         if strict and getattr(e, "status", None) != 404:
             raise
@@ -195,7 +195,7 @@ def coverage_years(rpo_value: float | None, revenue_ttm: float | None) -> float 
     return rpo_value / revenue_ttm
 
 
-def _money(value: float) -> str:
+def money(value: float) -> str:
     if abs(value) >= 1e9:
         return f"${value / 1e9:,.1f}B"
     return f"${value / 1e6:,.0f}M"
@@ -210,7 +210,7 @@ def backlog_note(rec: dict[str, Any] | None, *, revenue_ttm: float | None = None
     """
     if not rec or not rec.get("value"):
         return ""
-    parts = [f"contracted book {_money(rec['value'])} as of {rec['period_end']}"]
+    parts = [f"contracted book {money(rec['value'])} as of {rec['period_end']}"]
     if rec.get("yoy_pct") is not None:
         parts.append(f"{rec['yoy_pct']:+.0f}% over a year")
     elif rec.get("qoq_pct") is not None:
@@ -247,7 +247,7 @@ def backlog_block(books: dict[str, dict[str, Any]]) -> str:
         if not value:
             continue
         yoy, qoq = rec.get("yoy_pct"), rec.get("qoq_pct")
-        parts = [f"  {ticker}: {_money(float(value))} contracted"]
+        parts = [f"  {ticker}: {money(float(value))} contracted"]
         if yoy is not None:
             parts.append(f"{yoy:+.0f}% YoY")
         if qoq is not None:

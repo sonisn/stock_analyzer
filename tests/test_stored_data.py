@@ -64,7 +64,7 @@ def test_sync_fetches_only_new_activity_per_account(db, monkeypatch):
         calls.append((start, dict(since or {})))
         return feeds[len(calls)]
 
-    monkeypatch.setattr(transactions, "_live_activities_by_account", live)
+    monkeypatch.setattr(transactions, "live_activities_by_account", live)
     assert activity_ledger.sync_activities(db, today=TODAY) == 2
     assert activity_ledger.sync_activities(db, today=TODAY) == 2
     first_start, first_since = calls[0]
@@ -86,7 +86,7 @@ def test_readers_use_full_stored_history(db, monkeypatch):
         monkeypatch.setattr(module, "date", _FrozenDate)
     monkeypatch.setattr(
         transactions,
-        "_live_activities_by_account",
+        "live_activities_by_account",
         lambda start, end, since=None: {
             "IRA": [
                 _act(1, "BUY", "2016-03-01", units=2, price=100),  # older than 3 years
@@ -110,7 +110,7 @@ def test_stored_history_serves_when_brokerage_is_down(db, monkeypatch):
     def boom(*a, **k):
         raise RuntimeError("SnapTrade down")
 
-    monkeypatch.setattr(transactions, "_live_activities_by_account", boom)
+    monkeypatch.setattr(transactions, "live_activities_by_account", boom)
     assert list(activity_ledger.ledger_activities(db)) == ["IRA"]
 
 

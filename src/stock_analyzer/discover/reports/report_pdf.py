@@ -40,27 +40,27 @@ from ...logging import get_logger
 from ...reporting.target_bar import analyst_target_text
 from ...schemas.reports import Section
 from .report_html import (
-    _GRID,
-    _INK,
-    _INK_MUTED,
-    _REFERENCE_LINE,
-    _SERIES_1,
-    _nudge_apart,
-    _short_date,
+    GRID,
+    INK,
+    INK_MUTED,
+    REFERENCE_LINE,
+    SERIES_1,
     ledger_chart_model,
+    nudge_apart,
     pct_tick,
+    short_date,
 )
 from .report_sections import (
-    _FRAGILITY_COLORS,
-    _LIKELIHOOD_COLOR,
-    _PIE_PALETTE,
-    _SEVERITY_COLOR,
-    _STATUS_COLORS,
-    _TREND_GLYPHS,
-    _VERDICT_COLORS,
-    _VERDICT_PALETTE_PREMORTEM,
-    _conviction_swatch,
-    _theme_strength_color,
+    FRAGILITY_COLORS,
+    LIKELIHOOD_COLOR,
+    PIE_PALETTE,
+    SEVERITY_COLOR,
+    STATUS_COLORS,
+    TREND_GLYPHS,
+    VERDICT_COLORS,
+    VERDICT_PALETTE_PREMORTEM,
+    conviction_swatch,
+    theme_strength_color,
 )
 
 logger = get_logger(__name__)
@@ -154,7 +154,7 @@ def _fit_table(
 
 def _pdf_status_banner(status: str, text: str, styles):
     """A status banner rendered as a single-row colored Table for PDF."""
-    cs = _STATUS_COLORS.get(status, _STATUS_COLORS["UNKNOWN"])
+    cs = STATUS_COLORS.get(status, STATUS_COLORS["UNKNOWN"])
     para = Paragraph(html.escape(text), styles["Banner"])
     t = Table([[para]], colWidths=[6.7 * inch])
     t.setStyle(
@@ -241,7 +241,7 @@ def _pdf_holdings_dashboard(holdings: list[dict[str, Any]]):
     # Per-row coloring on verdict + P/L cells.
     for i, h in enumerate(holdings, start=1):
         verdict = (h.get("verdict") or "HOLD").upper()
-        vc = _VERDICT_COLORS.get(verdict, _VERDICT_COLORS["HOLD"])
+        vc = VERDICT_COLORS.get(verdict, VERDICT_COLORS["HOLD"])
         style_cmds.append(("BACKGROUND", (1, i), (1, i), colors.HexColor(vc["bg"])))
         style_cmds.append(("TEXTCOLOR", (1, i), (1, i), colors.HexColor(vc["fg"])))
         style_cmds.append(("FONTNAME", (1, i), (1, i), "Helvetica-Bold"))
@@ -271,7 +271,7 @@ def _pdf_sector_pie(pie_data: list[tuple[str, float]]):
     pie.slices.strokeColor = colors.white  # ty: ignore[unresolved-attribute]
     pie.innerRadiusFraction = 0.55
     for i, _ in enumerate(pie_data):
-        pie.slices[i].fillColor = colors.HexColor(_PIE_PALETTE[i % len(_PIE_PALETTE)])  # ty: ignore[unresolved-attribute]
+        pie.slices[i].fillColor = colors.HexColor(PIE_PALETTE[i % len(PIE_PALETTE)])  # ty: ignore[unresolved-attribute]
     drawing.add(pie)
 
     legend = Legend()
@@ -283,7 +283,7 @@ def _pdf_sector_pie(pie_data: list[tuple[str, float]]):
     total = sum(v for _, v in pie_data if v > 0) or 1
     legend.colorNamePairs = [
         (
-            colors.HexColor(_PIE_PALETTE[i % len(_PIE_PALETTE)]),
+            colors.HexColor(PIE_PALETTE[i % len(PIE_PALETTE)]),
             f"{label}  {(value / total) * 100:.1f}%",
         )
         for i, (label, value) in enumerate(pie_data)
@@ -322,7 +322,7 @@ def _pdf_equity_curve(d: dict[str, Any]) -> Drawing | None:
     w, h = 482, 200
     left, right, top, bottom = 38, 78, 22, 20
     pw, ph = w - left - right, h - top - bottom
-    ink, muted = colors.HexColor(_INK), colors.HexColor(_INK_MUTED)
+    ink, muted = colors.HexColor(INK), colors.HexColor(INK_MUTED)
 
     def x(i: int) -> float:
         return left + pw * i / (n - 1)
@@ -338,7 +338,7 @@ def _pdf_equity_curve(d: dict[str, Any]) -> Drawing | None:
     drawing = Drawing(w, h)
     for t in model["ticks"]:
         drawing.add(
-            Line(left, y(t), w - right, y(t), strokeColor=colors.HexColor(_GRID), strokeWidth=0.5)
+            Line(left, y(t), w - right, y(t), strokeColor=colors.HexColor(GRID), strokeWidth=0.5)
         )
         drawing.add(text(left - 4, y(t) - 2.5, pct_tick(t), 7, muted, "end"))
     drawing.add(
@@ -347,14 +347,14 @@ def _pdf_equity_curve(d: dict[str, Any]) -> Drawing | None:
             y(0),
             w - right,
             y(0),
-            strokeColor=colors.HexColor(_REFERENCE_LINE),
+            strokeColor=colors.HexColor(REFERENCE_LINE),
             strokeWidth=1,
             strokeDashArray=[3, 2],
         )
     )
     for i in sorted({0, (n - 1) // 2, n - 1}):
         anchor = "start" if i == 0 else "end" if i == n - 1 else "middle"
-        drawing.add(text(x(i), 6, _short_date(dates[i]), 7, muted, anchor))
+        drawing.add(text(x(i), 6, short_date(dates[i]), 7, muted, anchor))
     for _, vals, color in series:
         points: list[float] = []
         for i, v in enumerate(vals):
@@ -363,7 +363,7 @@ def _pdf_equity_curve(d: dict[str, Any]) -> Drawing | None:
             PolyLine(points, strokeColor=colors.HexColor(color), strokeWidth=1.6, strokeLineJoin=1)
         )
     # Label positions spread apart; PDF y grows upward, so nudge on -y.
-    label_ys = [-v for v in _nudge_apart([-y(vals[-1]) for _, vals, _ in series], 10)]
+    label_ys = [-v for v in nudge_apart([-y(vals[-1]) for _, vals, _ in series], 10)]
     for (name, vals, color), ly in zip(series, label_ys, strict=True):
         drawing.add(
             Circle(
@@ -381,7 +381,7 @@ def _pdf_equity_curve(d: dict[str, Any]) -> Drawing | None:
     legend_x += 118
     for name, color, dash in [
         *((name, color, None) for name, _, color in series),
-        ("Break-even", _REFERENCE_LINE, [3, 2]),
+        ("Break-even", REFERENCE_LINE, [3, 2]),
     ]:
         drawing.add(
             Line(
@@ -432,9 +432,7 @@ def _pdf_bar_chart(d: dict[str, Any]) -> Drawing | None:
     h = row_h * len(bars) + 8
     drawing = Drawing(w, h)
     zero = x(0.0)
-    drawing.add(
-        Line(zero, 2, zero, h - 2, strokeColor=colors.HexColor(_INK_MUTED), strokeWidth=0.6)
-    )
+    drawing.add(Line(zero, 2, zero, h - 2, strokeColor=colors.HexColor(INK_MUTED), strokeWidth=0.6))
     for i, (b, v, value_text) in enumerate(zip(bars, values, value_texts, strict=True)):
         cy = h - 4 - row_h * i - row_h / 2
         x0, x1 = sorted((zero, x(v)))
@@ -445,7 +443,7 @@ def _pdf_bar_chart(d: dict[str, Any]) -> Drawing | None:
                     cy - 5,
                     x1 - x0,
                     10,
-                    fillColor=colors.HexColor(_SERIES_1),
+                    fillColor=colors.HexColor(SERIES_1),
                     strokeColor=None,
                 )
             )
@@ -456,7 +454,7 @@ def _pdf_bar_chart(d: dict[str, Any]) -> Drawing | None:
                 str(b.get("label") or ""),
                 fontName=_PDF_FONT,
                 fontSize=8,
-                fillColor=colors.HexColor(_INK),
+                fillColor=colors.HexColor(INK),
                 textAnchor="end",
             )
         )
@@ -467,7 +465,7 @@ def _pdf_bar_chart(d: dict[str, Any]) -> Drawing | None:
                 value_text,
                 fontName=_PDF_FONT,
                 fontSize=7,
-                fillColor=colors.HexColor(_INK),
+                fillColor=colors.HexColor(INK),
                 textAnchor="start" if v >= 0 else "end",
             )
         )
@@ -575,12 +573,12 @@ def _pdf_pick_header(d: dict[str, Any], styles) -> Table:
             _pdf_pill(
                 f"Conviction {conviction}/10",
                 "#fff",
-                _conviction_swatch(conviction),
+                conviction_swatch(conviction),
                 styles,
             )
         )
-    if fragility in _FRAGILITY_COLORS:
-        c = _FRAGILITY_COLORS[fragility]
+    if fragility in FRAGILITY_COLORS:
+        c = FRAGILITY_COLORS[fragility]
         pill_cells.append(
             _pdf_pill(
                 f"Fragility {fragility}/5",
@@ -860,8 +858,8 @@ def _pdf_market_themes_panel(d: dict[str, Any], styles) -> list[Any]:
         strength = theme.get("strength")
         trending = str(theme.get("trending") or "flat")
         members = theme.get("member_tickers") or []
-        glyph, glyph_color = _TREND_GLYPHS.get(trending, _TREND_GLYPHS["flat"])
-        strength_color = _theme_strength_color(strength if isinstance(strength, int) else None)
+        glyph, glyph_color = TREND_GLYPHS.get(trending, TREND_GLYPHS["flat"])
+        strength_color = theme_strength_color(strength if isinstance(strength, int) else None)
         strength_text = f"{strength}/10" if strength is not None else ""
 
         header_cells: list[Paragraph] = [
@@ -934,7 +932,7 @@ def _pdf_premortem_panel(d: dict[str, Any], styles) -> list[Any]:
 
 
 def _pdf_premortem_banner(verdict: str, styles) -> Table:
-    vp = _VERDICT_PALETTE_PREMORTEM.get(verdict, _VERDICT_PALETTE_PREMORTEM["proceed_with_caveat"])
+    vp = VERDICT_PALETTE_PREMORTEM.get(verdict, VERDICT_PALETTE_PREMORTEM["proceed_with_caveat"])
     verdict_label = {
         "proceed_as_planned": "PROCEED AS PLANNED",
         "proceed_with_caveat": "PROCEED WITH CAVEAT",
@@ -977,8 +975,8 @@ def _pdf_premortem_failure(f: dict[str, Any], styles) -> list[Any]:
     trig = str(f.get("triggering_action") or "")
     narrative = str(f.get("failure_narrative") or "")
     warning = str(f.get("early_warning") or "")
-    like_color = _LIKELIHOOD_COLOR.get(likelihood, "#6b7280")
-    sev_color = _SEVERITY_COLOR.get(severity, "#6b7280")
+    like_color = LIKELIHOOD_COLOR.get(likelihood, "#6b7280")
+    sev_color = SEVERITY_COLOR.get(severity, "#6b7280")
 
     pill_row = Table(
         [
@@ -1075,7 +1073,7 @@ def _pdf_review_header(d: dict[str, Any], styles) -> Table:
     trim_pct = d.get("trim_pct")
 
     # Header row: ticker + pills as a 4-column Table for alignment.
-    vc = _VERDICT_COLORS.get(verdict) or _VERDICT_COLORS["HOLD"]
+    vc = VERDICT_COLORS.get(verdict) or VERDICT_COLORS["HOLD"]
     cells: list[Paragraph] = [
         Paragraph(
             f"<font size='14'><b>{html.escape(ticker)}</b></font>",
@@ -1084,7 +1082,7 @@ def _pdf_review_header(d: dict[str, Any], styles) -> Table:
         _pdf_pill(verdict, vc["fg"], vc["bg"], styles),
     ]
     if confidence is not None:
-        cs = _conviction_swatch(confidence)
+        cs = conviction_swatch(confidence)
         cells.append(_pdf_pill(f"Conviction {confidence}/10", "#fff", cs, styles))
     if verdict == "TRIM" and isinstance(trim_pct, (int, float)) and trim_pct > 0:
         cells.append(_pdf_pill(f"Trim {trim_pct:.0f}%", "#a36500", "#fff4e0", styles))
@@ -1328,7 +1326,7 @@ def _pdf_rebalance_action_table(d: dict[str, Any], styles) -> list[Any]:
         action_type = str(a.get("action") or "")
         ticker = str(a.get("ticker") or "")
         sizing = str(a.get("sizing") or "")
-        c = _VERDICT_COLORS.get(action_type) or _VERDICT_COLORS["HOLD"]
+        c = VERDICT_COLORS.get(action_type) or VERDICT_COLORS["HOLD"]
         rows.append(
             [
                 Paragraph(

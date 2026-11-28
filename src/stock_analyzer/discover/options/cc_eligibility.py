@@ -229,7 +229,7 @@ _CHAIN_ROW_CAP_PER_TICKER = 8
 _CC_CONTEXT_BLOCK_MAX_CHARS = 50_000  # ~12.5K tokens — safe margin under 200K context.
 
 
-def _format_chain_row(q: OptionQuote, *, today: date | None = None) -> str:
+def format_chain_row(q: OptionQuote, *, today: date | None = None) -> str:
     """Single-line chain row used inside the per-ticker context block.
 
     Carries premium per day as well as the quote, because "further out
@@ -333,7 +333,7 @@ def _format_ticker_block(
     else:
         lines.append("  Option chain (OTM calls):")
         for q in chain.calls[:_CHAIN_ROW_CAP_PER_TICKER]:
-            lines.append(_format_chain_row(q))
+            lines.append(format_chain_row(q))
     return "\n".join(lines)
 
 

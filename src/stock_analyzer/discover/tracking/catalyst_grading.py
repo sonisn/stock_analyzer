@@ -25,7 +25,7 @@ from typing import Any
 from ...data import frames
 from ...db.session import exec_sql, get_session
 from ...logging import get_logger
-from .track_record import _close_on_or_before, _fetch_history
+from .track_record import close_on_or_before, fetch_history
 
 logger = get_logger(__name__)
 
@@ -112,9 +112,9 @@ def _load_due(db_path: str, today: date, lookback_days: int) -> list[dict[str, A
     return due
 
 
-def _window_move(closes: Any, event: date) -> float | None:
-    before = _close_on_or_before(closes, event - timedelta(days=1))
-    after = _close_on_or_before(closes, event + timedelta(days=REACTION_DAYS))
+def window_move(closes: Any, event: date) -> float | None:
+    before = close_on_or_before(closes, event - timedelta(days=1))
+    after = close_on_or_before(closes, event + timedelta(days=REACTION_DAYS))
     if before is None or after is None or after[1] <= before[1] or before[0] <= 0:
         return None
     return (after[0] / before[0] - 1) * 100
@@ -125,7 +125,7 @@ def grade_catalysts(
     *,
     today: date | None = None,
     lookback_days: int = 365,
-    fetch: Callable[[str, date, date], Any] = _fetch_history,
+    fetch: Callable[[str, date, date], Any] = fetch_history,
 ) -> CatalystReport:
     today = today or date.today()
     due = _load_due(db_path, today, lookback_days)
@@ -151,8 +151,8 @@ def grade_catalysts(
         closes = closes_by_ticker.get(d["ticker"])
         if closes is None:
             continue
-        move = _window_move(closes, event)
-        spy_move = _window_move(spy_closes, event)
+        move = window_move(closes, event)
+        spy_move = window_move(spy_closes, event)
         if move is None or spy_move is None:
             continue
         report.graded.append(

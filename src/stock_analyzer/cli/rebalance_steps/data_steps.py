@@ -24,8 +24,8 @@ from ...discover.peers import batch_peer_comparison
 from ...logging import get_logger
 from ..pipeline_base import PipelineBase
 from .helpers import (
-    _aggregate_positions,
-    _build_position_splits,
+    aggregate_positions,
+    build_position_splits,
 )
 
 logger = get_logger("stock_analyzer.cli.rebalance")
@@ -39,7 +39,7 @@ class RebalanceDataSteps(PipelineBase):
             holdings = fetch_portfolio_holdings()
         except Exception as e:
             raise RuntimeError(f"Could not fetch SnapTrade holdings: {e}")  # noqa: B904
-        positions = _aggregate_positions(holdings)
+        positions = aggregate_positions(holdings)
         if not positions:
             raise RuntimeError(
                 "No SnapTrade positions found — rebalance requires existing holdings"
@@ -48,7 +48,7 @@ class RebalanceDataSteps(PipelineBase):
         # position splits so the LLM stages can reason about which slice
         # of each holding is tax-advantaged.
         account_meta = fetch_account_meta()
-        position_splits = _build_position_splits(holdings, account_meta)
+        position_splits = build_position_splits(holdings, account_meta)
         account_cash = fetch_account_cash()
         cash = sum(account_cash.values()) if account_cash else None
         # Cash and share counts from a broker that has stopped syncing are
@@ -127,7 +127,7 @@ class RebalanceDataSteps(PipelineBase):
 
     def step_news(self) -> str:
         """Override: include holdings tickers so reviewer sees recent catalysts."""
-        from ..discover_steps.helpers import _batch_news
+        from ..discover_steps.helpers import batch_news
 
         tickers = set(self.state.get("survivor_tickers") or [])
         if self.state.get("holdings_tickers"):
@@ -136,7 +136,7 @@ class RebalanceDataSteps(PipelineBase):
             self.state["news"] = {}
             self.state["recent_news"] = {}
             return "news: no tickers; skipping"
-        self.state["news"] = _batch_news(list(tickers))
+        self.state["news"] = batch_news(list(tickers))
         self.state["recent_news"] = self._fetch_recent_news(sorted(tickers))
         return f"News fetched for {len(tickers)} tickers"
 

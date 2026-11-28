@@ -466,11 +466,11 @@ def _data_checks(settings: Settings) -> list[Check]:
         return "ok"
 
     def snaptrade_check() -> str:
-        from ..data.brokerage import _client, _credentials, _unwrap
+        from ..data.brokerage import credentials, snaptrade_client, unwrap
 
-        user_id, user_secret = _credentials()
-        accounts = _unwrap(
-            _client().account_information.list_user_accounts(
+        user_id, user_secret = credentials()
+        accounts = unwrap(
+            snaptrade_client().account_information.list_user_accounts(
                 user_id=user_id, user_secret=user_secret
             )
         )

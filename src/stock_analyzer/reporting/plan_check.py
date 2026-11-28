@@ -11,7 +11,7 @@ from datetime import date
 
 from ..discover.planning.goal_projection import DEEP_DRAWDOWN, TARGET_ODDS, Projection
 from ..discover.tax.asset_location import AssetLocationReport
-from .health_format import _badge, _money, _table
+from .health_format import fmt_money, status_badge, table
 
 _KIND_LABEL = {"taxable": "taxable", "tax_deferred": "tax-deferred", "tax_free": "tax-free"}
 _NOTE = 'style="font-size:13px;color:#6b7280"'
@@ -23,10 +23,10 @@ def _pct(v: float) -> str:
 
 def _odds_badge(odds: float) -> str:
     if odds >= TARGET_ODDS:
-        return _badge("ON TRACK")
+        return status_badge("ON TRACK")
     if odds >= 0.5:
-        return _badge("AT RISK")
-    return _badge("OFF TRACK")
+        return status_badge("AT RISK")
+    return status_badge("OFF TRACK")
 
 
 def goal_headline(p: Projection | None, goal_date: date | None) -> str:
@@ -34,8 +34,8 @@ def goal_headline(p: Projection | None, goal_date: date | None) -> str:
         return "Goal projection unavailable (not enough price history)"
     when = f"by {goal_date:%b %Y}" if goal_date else f"in {p.months / 12:.0f} years"
     if p.odds is None:
-        return f"Likely worth {_money(p.p50)} {when} (middle case)"
-    return f"{_pct(p.odds)} odds of {_money(p.target or 0)} {when}"
+        return f"Likely worth {fmt_money(p.p50)} {when} (middle case)"
+    return f"{_pct(p.odds)} odds of {fmt_money(p.target or 0)} {when}"
 
 
 def render_goal_html(
@@ -58,12 +58,12 @@ def render_goal_html(
         gap = ""
         if p.odds < TARGET_ODDS and p.needed_contribution is not None:
             gap = (
-                f" Adding <b>{_money(p.needed_contribution)}/month</b> (now "
-                f"{_money(p.monthly_contribution)}) would make it {_pct(TARGET_ODDS)}."
+                f" Adding <b>{fmt_money(p.needed_contribution)}/month</b> (now "
+                f"{fmt_money(p.monthly_contribution)}) would make it {_pct(TARGET_ODDS)}."
             )
         parts.append(
             f"<p>{_odds_badge(p.odds)} <b>{_pct(p.odds)}</b> odds of reaching "
-            f"<b>{_money(p.target)}</b> by {html.escape(when)}.{gap}</p>"
+            f"<b>{fmt_money(p.target)}</b> by {html.escape(when)}.{gap}</p>"
         )
     else:
         parts.append(
@@ -71,18 +71,18 @@ def render_goal_html(
             f"{html.escape(when)}.</p>"
         )
     rows = [
-        ["Bad case (1 in 10 worse)", _money(p.p10)],
-        ["Middle case", _money(p.p50)],
-        ["Good case (1 in 10 better)", _money(p.p90)],
-        ["Same money in SPY, bad case", _money(p.spy_p10 or 0)],
-        ["Same money in SPY, middle case", _money(p.spy_p50 or 0)],
+        ["Bad case (1 in 10 worse)", fmt_money(p.p10)],
+        ["Middle case", fmt_money(p.p50)],
+        ["Good case (1 in 10 better)", fmt_money(p.p90)],
+        ["Same money in SPY, bad case", fmt_money(p.spy_p10 or 0)],
+        ["Same money in SPY, middle case", fmt_money(p.spy_p50 or 0)],
     ]
     if p.spy_odds is not None:
         rows.append(["Same money in SPY, odds of the target", _pct(p.spy_odds)])
     rows.append(
         [f"Odds of a {_pct(DEEP_DRAWDOWN)}+ fall along the way", _pct(p.deep_drawdown_odds)]
     )
-    parts.append(_table(["", "Value"], rows))
+    parts.append(table(["", "Value"], rows))
     concentration = (
         f"Your holdings swing {_pct(p.annual_volatility)} a year against SPY's "
         f"{_pct(p.spy_annual_volatility)}"
@@ -111,8 +111,8 @@ def render_goal_html(
     if left_out:
         filled += f" Treated as cash (no price history, or a stable $1 fund) and left out: {html.escape(', '.join(left_out))}."
     parts.append(
-        f"<p {_NOTE}>Starting from {_money(p.start_value)}, adding "
-        f"{_money(p.monthly_contribution)}/month ({html.escape(contribution_note)}), over "
+        f"<p {_NOTE}>Starting from {fmt_money(p.start_value)}, adding "
+        f"{fmt_money(p.monthly_contribution)}/month ({html.escape(contribution_note)}), over "
         f"{p.months} months. 10,000 futures built from 12-month blocks of your current "
         f"holdings' last {p.history_months} months, each month shifted to average "
         f"{_pct(p.expected_return)} a year (GOAL_EXPECTED_RETURN) — past returns of stocks "
@@ -143,7 +143,7 @@ def _core_mix_html(
         row = [label]
         if has_target:
             row.append(f"<b>{_pct(m['odds'])}</b>")
-        row += [_money(m["p10"]), _money(m["p50"]), _pct(m["volatility"])]
+        row += [fmt_money(m["p10"]), fmt_money(m["p50"]), _pct(m["volatility"])]
         rows.append(row)
     head = [
         "Mix",
@@ -161,7 +161,7 @@ def _core_mix_html(
     )
     return (
         "<h3>With part of it in an index fund</h3>"
-        + _table(head, rows)
+        + table(head, rows)
         + f"<p {_NOTE}>Each mix keeps the same average return, so only the swings differ: "
         f"a calmer mix gives up the lucky outcomes and most of the bad ones. {setting}</p>"
     )
@@ -172,8 +172,8 @@ def asset_location_headline(r: AssetLocationReport | None) -> str:
         return "Asset location unavailable"
     if r.swaps:
         saving = sum(s.yearly_saving for s in r.swaps)
-        return f"{len(r.swaps)} account swap(s) would save ~{_money(saving)}/yr in tax"
-    return f"Holdings are well placed (~{_money(r.taxable_drag)}/yr tax drag in taxable)"
+        return f"{len(r.swaps)} account swap(s) would save ~{fmt_money(saving)}/yr in tax"
+    return f"Holdings are well placed (~{fmt_money(r.taxable_drag)}/yr tax drag in taxable)"
 
 
 def render_asset_location_html(r: AssetLocationReport | None) -> str:
@@ -189,7 +189,7 @@ def render_asset_location_html(r: AssetLocationReport | None) -> str:
         )
         return "".join(parts)
     parts.append(
-        f"<p>Holdings in taxable accounts cost about <b>{_money(r.taxable_drag)} a year</b> "
+        f"<p>Holdings in taxable accounts cost about <b>{fmt_money(r.taxable_drag)} a year</b> "
         f"in tax on dividends and option premium.</p>"
     )
     if r.swaps:
@@ -205,19 +205,19 @@ def render_asset_location_html(r: AssetLocationReport | None) -> str:
             )
             rows.append(
                 [
-                    f"<b>{_money(s.amount)}</b>",
+                    f"<b>{fmt_money(s.amount)}</b>",
                     f"In {html.escape(s.taxable_account)}: sell {html.escape(s.inefficient)}, "
                     f"buy {html.escape(s.efficient)}.<br>In {html.escape(s.into_account)}: sell "
                     f"{html.escape(s.efficient)}, buy {html.escape(s.inefficient)}.{wash}",
-                    _money(s.yearly_saving) + "/yr",
-                    _money(s.tax_on_sale),
+                    fmt_money(s.yearly_saving) + "/yr",
+                    fmt_money(s.tax_on_sale),
                     "now" if not s.breakeven_years else f"{s.breakeven_years:.1f} yr",
                 ]
             )
         parts.append(
             "<p><b>Swaps worth making</b> — the portfolio holds the same stocks after:</p>"
         )
-        parts.append(_table(["Amount", "Trades", "Tax saved", "Tax to swap", "Pays back"], rows))
+        parts.append(table(["Amount", "Trades", "Tax saved", "Tax to swap", "Pays back"], rows))
         parts.append(
             f"<p {_NOTE}>Tax to swap assumes long-term lots at your long-term rate; check "
             "lot dates before selling. IRA trades cost no tax.</p>"
@@ -229,7 +229,7 @@ def render_asset_location_html(r: AssetLocationReport | None) -> str:
         )
     for ticker, (premium, account) in sorted(r.options_elsewhere.items(), key=lambda kv: -kv[1][0]):
         parts.append(
-            f"<p>{_badge('TAX')} {_money(premium)} of premium was written on "
+            f"<p>{status_badge('TAX')} {fmt_money(premium)} of premium was written on "
             f"{html.escape(ticker)} in a taxable account in the last year, taxed as income. "
             f"{html.escape(account)} holds 100+ {html.escape(ticker)} shares — calls written "
             f"there are not taxed.</p>"
@@ -238,10 +238,10 @@ def render_asset_location_html(r: AssetLocationReport | None) -> str:
         [
             html.escape(p.ticker),
             html.escape(f"{p.account} ({_KIND_LABEL.get(p.kind, p.kind)})"),
-            _money(p.value),
+            fmt_money(p.value),
             f"{p.dividend_yield * 100:.1f}%" + (" (REIT)" if p.ordinary_dividends else ""),
-            _money(p.option_premium) if p.option_premium else "—",
-            _money(p.drag_if_taxable) + "/yr",
+            fmt_money(p.option_premium) if p.option_premium else "—",
+            fmt_money(p.drag_if_taxable) + "/yr",
         ]
         for p in r.placements
         if p.drag_if_taxable >= 50 or p.kind == "taxable"
@@ -253,7 +253,7 @@ def render_asset_location_html(r: AssetLocationReport | None) -> str:
             "ones in taxable.</p>"
         )
         parts.append(
-            _table(["Ticker", "Account", "Value", "Yield", "Premium (1y)", "Tax if taxable"], rows)
+            table(["Ticker", "Account", "Value", "Yield", "Premium (1y)", "Tax if taxable"], rows)
         )
     parts.append(
         f"<p {_NOTE}>New money: income stocks and option writing go in the IRA, the "

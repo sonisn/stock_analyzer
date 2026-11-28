@@ -147,11 +147,11 @@ def test_the_gate_can_be_switched_off():
 
 def test_the_chain_row_shows_what_the_premium_pays_per_day():
     # "Further out pays more" is true per contract and false per day.
-    from stock_analyzer.discover.options.cc_eligibility import _format_chain_row
+    from stock_analyzer.discover.options.cc_eligibility import format_chain_row
     from stock_analyzer.schemas.market import OptionQuote
 
     def row(days, bid, ask):
-        return _format_chain_row(
+        return format_chain_row(
             OptionQuote(
                 expiry=TODAY + timedelta(days=days),
                 strike=285.0,

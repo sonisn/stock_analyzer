@@ -9,8 +9,8 @@ import html
 from collections.abc import Iterator
 from typing import Any
 
-from .health import PortfolioHealth, _sale_items
-from .health_format import _badge, _money, _pct
+from .health import PortfolioHealth, sale_items
+from .health_format import fmt_money, fmt_pct, status_badge
 
 MAX_DECISIONS = 6
 
@@ -275,7 +275,7 @@ class _SaleDestinations:
 
     def __init__(self, h: PortfolioHealth) -> None:
         self._dest = (
-            {t: h.reinvest[i % len(h.reinvest)] for i, t in enumerate(_sale_items(h))}
+            {t: h.reinvest[i % len(h.reinvest)] for i, t in enumerate(sale_items(h))}
             if (h.reinvest)
             else {}
         )
@@ -290,7 +290,7 @@ class _SaleDestinations:
         idea = self._dest.get(ticker)
         if idea is None:
             return ""
-        money = f"the ~{_money(amount)}" if amount else "the proceeds"
+        money = f"the ~{fmt_money(amount)}" if amount else "the proceeds"
         lead = " If you do sell, reinvest" if conditional else " Reinvest"
         return f"{lead} {money} in {format_idea(idea)}."
 
@@ -394,7 +394,7 @@ def _harvest_items(h: PortfolioHealth, dest: _SaleDestinations) -> Iterator[dict
         if swaps:
             where = (
                 f" To keep similar exposure, buy {swaps[0]} (same sector, not the same "
-                f"stock) with the ~{_money(slice_value)}."
+                f"stock) with the ~{fmt_money(slice_value)}."
             )
         else:
             where = dest.clause(c["ticker"], slice_value)
@@ -403,7 +403,7 @@ def _harvest_items(h: PortfolioHealth, dest: _SaleDestinations) -> Iterator[dict
             c["ticker"],
             "TAX LOSS",
             f"Tax-loss option: selling {c['ticker']} in {c['account']} realizes "
-            f"{_money(c['loss_usd'])} (~{_money(c['est_tax_saving_usd'])} tax saved){wash}."
+            f"{fmt_money(c['loss_usd'])} (~{fmt_money(c['est_tax_saving_usd'])} tax saved){wash}."
             + backlog_clause(h, c["ticker"])
             + covered_call_clause(h, c["ticker"])
             + where,
@@ -452,12 +452,12 @@ def _concentration_items(h: PortfolioHealth) -> Iterator[dict[str, Any]]:
             f"{c['max_group_pct']:g}%)"
             + (
                 f"; their worst fall this past year, {worst:.0f}%, would cost "
-                f"{_money(g['loss_at_worst_usd'])} at today's size"
+                f"{fmt_money(g['loss_at_worst_usd'])} at today's size"
                 if worst
                 else ""
             )
             + (
-                f". Trim ~{_money(g['trim_usd'])} toward the cap over the next rebalances"
+                f". Trim ~{fmt_money(g['trim_usd'])} toward the cap over the next rebalances"
                 + (f", in {', '.join(where)} first (no tax)" if where else "")
                 + f", into {core}. Sizing, not a verdict on the companies."
                 if c.get("group_trims")
@@ -473,7 +473,7 @@ def _concentration_items(h: PortfolioHealth) -> Iterator[dict[str, Any]]:
                 "TOO VOLATILE",
                 f"{v['ticker']} swings {v['vol_pct']:.0f}% a year and is {v['pct']:.0f}% of the "
                 f"portfolio; a stock that volatile is capped at {v['cap_pct']:g}%. Trim "
-                f"~{_money(v['trim_usd'])} at the next rebalance.",
+                f"~{fmt_money(v['trim_usd'])} at the next rebalance.",
             )
 
 
@@ -557,10 +557,10 @@ def suggestion_rows(h: PortfolioHealth, *, today: str) -> list[dict[str, Any]]:
                 "action": "STANDOUT",
                 "ticker": t,
                 "detail": (
-                    f"Earnings standout: EPS {_pct(st.get('eps_surprise_pct'))} and revenue "
-                    f"{_pct(st.get('revenue_surprise_pct'))} vs estimates, "
-                    f"{_pct(st.get('reaction_pct'))} vs SPY on the report, next-year EPS "
-                    f"estimate {_pct(st.get('revision_pct'))}"
+                    f"Earnings standout: EPS {fmt_pct(st.get('eps_surprise_pct'))} and revenue "
+                    f"{fmt_pct(st.get('revenue_surprise_pct'))} vs estimates, "
+                    f"{fmt_pct(st.get('reaction_pct'))} vs SPY on the report, next-year EPS "
+                    f"estimate {fmt_pct(st.get('revision_pct'))}"
                 ),
                 "price": None,
                 "units_held": None,
@@ -578,7 +578,7 @@ def suggestion_rows(h: PortfolioHealth, *, today: str) -> list[dict[str, Any]]:
                 "action": "INSIDER_BUYS",
                 "ticker": t,
                 "detail": (
-                    f"{c['buyers']} insiders bought {_money(c['value_usd'])} on the open "
+                    f"{c['buyers']} insiders bought {fmt_money(c['value_usd'])} on the open "
                     f"market in 90 days: {', '.join(c['names'][:4])}"
                 ),
                 "price": None,
@@ -608,7 +608,7 @@ def render_decisions_html(h: PortfolioHealth) -> str:
         )
     shown = items[:MAX_DECISIONS]
     lis = "".join(
-        f'<li style="margin:6px 0">{_badge(i["label"])} {html.escape(i["text"])}</li>'
+        f'<li style="margin:6px 0">{status_badge(i["label"])} {html.escape(i["text"])}</li>'
         for i in shown
     )
     more = (

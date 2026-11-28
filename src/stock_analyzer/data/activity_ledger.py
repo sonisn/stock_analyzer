@@ -42,9 +42,9 @@ _sync_lock = threading.Lock()
 
 def compact(activity: dict[str, Any]) -> dict[str, Any]:
     """The fields the app reads, in the shape its parsers expect."""
-    from .brokerage import _extract_ticker
+    from .brokerage import extract_ticker
 
-    ticker = _extract_ticker(activity)
+    ticker = extract_ticker(activity)
     opt = activity.get("option_symbol")
     if isinstance(opt, dict):
         opt = {"id": opt.get("id"), "ticker": opt.get("ticker")}
@@ -67,9 +67,9 @@ def _key(row: dict[str, Any], account: str) -> str:
 
 
 def _day(row: dict[str, Any]) -> str | None:
-    from .transactions import _coerce_date
+    from .transactions import coerce_date
 
-    d = _coerce_date(row.get("trade_date") or row.get("settlement_date"))
+    d = coerce_date(row.get("trade_date") or row.get("settlement_date"))
     return d.isoformat() if d else None
 
 
@@ -101,7 +101,7 @@ def store_activities(db_path: str, by_account: dict[str, list[dict[str, Any]]]) 
 
 def sync_activities(db_path: str, *, today: date | None = None) -> int:
     """Fetch activity newer than what is stored (per account) and store it."""
-    from .transactions import _live_activities_by_account
+    from .transactions import live_activities_by_account
 
     today = today or date.today()
     with get_session(db_path) as session:
@@ -117,7 +117,7 @@ def sync_activities(db_path: str, *, today: date | None = None) -> int:
     # full first-sync horizon.
     start = today - timedelta(days=FIRST_SYNC_YEARS * 365)
     since = {a: date.fromisoformat(d) - timedelta(days=OVERLAP_DAYS) for a, d in latest.items()}
-    fetched = _live_activities_by_account(start, today, since=since)
+    fetched = live_activities_by_account(start, today, since=since)
     added = store_activities(db_path, fetched)
     logger.info(
         "Activity history: %d new activit%s stored (fetched since %s)",

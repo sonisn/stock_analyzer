@@ -36,8 +36,8 @@ from typing import Any, Literal
 from ...data import frames
 from ...db.session import exec_sql, get_session
 from ...logging import get_logger
-from .catalyst_grading import MOVER_THRESHOLD_PCT, REACTION_DAYS, _window_move
-from .track_record import _close_on_or_after, _close_on_or_before, _fetch_history
+from .catalyst_grading import MOVER_THRESHOLD_PCT, REACTION_DAYS, window_move
+from .track_record import close_on_or_after, close_on_or_before, fetch_history
 
 logger = get_logger(__name__)
 
@@ -192,7 +192,7 @@ def _catalyst_signals(
             continue
         if when < pick.pick_date or when > today - timedelta(days=REACTION_DAYS):
             continue
-        move, spy_move = _window_move(closes, when), _window_move(spy_closes, when)
+        move, spy_move = window_move(closes, when), window_move(spy_closes, when)
         if move is None or spy_move is None:
             continue
         excess = move - spy_move
@@ -228,7 +228,7 @@ def check_theses(
     *,
     today: date | None = None,
     eps_revisions: dict[str, dict[str, Any]] | None = None,
-    fetch: Callable[[str, date, date], Any] = _fetch_history,
+    fetch: Callable[[str, date, date], Any] = fetch_history,
     lag_threshold_pts: float = LAG_THRESHOLD_PTS,
 ) -> list[ThesisCheck]:
     """Score each open pick's thesis against prices since the pick. Picks
@@ -269,8 +269,8 @@ def _check_pick(
     lag_threshold_pts: float,
 ) -> ThesisCheck | None:
     """One pick's thesis check, or None when there is no entry or last price."""
-    last = _close_on_or_before(closes, today)
-    entry = pick.entry_price or (_close_on_or_after(closes, pick.pick_date) or (None,))[0]
+    last = close_on_or_before(closes, today)
+    entry = pick.entry_price or (close_on_or_after(closes, pick.pick_date) or (None,))[0]
     if last is None or not entry:
         return None
     ret = (last[0] / entry - 1) * 100
@@ -295,8 +295,8 @@ def _check_pick(
 def _spy_return_pct(spy_closes: Any, pick: OpenPick, today: date) -> float | None:
     if spy_closes is None:
         return None
-    spy_entry = _close_on_or_after(spy_closes, pick.pick_date)
-    spy_last = _close_on_or_before(spy_closes, today)
+    spy_entry = close_on_or_after(spy_closes, pick.pick_date)
+    spy_last = close_on_or_before(spy_closes, today)
     if spy_entry and spy_last and spy_entry[0] > 0:
         return (spy_last[0] / spy_entry[0] - 1) * 100
     return None

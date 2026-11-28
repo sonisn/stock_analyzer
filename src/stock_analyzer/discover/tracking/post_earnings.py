@@ -14,7 +14,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-from ...agents.stock_views import _day, last_earnings_event
+from ...agents.stock_views import day, last_earnings_event
 
 RESULT_DAYS = 7
 
@@ -32,7 +32,7 @@ def recent_results(
             (
                 r
                 for r in (data.get("earnings") or {}).get("history") or []
-                if _day(r.get("Earnings Date")) == event
+                if day(r.get("Earnings Date")) == event
             ),
             {},
         )
