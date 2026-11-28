@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from stock_analyzer.data import hedge_funds_13f as hf
 from stock_analyzer.db.session import exec_sql
-from stock_analyzer.reporting.health import build_portfolio_health, render_health_html
+from stock_analyzer.reporting.health import build_portfolio_health
+from stock_analyzer.reporting.health_html import render_health_html
 
 FUND = next(iter(hf.FUNDS))  # Berkshire Hathaway's CIK
 NAME = hf.FUNDS[FUND]

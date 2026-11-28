@@ -10,14 +10,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from stock_analyzer.reporting.health import (
+from stock_analyzer.reporting.decisions import (
     assignment_items,
-    build_portfolio_health,
     covered_call_clause,
     decision_items,
-    render_covered_calls_html,
     suggestion_rows,
 )
+from stock_analyzer.reporting.health import build_portfolio_health
+from stock_analyzer.reporting.weekly_sections import render_covered_calls_html
 
 HOLDINGS = {"Traditional IRA": [{"ticker": "NVDA", "units": 401, "price": 222.27}]}
 
@@ -137,7 +137,7 @@ def test_no_calls_means_no_section():
 def test_headroom_is_measured_per_account():
     # 60 uncovered shares in one account and 60 in another are not a
     # contract: a call is written against shares in one place.
-    from stock_analyzer.reporting.health import call_headroom
+    from stock_analyzer.reporting.decisions import call_headroom
 
     health = build_portfolio_health(
         {
@@ -165,7 +165,7 @@ def test_shares_already_promised_do_not_count_as_headroom():
             }
         },
     )
-    from stock_analyzer.reporting.health import call_headroom, headroom_clause
+    from stock_analyzer.reporting.decisions import call_headroom, headroom_clause
 
     [row] = call_headroom(health)
     assert row["uncovered"] == 62
@@ -176,7 +176,7 @@ def test_shares_already_promised_do_not_count_as_headroom():
 
 
 def test_a_full_uncovered_lot_can_be_written_today():
-    from stock_analyzer.reporting.health import call_headroom, headroom_clause
+    from stock_analyzer.reporting.decisions import call_headroom, headroom_clause
 
     health = build_portfolio_health(
         {"Robinhood Individual": [{"ticker": "MRVL", "units": 240, "price": 244.24}]}
@@ -190,7 +190,7 @@ def test_a_full_uncovered_lot_can_be_written_today():
 
 
 def test_a_fully_covered_position_has_no_headroom():
-    from stock_analyzer.reporting.health import call_headroom, headroom_clause
+    from stock_analyzer.reporting.decisions import call_headroom, headroom_clause
 
     health = _health()  # NVDA 401 shares, 400 promised
     [row] = call_headroom(health)
@@ -214,11 +214,7 @@ def test_an_unapproved_account_is_a_blocked_opportunity_not_a_silent_one():
     # The Schwab HSA holds 73 uncovered BE shares and cannot trade
     # options until a form is filed. Saying nothing would read as
     # "nothing to do here".
-    from stock_analyzer.reporting.health import (
-        blocked_headroom,
-        call_headroom,
-        headroom_clause,
-    )
+    from stock_analyzer.reporting.decisions import blocked_headroom, call_headroom, headroom_clause
 
     health = build_portfolio_health(
         {
@@ -244,7 +240,7 @@ def test_an_unapproved_account_is_a_blocked_opportunity_not_a_silent_one():
 
 
 def test_a_writable_lot_in_an_unapproved_account_is_not_offered_as_income():
-    from stock_analyzer.reporting.health import blocked_headroom
+    from stock_analyzer.reporting.decisions import blocked_headroom
 
     health = build_portfolio_health(
         {"HSA Brokerage ...263": [{"ticker": "BE", "units": 200, "price": 265.63}]},
@@ -256,7 +252,7 @@ def test_a_writable_lot_in_an_unapproved_account_is_not_offered_as_income():
 
 
 def test_one_line_per_account_not_per_holding():
-    from stock_analyzer.reporting.health import blocked_headroom
+    from stock_analyzer.reporting.decisions import blocked_headroom
 
     health = build_portfolio_health(
         {
@@ -271,7 +267,7 @@ def test_one_line_per_account_not_per_holding():
 
 
 def test_no_allowlist_means_every_account_is_approved():
-    from stock_analyzer.reporting.health import blocked_headroom, call_headroom
+    from stock_analyzer.reporting.decisions import blocked_headroom, call_headroom
 
     health = build_portfolio_health(
         {"HSA Brokerage ...263": [{"ticker": "BE", "units": 73, "price": 265.63}]}
@@ -301,10 +297,8 @@ ROTATION = {
 
 
 def test_the_email_shows_leaders_laggards_and_where_you_sit():
-    from stock_analyzer.reporting.health import (
-        build_portfolio_health,
-        render_sector_rotation_html,
-    )
+    from stock_analyzer.reporting.health import build_portfolio_health
+    from stock_analyzer.reporting.weekly_sections import render_sector_rotation_html
 
     health = build_portfolio_health(
         {"IRA": [{"ticker": "NVDA", "units": 10, "price": 222.27}]},
@@ -325,10 +319,8 @@ def test_the_email_shows_leaders_laggards_and_where_you_sit():
 
 
 def test_no_rotation_data_renders_nothing():
-    from stock_analyzer.reporting.health import (
-        build_portfolio_health,
-        render_sector_rotation_html,
-    )
+    from stock_analyzer.reporting.health import build_portfolio_health
+    from stock_analyzer.reporting.weekly_sections import render_sector_rotation_html
 
     assert render_sector_rotation_html(build_portfolio_health({})) == ""
 
@@ -337,7 +329,8 @@ def test_a_cash_sweep_is_never_covered_call_headroom():
     # SPAXX held 20,846 "shares" at $1.00 and was offered as 208
     # writable contracts. The quote type catches it, but only when a
     # caller passes one — the quarterly review does not.
-    from stock_analyzer.reporting.health import build_portfolio_health, call_headroom, is_cash_like
+    from stock_analyzer.reporting.decisions import call_headroom
+    from stock_analyzer.reporting.health import build_portfolio_health, is_cash_like
 
     health = build_portfolio_health(
         {

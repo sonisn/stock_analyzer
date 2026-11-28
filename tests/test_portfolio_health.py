@@ -5,13 +5,13 @@ from __future__ import annotations
 from typing import Any
 
 from stock_analyzer.cli.portfolio import build_email
-from stock_analyzer.reporting.health import (
-    build_portfolio_health,
+from stock_analyzer.reporting.decisions import (
     decision_items,
     flagged_tickers,
     render_decisions_html,
-    render_health_html,
 )
+from stock_analyzer.reporting.health import build_portfolio_health
+from stock_analyzer.reporting.health_html import render_health_html
 
 HOLDINGS = {
     "Brokerage": [

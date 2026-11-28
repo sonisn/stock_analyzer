@@ -6,11 +6,9 @@ from datetime import date
 from typing import Any
 
 from stock_analyzer.data import insider_buying as ib
-from stock_analyzer.reporting.health import (
-    build_portfolio_health,
-    render_health_html,
-    suggestion_rows,
-)
+from stock_analyzer.reporting.decisions import suggestion_rows
+from stock_analyzer.reporting.health import build_portfolio_health
+from stock_analyzer.reporting.health_html import render_health_html
 
 TODAY = date(2026, 9, 28)
 

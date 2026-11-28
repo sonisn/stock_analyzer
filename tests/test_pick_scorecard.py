@@ -12,7 +12,8 @@ from stock_analyzer.db.session import exec_sql, get_session
 from stock_analyzer.db.tables import CandidateOutcome
 from stock_analyzer.discover.tracking.pick_scorecard import pick_scorecard
 from stock_analyzer.ml.labels import label_candidates
-from stock_analyzer.reporting.health import build_portfolio_health, render_health_html
+from stock_analyzer.reporting.health import build_portfolio_health
+from stock_analyzer.reporting.health_html import render_health_html
 from tests.test_model_training import _panel
 
 

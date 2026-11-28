@@ -101,12 +101,9 @@ STALE_NOTE = (
 
 
 def test_the_daily_email_leads_with_a_frozen_account():
-    from stock_analyzer.reporting.health import (
-        build_portfolio_health,
-        decision_items,
-        render_decisions_html,
-        render_health_html,
-    )
+    from stock_analyzer.reporting.decisions import decision_items, render_decisions_html
+    from stock_analyzer.reporting.health import build_portfolio_health
+    from stock_analyzer.reporting.health_html import render_health_html
 
     health = build_portfolio_health(
         {"HSA Brokerage ...263": [{"ticker": "BE", "units": 73, "price": 298.61}]},
@@ -122,7 +119,8 @@ def test_the_daily_email_leads_with_a_frozen_account():
 def test_a_frozen_account_is_not_graded_as_a_stock_suggestion():
     # The quarterly review grades SELL/REVIEW advice; "reconnect your
     # broker" is not advice about a stock and has no ticker.
-    from stock_analyzer.reporting.health import build_portfolio_health, suggestion_rows
+    from stock_analyzer.reporting.decisions import suggestion_rows
+    from stock_analyzer.reporting.health import build_portfolio_health
 
     health = build_portfolio_health({}, stale_accounts=[STALE_NOTE])
     assert suggestion_rows(health, today="2026-09-20") == []

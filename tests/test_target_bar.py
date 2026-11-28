@@ -1,6 +1,6 @@
 from stock_analyzer.cli.portfolio import build_email
-from stock_analyzer.reporting.health import _stock_detail_html
 from stock_analyzer.reporting.target_bar import analyst_target_html, target_summary
+from stock_analyzer.reporting.weekly_sections import _stock_detail_html
 
 
 def _data(price=100.0, low=80.0, mean=120.0, high=150.0, **extra):

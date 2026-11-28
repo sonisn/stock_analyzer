@@ -807,7 +807,8 @@ def test_holdings_get_a_recheck_when_the_market_turns_on_them(monkeypatch, tmp_p
     from stock_analyzer.db.session import get_session
     from stock_analyzer.db.tables import IbdHistory, IbdRating
     from stock_analyzer.reporting import leaders
-    from stock_analyzer.reporting.health import PortfolioHealth, _market_checks_html
+    from stock_analyzer.reporting.health import PortfolioHealth
+    from stock_analyzer.reporting.health_html import _market_checks_html
 
     db = str(tmp_path / "d.db")
     with get_session(db) as s:
@@ -922,7 +923,9 @@ def test_the_rebalancer_prompt_follows_the_caps_in_settings():
 
 
 def test_a_held_sector_in_correction_is_a_decision_with_its_weakest_names():
-    from stock_analyzer.reporting.health import PortfolioHealth, _sector_trends_html, decision_items
+    from stock_analyzer.reporting.decisions import decision_items
+    from stock_analyzer.reporting.health import PortfolioHealth
+    from stock_analyzer.reporting.health_html import _sector_trends_html
 
     h = PortfolioHealth(
         sector_trends=[

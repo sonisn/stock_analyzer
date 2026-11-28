@@ -11,7 +11,7 @@ from datetime import date
 
 from ..discover.planning.goal_projection import DEEP_DRAWDOWN, TARGET_ODDS, Projection
 from ..discover.tax.asset_location import AssetLocationReport
-from .health import _badge, _money, _table
+from .health_format import _badge, _money, _table
 
 _KIND_LABEL = {"taxable": "taxable", "tax_deferred": "tax-deferred", "tax_free": "tax-free"}
 _NOTE = 'style="font-size:13px;color:#6b7280"'

@@ -73,7 +73,7 @@ def test_a_position_with_no_cost_basis_is_not_counted_as_pure_profit():
 
 
 def test_price_notes_reach_the_email():
-    from stock_analyzer.reporting.health import render_health_html
+    from stock_analyzer.reporting.health_html import render_health_html
 
     h = build_portfolio_health(HOLDINGS, prices={"BE": 265.63}, data_notes=["BE priced +12% off"])
     assert "BE priced +12% off" in render_health_html(h)

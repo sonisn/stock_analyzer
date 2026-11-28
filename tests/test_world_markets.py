@@ -124,7 +124,8 @@ def test_every_mapped_ticker_is_a_plausible_symbol():
 
 
 def test_the_email_block_leads_with_trailing_windows():
-    from stock_analyzer.reporting.health import build_portfolio_health, render_world_markets_html
+    from stock_analyzer.reporting.health import build_portfolio_health
+    from stock_analyzer.reporting.weekly_sections import render_world_markets_html
 
     health = build_portfolio_health(
         {"IRA": [{"ticker": "NVDA", "units": 10, "price": 222.0}]},
@@ -149,6 +150,7 @@ def test_the_email_block_leads_with_trailing_windows():
 
 
 def test_no_world_data_renders_nothing():
-    from stock_analyzer.reporting.health import build_portfolio_health, render_world_markets_html
+    from stock_analyzer.reporting.health import build_portfolio_health
+    from stock_analyzer.reporting.weekly_sections import render_world_markets_html
 
     assert render_world_markets_html(build_portfolio_health({})) == ""

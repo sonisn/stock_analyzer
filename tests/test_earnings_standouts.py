@@ -13,7 +13,8 @@ from sqlalchemy import text
 from stock_analyzer.data import frames
 from stock_analyzer.db.session import exec_sql, get_session
 from stock_analyzer.discover import earnings_standouts as es
-from stock_analyzer.reporting.health import build_portfolio_health, render_health_html
+from stock_analyzer.reporting.health import build_portfolio_health
+from stock_analyzer.reporting.health_html import render_health_html
 from tests.bars import bars, bdays
 
 REPORT = date(2026, 10, 20)  # a Tuesday
@@ -206,7 +207,7 @@ def test_track_record_reads_the_year_before_the_report():
 def test_a_shown_standout_is_recorded_and_graded_six_months_on(tmp_path):
     from stock_analyzer.db.repository import record_suggestions
     from stock_analyzer.discover.tracking.pick_scorecard import suggestion_scorecard
-    from stock_analyzer.reporting.health import suggestion_rows
+    from stock_analyzer.reporting.decisions import suggestion_rows
 
     held = {"Brokerage": [{"ticker": "HELD", "units": 1, "price": 10.0}]}
     shown = [

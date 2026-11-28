@@ -16,11 +16,9 @@ from stock_analyzer.discover.planning.reinvest import (
 )
 from stock_analyzer.discover.reports.rebalance_sections import append_reinvest_section
 from stock_analyzer.discover.reports.report_html import render_html_email
-from stock_analyzer.reporting.health import (
-    build_portfolio_health,
-    decision_items,
-    render_health_html,
-)
+from stock_analyzer.reporting.decisions import decision_items
+from stock_analyzer.reporting.health import build_portfolio_health
+from stock_analyzer.reporting.health_html import render_health_html
 from stock_analyzer.schemas.rebalance import RebalanceAction, RebalancePlan
 
 IDEA_A = {"ticker": "ANET", "rank": 1, "pick_date": "2026-09-17", "sector": "Technology"}
@@ -258,7 +256,8 @@ def test_without_a_rotation_summary_nothing_is_claimed():
 
 
 def test_suggested_tickers_are_collected_in_suggestion_order():
-    from stock_analyzer.reporting.health import build_portfolio_health, suggested_tickers
+    from stock_analyzer.reporting.health import build_portfolio_health
+    from stock_analyzer.reporting.weekly_sections import suggested_tickers
 
     health = build_portfolio_health(
         {
@@ -278,7 +277,8 @@ def test_suggested_tickers_are_collected_in_suggestion_order():
 
 
 def test_the_idea_block_shows_a_chart_and_the_numbers():
-    from stock_analyzer.reporting.health import build_portfolio_health, render_idea_details_html
+    from stock_analyzer.reporting.health import build_portfolio_health
+    from stock_analyzer.reporting.weekly_sections import render_idea_details_html
 
     health = build_portfolio_health({})
     health.idea_details["A"] = {
@@ -303,7 +303,8 @@ def test_the_idea_block_shows_a_chart_and_the_numbers():
 
 
 def test_an_idea_without_a_chart_still_renders():
-    from stock_analyzer.reporting.health import build_portfolio_health, render_idea_details_html
+    from stock_analyzer.reporting.health import build_portfolio_health
+    from stock_analyzer.reporting.weekly_sections import render_idea_details_html
 
     health = build_portfolio_health({})
     health.idea_details["AMP"] = {"name": "Ameriprise", "price": "$540.86"}
@@ -312,18 +313,17 @@ def test_an_idea_without_a_chart_still_renders():
 
 
 def test_no_ideas_render_nothing():
-    from stock_analyzer.reporting.health import build_portfolio_health, render_idea_details_html
+    from stock_analyzer.reporting.health import build_portfolio_health
+    from stock_analyzer.reporting.weekly_sections import render_idea_details_html
 
     assert render_idea_details_html(build_portfolio_health({})) == ""
 
 
 def test_new_ideas_can_be_switched_off_without_losing_holding_actions():
     # "Drop the new suggestions, keep the action on current holdings."
-    from stock_analyzer.reporting.health import (
-        build_portfolio_health,
-        decision_items,
-        render_idea_details_html,
-    )
+    from stock_analyzer.reporting.decisions import decision_items
+    from stock_analyzer.reporting.health import build_portfolio_health
+    from stock_analyzer.reporting.weekly_sections import render_idea_details_html
 
     holdings = {
         "Brokerage": [

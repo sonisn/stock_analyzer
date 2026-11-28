@@ -13,7 +13,8 @@ from stock_analyzer.discover.planning.goal_pace import (
     months_until,
     required_return,
 )
-from stock_analyzer.reporting.health import PortfolioHealth, _goal_pace_html
+from stock_analyzer.reporting.health import PortfolioHealth
+from stock_analyzer.reporting.health_html import _goal_pace_html
 
 GOAL = date(2050, 1, 1)
 

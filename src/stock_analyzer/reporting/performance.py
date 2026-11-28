@@ -148,7 +148,7 @@ def performance_vs_spy(
 
 
 def render_performance_html(rows: list[dict[str, Any]], *, first_day: date | None) -> str:
-    from .health import _table
+    from .health_format import _table
 
     parts = ["<h2>Your portfolio vs SPY</h2>"]
     if not rows:

@@ -137,7 +137,8 @@ def test_the_note_dates_itself():
 
 
 def test_a_growing_book_argues_against_a_broken_thesis():
-    from stock_analyzer.reporting.health import build_portfolio_health, decision_items
+    from stock_analyzer.reporting.decisions import decision_items
+    from stock_analyzer.reporting.health import build_portfolio_health
 
     health = build_portfolio_health(
         {"IRA": [{"ticker": "AVGO", "units": 162, "price": 357.61}]},
@@ -165,7 +166,8 @@ def test_a_growing_book_argues_against_a_broken_thesis():
 
 
 def test_a_shrinking_book_confirms_the_sale_instead():
-    from stock_analyzer.reporting.health import build_portfolio_health, decision_items
+    from stock_analyzer.reporting.decisions import decision_items
+    from stock_analyzer.reporting.health import build_portfolio_health
 
     health = build_portfolio_health(
         {"IRA": [{"ticker": "X", "units": 100, "price": 50.0}]},
@@ -192,7 +194,8 @@ def test_a_shrinking_book_confirms_the_sale_instead():
 
 
 def test_a_book_that_barely_moved_says_nothing():
-    from stock_analyzer.reporting.health import backlog_clause, build_portfolio_health
+    from stock_analyzer.reporting.decisions import backlog_clause
+    from stock_analyzer.reporting.health import build_portfolio_health
 
     health = build_portfolio_health(
         {},
@@ -205,7 +208,8 @@ def test_a_book_that_barely_moved_says_nothing():
 
 
 def test_the_table_ranks_by_the_fastest_growing_book():
-    from stock_analyzer.reporting.health import build_portfolio_health, render_backlog_html
+    from stock_analyzer.reporting.health import build_portfolio_health
+    from stock_analyzer.reporting.weekly_sections import render_backlog_html
 
     health = build_portfolio_health(
         {},

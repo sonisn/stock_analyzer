@@ -169,7 +169,8 @@ def test_a_roll_inside_the_window_is_named_plainly():
 
 
 def test_the_assignment_warning_carries_the_roll():
-    from stock_analyzer.reporting.health import build_portfolio_health, decision_items
+    from stock_analyzer.reporting.decisions import decision_items
+    from stock_analyzer.reporting.health import build_portfolio_health
 
     health = build_portfolio_health(
         {"Traditional IRA": [{"ticker": "TSLA", "units": 200, "price": SPOT}]},

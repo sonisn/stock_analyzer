@@ -21,7 +21,8 @@ from stock_analyzer.discover.tracking.post_earnings import (
     result_text,
     with_revisions,
 )
-from stock_analyzer.reporting.health import build_portfolio_health, decision_items
+from stock_analyzer.reporting.decisions import decision_items
+from stock_analyzer.reporting.health import build_portfolio_health
 from stock_analyzer.reporting.html import _parse
 
 TODAY = date(2026, 9, 18)

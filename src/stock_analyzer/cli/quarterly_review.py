@@ -111,7 +111,9 @@ def model_step_section(settings: Settings, today: date) -> str:
 def build_review(settings: Settings, today: date) -> tuple[str, str]:
     """(subject, HTML) for the quarter before `today`."""
     from ..data.brokerage import fetch_portfolio_holdings
-    from ..reporting.health import aggregate_positions, render_decisions_html, render_health_html
+    from ..reporting.decisions import render_decisions_html
+    from ..reporting.health import aggregate_positions
+    from ..reporting.health_html import render_health_html
     from ..reporting.quarterly import (
         collect_suggestions,
         grade_suggestions,

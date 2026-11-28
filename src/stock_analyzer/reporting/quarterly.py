@@ -38,7 +38,7 @@ from ..db.repository import fetch_suggestions
 from ..db.session import exec_sql, get_session
 from ..discover.tracking.track_record import _close_on_or_after, _close_on_or_before, _fetch_history
 from ..logging import get_logger
-from .health import _badge, _table
+from .health_format import _badge, _table
 
 logger = get_logger(__name__)
 
@@ -466,7 +466,7 @@ def render_model_step_html(card: dict[str, Any]) -> str:
     """The verdict on the discover model step, with the month-by-month
     table behind it (pick_scorecard.model_step_verdict)."""
     from ..discover.tracking.pick_scorecard import model_step_verdict
-    from .health import _vs_screen_html
+    from .health_html import _vs_screen_html
 
     rows = card.get("vs_screen") or []
     v = model_step_verdict(rows)

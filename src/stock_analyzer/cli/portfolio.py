@@ -284,7 +284,7 @@ def attach_idea_details(health) -> list[str]:
     round of tokens.
     """
     from ..data.ticker import fetch_ticker_data
-    from ..reporting.health import suggested_tickers
+    from ..reporting.weekly_sections import suggested_tickers
 
     if health is None:
         return []
@@ -381,7 +381,7 @@ def roll_ideas_for(
     """
     from ..data.options_chain import fetch_chains
     from ..discover.options.cc_roll import roll_suggestion
-    from ..reporting.health import ASSIGNMENT_WATCH_PCT
+    from ..reporting.decisions import ASSIGNMENT_WATCH_PCT
 
     at_risk = []
     for ticker, rec in (covered_calls or {}).items():
@@ -478,7 +478,7 @@ def record_daily_suggestions(settings: Settings, health) -> None:
         return
     from ..db.repository import record_suggestions
     from ..db.session import get_session
-    from ..reporting.health import suggestion_rows
+    from ..reporting.decisions import suggestion_rows
 
     try:
         rows = suggestion_rows(health, today=date.today().isoformat())
@@ -530,12 +530,8 @@ def build_email(
     short "Decide today" list, the subject carries how many decisions are
     waiting, and flagged holdings are listed first. Each holding with
     analyst targets in `ticker_data` gets the target bar under its chart."""
-    from ..reporting.health import (
-        decision_count,
-        flagged_tickers,
-        render_decisions_html,
-        render_health_html,
-    )
+    from ..reporting.decisions import decision_count, flagged_tickers, render_decisions_html
+    from ..reporting.health_html import render_health_html
     from ..reporting.target_bar import analyst_target_html
 
     extras = {t.upper(): analyst_target_html(d) for t, d in (ticker_data or {}).items()}

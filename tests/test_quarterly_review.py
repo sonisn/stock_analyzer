@@ -14,7 +14,8 @@ from stock_analyzer.db.repository import (
     record_suggestions,
 )
 from stock_analyzer.db.session import exec_sql, get_session
-from stock_analyzer.reporting.health import build_portfolio_health, suggestion_rows
+from stock_analyzer.reporting.decisions import suggestion_rows
+from stock_analyzer.reporting.health import build_portfolio_health
 from stock_analyzer.reporting.quarterly import (
     collect_suggestions,
     first_trading_day,

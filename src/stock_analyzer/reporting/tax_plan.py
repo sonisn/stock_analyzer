@@ -6,7 +6,7 @@ import html
 from datetime import date
 from typing import Any
 
-from .health import _money, _table
+from .health_format import _money, _table
 
 
 def render_tax_plan_html(
