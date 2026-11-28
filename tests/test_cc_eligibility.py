@@ -31,7 +31,7 @@ def _splits_entry(account: str, tax_status: str, units: int) -> dict[str, object
 
 
 def _splits(ticker_to_splits: dict[str, list[dict[str, Any]]]) -> dict[str, dict[str, object]]:
-    """Mimic the position_splits shape produced by _build_position_splits."""
+    """Mimic the position_splits shape produced by data.positions.build_position_splits."""
     out: dict[str, dict[str, object]] = {}
     for ticker, splits in ticker_to_splits.items():
         total_units = sum(s["units"] for s in splits)

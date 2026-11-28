@@ -32,19 +32,14 @@ from ..preflight import PreflightError, preflight
 from ..usage import log_usage_summary
 from .discover import DiscoverPipeline
 from .rebalance_steps.data_steps import RebalanceDataSteps
-from .rebalance_steps.helpers import (
-    build_email_subject,
-    build_position_splits,
-    build_rebalance_sections,
-)
+from .rebalance_steps.helpers import build_email_subject, build_rebalance_sections
 from .rebalance_steps.plan_steps import RebalancePlanSteps
 from .rebalance_steps.report_steps import RebalanceReportSteps
 from .rebalance_steps.review_steps import RebalanceReviewSteps
 
-# Imported from here by portfolio, tax-planner and the tests.
+# Imported from here by the tests.
 __all__ = [
     "RebalancePipeline",
-    "build_position_splits",
     "build_rebalance_sections",
     "build_email_subject",
     "main",

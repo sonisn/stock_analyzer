@@ -53,7 +53,7 @@ def eligible_holdings_per_account(
     it and calls did not, so there was no way to keep call-writing out of
     an account that cannot trade options — a 401(k) plan account, say.
 
-    `position_splits` matches the shape produced by `_build_position_splits`
+    `position_splits` matches the shape produced by `data.positions.build_position_splits`
     in `cli/rebalance.py` — `{ticker: {"splits": [{"account": str,
     "tax_status": str, "units": float, ...}, ...], ...}}`.
 

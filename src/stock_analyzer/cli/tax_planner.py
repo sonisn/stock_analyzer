@@ -34,6 +34,7 @@ def build_plan(settings: Settings, today: date) -> tuple[str, str]:
         fetch_covered_call_obligations,
         fetch_portfolio_holdings,
     )
+    from ..data.positions import build_position_splits
     from ..data.transactions import (
         fetch_activities_by_account,
         fetch_transaction_history,
@@ -49,7 +50,6 @@ def build_plan(settings: Settings, today: date) -> tuple[str, str]:
     )
     from ..discover.tax.worthless import find_worthless_positions, worthless_report_data
     from ..reporting.tax_plan import render_tax_plan_html
-    from .rebalance import build_position_splits
 
     holdings = fetch_portfolio_holdings()
     meta = fetch_account_meta()

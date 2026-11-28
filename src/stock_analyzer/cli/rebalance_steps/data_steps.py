@@ -15,6 +15,7 @@ from ...data.brokerage import (
 from ...data.finnhub import batch_finnhub_signals
 from ...data.fundamentals import batch_fundamentals
 from ...data.insider_selling import insider_selling_mentions
+from ...data.positions import build_position_splits
 from ...data.sec_edgar import batch_quarterly_mda, batch_risk_factors
 from ...data.share_trades import batch_share_trade_data
 from ...data.technical_indicators import batch_technicals
@@ -23,10 +24,7 @@ from ...data.transcripts import batch_transcript_snippets
 from ...discover.peers import batch_peer_comparison
 from ...logging import get_logger
 from ..pipeline_base import PipelineBase
-from .helpers import (
-    aggregate_positions,
-    build_position_splits,
-)
+from .helpers import aggregate_positions
 
 logger = get_logger("stock_analyzer.cli.rebalance")
 

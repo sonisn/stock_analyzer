@@ -114,6 +114,7 @@ def build_review(settings: Settings, today: date) -> tuple[str, str]:
     from ..reporting.decisions import render_decisions_html
     from ..reporting.health import aggregate_positions
     from ..reporting.health_html import render_health_html
+    from ..reporting.health_sources import portfolio_health
     from ..reporting.quarterly import (
         collect_suggestions,
         grade_suggestions,
@@ -121,7 +122,6 @@ def build_review(settings: Settings, today: date) -> tuple[str, str]:
         render_quarterly_html,
         summarize,
     )
-    from .portfolio import portfolio_health
 
     label, start, end = previous_quarter(today)
     holdings = fetch_portfolio_holdings()
