@@ -71,3 +71,9 @@ def test_alert_puts_decisions_before_news_and_condenses_minor_items():
     assert "18.4% of portfolio" in body and "-2.1%" in body
     assert "Also (1):" in body and "1 high priority" in body
     assert body.index("Senator urges") < body.index("Shanghai market")
+
+
+def test_materiality_moves_the_score_around_its_middle():
+    base = score_event(_ev("A", "milestone"))
+    assert score_event({**_ev("A", "milestone"), "materiality": 5}) == base + 2
+    assert score_event({**_ev("A", "milestone"), "materiality": 3}) == base

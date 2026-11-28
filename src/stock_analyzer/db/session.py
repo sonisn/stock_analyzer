@@ -79,6 +79,10 @@ _LEGACY_MIGRATIONS: tuple[tuple[str, str], ...] = (
     # How much a 10-K's risk factors changed from last year (data/text_change).
     ("filing_facts", "ALTER TABLE filing_facts ADD COLUMN risk_kept REAL"),
     ("filing_facts", "ALTER TABLE filing_facts ADD COLUMN risk_cosine REAL"),
+    # The event watch's direction, materiality and other outlets (2026-11-28).
+    ("watch_news", "ALTER TABLE watch_news ADD COLUMN direction TEXT NOT NULL DEFAULT ''"),
+    ("watch_news", "ALTER TABLE watch_news ADD COLUMN materiality INTEGER NOT NULL DEFAULT 0"),
+    ("watch_news", "ALTER TABLE watch_news ADD COLUMN also_sources TEXT NOT NULL DEFAULT ''"),
 )
 
 

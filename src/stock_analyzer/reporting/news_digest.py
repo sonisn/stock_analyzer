@@ -81,9 +81,12 @@ def source_bonus(source: str) -> int:
 
 def score_event(event: dict[str, Any]) -> int:
     """Higher = read first. Kind 1-5, +2 bad news / +1 mixed, +1 per extra
-    outlet (up to 3), +1 for a wire, major paper or agency."""
+    outlet (up to 3), +1 for a wire, major paper or agency, and the model's
+    materiality (1-5) as -2..+2 around its middle when it gave one."""
+    materiality = event.get("materiality")
     return (
-        KIND_WEIGHT.get(event.get("kind") or "other", 1)
+        (int(materiality) - 3 if materiality else 0)
+        + KIND_WEIGHT.get(event.get("kind") or "other", 1)
         + DIRECTION_WEIGHT.get(event.get("direction") or "", 0)
         + min(len(event.get("also") or []), 3)
         + source_bonus(event.get("source") or "")

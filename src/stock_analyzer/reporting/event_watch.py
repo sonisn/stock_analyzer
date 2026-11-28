@@ -41,6 +41,10 @@ logger = get_logger(__name__)
 MAX_TOKENS = 4_000
 REPEAT_DAYS = 7  # an event emailed this recently is not news again
 REPEAT_SIMILARITY = 0.5  # share of headline words in common
+# Events the model rates below this (1-5) are stored as read but not emailed:
+# of 770 headlines read Nov 18-27, 220 distinct events were kept, ~25 an
+# evening, many of them minor (a school lease, a launch date).
+MIN_MATERIALITY = 3
 KINDS = (
     "customer",
     "regulatory",
@@ -73,8 +77,15 @@ Return ONE JSON object, no prose:
 {{"events": [{{"i": <headline number>, "same_as": [<numbers>],
   "kind": "{"|".join(KINDS)}",
   "direction": "positive|negative|mixed",
+  "materiality": <1-5>,
   "what": "<=25 words: what happened, from the headline",
   "why": "<=30 words: why it could matter to the business over years"}}]}}
+Materiality, for a 3-5 year holder: 5 could change the long-term case
+(a major customer won or lost, a regulator's decisive ruling, results that
+reset expectations, a CEO change); 4 is a clear step for the business; 3 is
+worth knowing; 2 is minor (a small local deal, a routine launch, a school
+lease); 1 is trivia. Events below 3 are not shown, so rate honestly.
+
 Drop a headline that reports the same event as one listed under "Already
 reported" (another outlet, new wording, a follow-up with no new fact), or
 that recaps an event from before the last few days (an earlier quarter's
@@ -134,7 +145,7 @@ def read_headlines(
         # output on reasoning) is not "no events": raising keeps the
         # headlines unstored, so tomorrow's run reads them again.
         raise ValueError(f"unreadable reply on {model}: {reply.text[:80]!r}")
-    out = []
+    out: list[dict[str, Any]] = []
     for e in parsed.get("events") or []:
         if not isinstance(e, dict):
             continue
@@ -160,10 +171,23 @@ def read_headlines(
                 "direction": e.get("direction") or "",
                 "what": str(e.get("what") or "")[:300],
                 "why": str(e.get("why") or "")[:300],
+                "materiality": _materiality(e.get("materiality")),
                 "also": also,
             }
         )
-    return out, reply.cost_usd
+    kept = [e for e in out if e["materiality"] >= MIN_MATERIALITY]
+    if len(kept) < len(out):
+        logger.info("Event watch %s: %d minor event(s) not shown", ticker, len(out) - len(kept))
+    return kept, reply.cost_usd
+
+
+def _materiality(v: Any) -> int:
+    """1-5; a missing or unreadable rating counts as the bar itself, so a
+    model that leaves it out never silences the watch."""
+    try:
+        return min(5, max(1, int(v)))
+    except TypeError, ValueError:
+        return MIN_MATERIALITY
 
 
 def recent_events(db: str, ticker: str, *, today: date, days: int = REPEAT_DAYS) -> list[dict]:
@@ -275,6 +299,9 @@ def new_watch_events(
                         kind=e["kind"] if e else "",
                         what=e["what"] if e else "",
                         why=e["why"] if e else "",
+                        direction=e["direction"] if e else "",
+                        materiality=e["materiality"] if e else 0,
+                        also_sources=", ".join(a["source"] for a in e["also"]) if e else "",
                     )
                 )
         logger.info(

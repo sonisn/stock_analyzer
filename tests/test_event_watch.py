@@ -232,3 +232,34 @@ def test_repeat_check_matches_title_or_summary():
         recent,
     )
     assert not ew.is_repeat({"title": "SpaceX to launch classified satellites"}, recent)
+
+
+def test_minor_events_are_read_but_not_sent_and_ratings_are_stored(tmp_path, monkeypatch):
+    from sqlmodel import select
+
+    from stock_analyzer.db.session import get_session
+    from stock_analyzer.db.tables import WatchNews
+
+    db = str(tmp_path / "t.db")
+    _feed(monkeypatch)
+    read = {"events": [
+        {"i": 1, "same_as": [2], "kind": "customer", "direction": "positive", "materiality": 4,
+         "what": "Oklo signed a power agreement.", "why": "A customer."},
+        {"i": 3, "kind": "regulatory", "direction": "negative", "materiality": 2,
+         "what": "FERC rejected a complaint.", "why": "Minor."},
+    ]}  # fmt: skip
+    c = _client(tmp_path, [(json.dumps(read), 0.0005)])
+    c.db_path = db
+    got = ew.new_watch_events(c, db, {"OKLO": "Oklo Inc."}, today=TODAY, model="z-ai/m")
+    assert [e["kind"] for e in got] == ["customer"]
+    with get_session(db) as s:
+        rows = {r.source: r for r in s.exec(select(WatchNews)).all()}
+        assert rows["Business Wire"].materiality == 4
+        assert rows["Business Wire"].direction == "positive"
+        assert rows["Business Wire"].also_sources == "Reuters"
+        assert rows["Utility Dive"].event is False  # read, stored, never re-read
+
+
+def test_a_missing_rating_never_silences_the_watch():
+    assert ew._materiality(None) == ew.MIN_MATERIALITY
+    assert ew._materiality("9") == 5 and ew._materiality(0) == 1
