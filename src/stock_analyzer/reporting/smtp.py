@@ -1,12 +1,13 @@
-"""SMTP transport — reads credentials from env, sends HTML or plain mail."""
+"""SMTP transport — credentials from Settings (SMTP_* in the environment
+or `.env`), sends HTML or plain mail."""
 
 from __future__ import annotations
 
-import os
 import smtplib
 import ssl
 from email.message import EmailMessage
 
+from ..config import Settings
 from ..logging import get_logger
 
 logger = get_logger(__name__)
@@ -14,29 +15,34 @@ logger = get_logger(__name__)
 SMTP_TIMEOUT_SECONDS = 15
 
 
-def _required_env(key: str) -> str:
-    value = os.environ.get(key)
-    if not value:
-        raise RuntimeError(f"Missing required environment variable: {key}")
-    return value
-
-
 class SmtpServer:
-    """SMTP client that authenticates via environment variables.
+    """SMTP client configured from Settings.
 
     Required: SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD.
     Optional: SMTP_PORT (default 587), SMTP_FROM (default = username),
-    SMTP_USE_SSL ("true" for SSL on 465, otherwise STARTTLS on 587).
+    SMTP_USE_SSL (SSL on 465, otherwise STARTTLS), SMTP_INSECURE_SKIP_VERIFY.
     """
 
-    def __init__(self) -> None:
-        self.host = _required_env("SMTP_HOST")
-        self.port = int(os.environ.get("SMTP_PORT", "587"))
-        self.username = _required_env("SMTP_USERNAME")
-        self.password = _required_env("SMTP_PASSWORD")
-        self.sender = os.environ.get("SMTP_FROM", self.username)
-        self.use_ssl = os.environ.get("SMTP_USE_SSL", "false").lower() == "true"
-        self.skip_verify = os.environ.get("SMTP_INSECURE_SKIP_VERIFY", "false").lower() == "true"
+    def __init__(self, settings: Settings | None = None) -> None:
+        s = settings or Settings()
+        missing = [
+            name
+            for name, value in (
+                ("SMTP_HOST", s.smtp_host),
+                ("SMTP_USERNAME", s.smtp_username),
+                ("SMTP_PASSWORD", s.smtp_password),
+            )
+            if not value
+        ]
+        if missing:
+            raise RuntimeError(f"Missing required SMTP settings: {', '.join(missing)}")
+        self.host: str = s.smtp_host or ""
+        self.port = s.smtp_port
+        self.username: str = s.smtp_username or ""
+        self.password: str = s.smtp_password or ""
+        self.sender = s.smtp_from or self.username
+        self.use_ssl = s.smtp_use_ssl
+        self.skip_verify = s.smtp_insecure_skip_verify
 
     def _ssl_context(self) -> ssl.SSLContext:
         ctx = ssl.create_default_context()

@@ -98,11 +98,16 @@ class Settings(BaseSettings):
     finnhub_api_key: str | None = None
 
     # ---- SMTP -------------------------------------------------------------
+    # Read by reporting/smtp.SmtpServer through these fields (so `.env` is
+    # honoured the same way everywhere). SSL on 465 when SMTP_USE_SSL,
+    # otherwise STARTTLS on 587.
     smtp_host: str | None = None
-    smtp_port: int | None = None
-    smtp_user: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
     smtp_password: str | None = None
-    smtp_from: str | None = None
+    smtp_from: str | None = None  # default: the username
+    smtp_use_ssl: bool = False
+    smtp_insecure_skip_verify: bool = False
     email_to: str | None = None
 
     # ---- Discover pipeline (cli/discover.py) ------------------------------
