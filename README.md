@@ -269,6 +269,11 @@ src/stock_analyzer/
 └── preflight.py     # Fail-fast startup checks
 ```
 
+**Layers:** imports go one way, `schemas < db < data < ml, agents <
+discover < reporting < cli`. A lower layer never imports a higher one;
+`tests/test_layers.py` fails on a new one (the few older exceptions are
+listed there with their reason). Shared code moves down a layer instead.
+
 **Hybrid LLM + deterministic-math pattern:** the LLM picks WHICH lots
 to sell with reasoning; `tax_lot_helper.py` computes the actual
 realized P&L, treatment, and tax dollars. Same pattern for EV (Sizer

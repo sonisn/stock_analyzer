@@ -121,12 +121,12 @@ def build_plan_check(
 ) -> PlanCheck:
     from ..data.brokerage import listed_tickers
     from ..data.options_income import summarize_contracts
+    from ..data.positions import aggregate_positions
     from ..data.reference import profiles
     from ..data.transactions import fetch_activities_by_account
     from ..discover.planning import goal_projection as gp
     from ..discover.tax import asset_location as al
     from ..discover.tax.tax_lot_helper import long_term_rate, short_term_rate
-    from ..reporting.health import aggregate_positions
     from ..reporting.plan_check import (
         asset_location_headline,
         goal_headline,

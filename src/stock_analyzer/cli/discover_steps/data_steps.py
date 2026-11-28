@@ -69,7 +69,7 @@ def holdings_frame(holdings: dict[str, list[dict[str, Any]]]) -> tuple[str, ...]
     dropped too: holdings skip the trend gate, so SPAXX would take one of the
     analysis slots.
     """
-    from ...reporting.health import is_cash_like
+    from ...data.positions import is_cash_like
 
     listed, _ = listed_tickers(holdings)
     return tuple(sorted({t.upper() for t in listed if not is_cash_like(t, None)}))

@@ -17,7 +17,6 @@ from collections.abc import Callable
 from datetime import date
 from typing import Any
 
-from ...reporting.target_bar import analyst_target_html
 from ...schemas.reports import Section
 from .report_sections import (
     FRAGILITY_COLORS,
@@ -31,6 +30,7 @@ from .report_sections import (
     conviction_swatch,
     theme_strength_color,
 )
+from .target_bar import analyst_target_html
 
 _HTML_HEAD = """<!DOCTYPE html><html><head><meta charset='utf-8'><style>
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;

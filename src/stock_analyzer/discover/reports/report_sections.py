@@ -940,7 +940,7 @@ def _context_sections(
 
 def append_analyst_targets(s: list[Section], fundamentals: dict[str, Any] | None) -> None:
     """The analysts' low/average/high targets against today's price."""
-    from ...reporting.target_bar import from_fundamentals
+    from .target_bar import from_fundamentals
 
     data = from_fundamentals(fundamentals)
     if data:
@@ -961,7 +961,7 @@ def append_pick_cards(
     fundamentals: dict[str, dict[str, Any]] | None = None,
 ) -> None:
     """Per-pick cards, each followed by its chart and the analysts' target
-    bar (reporting/target_bar.py) when `fundamentals` has targets for it. When structured outputs are present, emit a single
+    bar (discover/reports/target_bar.py) when `fundamentals` has targets for it. When structured outputs are present, emit a single
     rich pick_card section per ticker (renderer composes rank pill +
     conviction badge + fragility chip + allocation + bull/bear prose).
     Otherwise fall back to the legacy heading + preformatted layout."""

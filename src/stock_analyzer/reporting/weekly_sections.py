@@ -7,10 +7,10 @@ from __future__ import annotations
 import html
 from typing import Any
 
+from ..discover.reports.target_bar import analyst_target_html, target_summary
 from .decisions import ASSIGNMENT_WATCH_PCT, decision_items
 from .health import PortfolioHealth
 from .health_format import fmt_money, fmt_pct, table
-from .target_bar import analyst_target_html, target_summary
 
 MAX_ANALYST_LINES = 6  # per standout, newest first
 

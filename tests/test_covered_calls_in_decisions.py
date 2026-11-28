@@ -329,8 +329,9 @@ def test_a_cash_sweep_is_never_covered_call_headroom():
     # SPAXX held 20,846 "shares" at $1.00 and was offered as 208
     # writable contracts. The quote type catches it, but only when a
     # caller passes one — the quarterly review does not.
+    from stock_analyzer.data.positions import is_cash_like
     from stock_analyzer.reporting.decisions import call_headroom
-    from stock_analyzer.reporting.health import build_portfolio_health, is_cash_like
+    from stock_analyzer.reporting.health import build_portfolio_health
 
     health = build_portfolio_health(
         {

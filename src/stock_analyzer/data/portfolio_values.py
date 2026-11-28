@@ -41,7 +41,7 @@ def snapshot_account_values(
     Every account is listed, including the empty ones: an account worth
     nothing today still has to be known to have been there, or the day it
     is funded reads as a gain."""
-    from ..reporting.health import aggregate_positions
+    from .positions import aggregate_positions
 
     out: dict[str, dict[str, float]] = {}
     for label, items in holdings.items():
@@ -69,8 +69,8 @@ def record_portfolio_snapshot(
     comparison. Skipped, not guessed, when cash or options can't be read."""
     from ..db.repository import record_snapshot
     from ..db.session import get_session
-    from ..reporting.health import aggregate_positions, cash_net_of_sweep
     from .brokerage import fetch_account_cash, fetch_option_values
+    from .positions import aggregate_positions, cash_net_of_sweep
 
     try:
         raw_cash = fetch_account_cash()

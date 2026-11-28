@@ -191,8 +191,8 @@ def drawdown_alert(
 ) -> None:
     """Email the evening the whole portfolio first falls another step below
     its 1-year high (reporting/portfolio_drawdown.py). Silent otherwise."""
+    from ..data.positions import aggregate_positions
     from ..discover.planning.concentration import as_dict, load_and_assess
-    from ..reporting.health import aggregate_positions
     from ..reporting.portfolio_drawdown import (
         attribution,
         build_alert,
@@ -243,7 +243,7 @@ def drawdown_alert(
 
 def portfolio_weights(holdings: dict[str, list[dict]], prices: dict[str, float]) -> dict:
     """{ticker: percent of the portfolio's position value}, {} on any gap."""
-    from ..reporting.health import aggregate_positions
+    from ..data.positions import aggregate_positions
 
     try:
         values = {

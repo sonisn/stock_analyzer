@@ -189,7 +189,7 @@ def writable_positions(positions: dict[str, Any], spots: dict[str, float]) -> di
     dropped here are still held, valued and taxed everywhere else.
     """
     from ...data.brokerage import is_listed_symbol
-    from ...reporting.health import is_cash_like
+    from ...data.positions import is_cash_like
 
     return {
         t: p

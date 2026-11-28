@@ -1,5 +1,5 @@
 from stock_analyzer.cli.portfolio import build_email
-from stock_analyzer.reporting.target_bar import analyst_target_html, target_summary
+from stock_analyzer.discover.reports.target_bar import analyst_target_html, target_summary
 from stock_analyzer.reporting.weekly_sections import _stock_detail_html
 
 

@@ -165,7 +165,7 @@ def test_cusips_and_commingled_funds_are_not_analyzable():
 
 def test_unlisted_holdings_are_split_out_not_dropped():
     from stock_analyzer.data.brokerage import listed_tickers
-    from stock_analyzer.reporting.health import aggregate_positions
+    from stock_analyzer.data.positions import aggregate_positions
 
     holdings = {
         "HSA Brokerage ...263": [{"ticker": "BE", "kind": "stock", "units": 73, "price": 265.63}],

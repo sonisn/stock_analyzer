@@ -52,6 +52,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..data.positions import aggregate_positions, is_cash_like
 from ..logging import get_logger
 
 logger = get_logger(__name__)
@@ -141,81 +142,6 @@ class PortfolioHealth:
     # notes above — until the connection is restored every number for
     # that account describes the day it went dark, so it leads the email.
     stale_accounts: list[str] = field(default_factory=list)
-
-
-# Money-market funds hold a $1.00 net asset value by design, so a cash
-# sweep reads as tens of thousands of "shares". SPAXX offered 208 covered
-# call contracts before this: the quote type would have caught it, but
-# only when a caller happened to pass one, and the quarterly review does
-# not. A price pinned to a dollar is the fact itself.
-_CASH_LIKE_SYMBOLS = frozenset(
-    {"SPAXX", "FDRXX", "SPRXX", "FZFXX", "VMFXX", "VMRXX", "SWVXX", "SNVXX", "SNSXX"}
-)
-_CASH_NAV_TOLERANCE = 0.02
-
-
-def is_cash_like(ticker: str, price: float | None) -> bool:
-    """A cash sweep or money-market fund rather than a tradable equity."""
-    if str(ticker or "").upper() in _CASH_LIKE_SYMBOLS:
-        return True
-    try:
-        value = float(price) if price is not None else None
-    except TypeError, ValueError:
-        return False
-    return value is not None and abs(value - 1.0) <= _CASH_NAV_TOLERANCE
-
-
-def cash_net_of_sweep(
-    holdings: dict[str, list[dict[str, Any]]],
-    cash: dict[str, float],
-) -> dict[str, float]:
-    """Each account's cash, less a sweep fund the broker ALSO lists as a
-    position.
-
-    Fidelity reports its core money-market position (SPAXX) both as a
-    holding and as the account's cash balance, so holdings + cash counted
-    it twice — $20,846 on 2026-09-25, 4% of the portfolio. When the cash
-    balance covers the cash-like positions, they are the same dollars and
-    the cash side is reduced; a broker whose cash is a separate, smaller
-    balance is left alone.
-    """
-    out: dict[str, float] = {}
-    for account, amount in cash.items():
-        sweep = sum(
-            float(h.get("units") or 0) * float(h.get("price") or 0)
-            for h in holdings.get(account, [])
-            if is_cash_like(str(h.get("ticker") or ""), h.get("price"))
-        )
-        amount = float(amount)
-        out[account] = round(amount - sweep, 2) if sweep > 0 and amount >= sweep - 1.0 else amount
-    return out
-
-
-def aggregate_positions(
-    holdings: dict[str, list[dict[str, Any]]],
-    prices: dict[str, float] | None = None,
-) -> dict[str, dict[str, float]]:
-    """{ticker: units, cost, value} across accounts, from brokerage rows.
-
-    `prices` (data/pricing.py) values every account's slice of a ticker at
-    the same price; without it each account's own — possibly stale — price
-    is used, which is how one holding ended up worth two different amounts
-    in the same email.
-    """
-    prices = prices or {}
-    out: dict[str, dict[str, float]] = {}
-    for items in holdings.values():
-        for h in items:
-            ticker = h.get("ticker")
-            units = float(h.get("units") or 0)
-            if not ticker or not units:
-                continue
-            price = prices.get(str(ticker).upper()) or float(h.get("price") or 0)
-            row = out.setdefault(ticker, {"units": 0.0, "cost": 0.0, "value": 0.0})
-            row["units"] += units
-            row["cost"] += units * float(h.get("average_purchase_price") or 0)
-            row["value"] += units * price
-    return out
 
 
 def build_portfolio_health(

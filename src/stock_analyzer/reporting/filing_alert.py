@@ -84,7 +84,7 @@ def new_holding_filings(
     """Read the holdings' unread filings; one dict per filing for the email.
     A `watched` ticker's press-release 8-Ks (WATCH_8K_ITEMS) count too.
     Stops quietly at the daily OpenRouter cap (the rest comes tomorrow)."""
-    from ..cli.filings import store
+    from ..agents.filing_store import store
 
     seen = _seen(db)
     since = today - timedelta(days=LOOKBACK_DAYS)
@@ -118,7 +118,7 @@ def new_holding_filings(
 
 def _periodic(client, db, f, *, model, today, store) -> dict[str, Any] | None:
     text = fetch_filing_text(f["url"])
-    from ..cli.filings import foreign_aware_sections
+    from ..agents.filing_store import foreign_aware_sections
 
     sections = foreign_aware_sections(f, text or "")
     if text and f["form"] in ANNUAL_FORMS:

@@ -37,7 +37,6 @@ from reportlab.platypus import (
 )
 
 from ...logging import get_logger
-from ...reporting.target_bar import analyst_target_text
 from ...schemas.reports import Section
 from .report_html import (
     GRID,
@@ -62,6 +61,7 @@ from .report_sections import (
     conviction_swatch,
     theme_strength_color,
 )
+from .target_bar import analyst_target_text
 
 logger = get_logger(__name__)
 

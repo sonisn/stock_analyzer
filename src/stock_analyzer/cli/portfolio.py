@@ -307,9 +307,9 @@ def build_email(
     short "Decide today" list, the subject carries how many decisions are
     waiting, and flagged holdings are listed first. Each holding with
     analyst targets in `ticker_data` gets the target bar under its chart."""
+    from ..discover.reports.target_bar import analyst_target_html
     from ..reporting.decisions import decision_count, flagged_tickers, render_decisions_html
     from ..reporting.health_html import render_health_html
-    from ..reporting.target_bar import analyst_target_html
 
     extras = {t.upper(): analyst_target_html(d) for t, d in (ticker_data or {}).items()}
     extras = {t: h for t, h in extras.items() if h}

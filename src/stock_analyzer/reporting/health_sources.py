@@ -44,7 +44,7 @@ def portfolio_health(
     email must still go out."""
     if not settings.portfolio_health:
         return None
-    from ..reporting.health import build_portfolio_health
+    from .health import build_portfolio_health
 
     prices = prices or {}
     src = LiveHealthSources(settings, holdings, prices, ticker_data, sector_rotation)

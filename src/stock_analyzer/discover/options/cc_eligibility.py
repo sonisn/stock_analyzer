@@ -63,7 +63,7 @@ def eligible_holdings_per_account(
     Tickers with no eligible account are omitted from the result entirely
     (no empty-list value).
     """
-    from ...reporting.health import is_cash_like
+    from ...data.positions import is_cash_like
 
     denyset = {t.upper() for t in denylist}
     allowed = set(options_accounts)

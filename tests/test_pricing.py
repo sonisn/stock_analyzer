@@ -8,8 +8,9 @@ sizing and the snapshot the quarterly vs-SPY return is built from.
 
 from __future__ import annotations
 
+from stock_analyzer.data.positions import aggregate_positions
 from stock_analyzer.data.pricing import quotes_from_ticker_data, reconcile_prices
-from stock_analyzer.reporting.health import aggregate_positions, build_portfolio_health
+from stock_analyzer.reporting.health import build_portfolio_health
 
 HOLDINGS = {
     "Robinhood Individual": [

@@ -102,8 +102,8 @@ class ReportSteps(PipelineBase):
         """Keep this run's picks in the suggestions ledger with the shares
         already held, so the quarterly review can tell a new buy from a
         pick you owned before it was made."""
+        from ...data.positions import aggregate_positions
         from ...db.repository import record_suggestions
-        from ...reporting.health import aggregate_positions
 
         picks = self.state.get("picks") or []
         if not picks:

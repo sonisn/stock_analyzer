@@ -9,7 +9,7 @@ daily email learned this; the rebalance path had not.
 from __future__ import annotations
 
 from stock_analyzer.data.brokerage import is_listed_symbol
-from stock_analyzer.reporting.health import is_cash_like
+from stock_analyzer.data.positions import is_cash_like
 
 # As the broker reports them after the 2026-09-20 Schwab reconnect.
 TARONIS = "876214206"
