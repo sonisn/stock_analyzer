@@ -125,9 +125,11 @@ def test_new_events_are_read_once_and_repeats_grouped(tmp_path, monkeypatch):
     alert = build_alert([], [], [], got)
     assert alert is not None
     subject, body = alert
-    assert subject == "Holding alert: OKLO customer, OKLO regulatory"
-    assert "<h3>Company news</h3>" in body and "▲ customer" in body
-    assert "Also reported by" in body and "open the link before acting" in body
+    # Grouped under one stock: the bad regulatory news outranks the customer.
+    assert subject == "Holding alert: news: OKLO regulatory +1 more"
+    assert "Company news" in body and "2 news items across 1 holding" in body
+    assert body.index("FERC rejected") < body.index("signed a power agreement")
+    assert "also <a" in body and "open the link before acting" in body
 
 
 def test_watched_companies_get_their_press_release_8ks(tmp_path, monkeypatch):
@@ -182,3 +184,51 @@ def test_watched_companies_add_held_companies_not_funds():
         "NVDA": "NVIDIA CORP",
     }
     assert watched_companies(off, held, titles) == {"OKLO": "Oklo Inc."}  # ty: ignore[invalid-argument-type]
+
+
+def test_news_from_earlier_evenings_is_not_sent_again(tmp_path, monkeypatch):
+    """Day 1 emails the Oklo customer and the FERC ruling. Day 2's feed has
+    the FERC story from before day 1's run, the customer story reworded by
+    another outlet, and one new event: only the new one is read and sent,
+    and the model is told what was already reported."""
+    from datetime import timedelta
+
+    db = str(tmp_path / "t.db")
+    _feed(monkeypatch)
+    c = _client(tmp_path, [(json.dumps(READ), 0.0005)])
+    c.db_path = db
+    assert len(ew.new_watch_events(c, db, {"OKLO": "Oklo Inc."}, today=TODAY, model="z-ai/m")) == 2
+
+    day2 = TODAY + timedelta(days=1)
+    feed2 = """<?xml version="1.0"?><rss><channel>
+<item><title>FERC rejects Oklo PJM complaint, filing shows - Platts</title>
+ <link>https://news.google.com/g</link><pubDate>Fri, 10 Oct 2026 18:00:00 GMT</pubDate>
+ <source url="https://platts.com">Platts</source></item>
+<item><title>Oklo signs power agreement with data center operator, report says - Axios</title>
+ <link>https://news.google.com/h</link><pubDate>Mon, 12 Oct 2026 20:00:00 GMT</pubDate>
+ <source url="https://axios.com">Axios</source></item>
+<item><title>Oklo receives NRC approval for Aurora license - Reuters</title>
+ <link>https://news.google.com/i</link><pubDate>Tue, 13 Oct 2026 12:00:00 GMT</pubDate>
+ <source url="https://reuters.com">Reuters</source></item>
+</channel></rss>"""
+    _feed(monkeypatch, feed2)
+    read2 = {"events": [{"i": 1, "kind": "regulatory", "direction": "positive",
+                         "what": "Oklo got NRC approval.", "why": "A licensing step."}]}  # fmt: skip
+    c2 = _client(tmp_path, [(json.dumps(read2), 0.0005)])
+    c2.db_path = db
+    got = ew.new_watch_events(c2, db, {"OKLO": "Oklo Inc."}, today=day2, model="z-ai/m")
+    assert [e["title"] for e in got] == ["Oklo receives NRC approval for Aurora license"]
+    sent = c2._http.bodies[0]["messages"][1]["content"]  # ty: ignore[unresolved-attribute]
+    assert "Already reported" in sent and "Oklo signed a power agreement" in sent
+    assert "Today: 2026-10-13" in sent
+    assert "Platts" not in sent and "Axios" not in sent  # dropped before the model
+
+
+def test_repeat_check_matches_title_or_summary():
+    recent = [{"published": "2026-11-25", "title": "US authorizes SpaceX to deploy 1 million "
+               "satellites for data centers", "what": "SpaceX won approval for 1M satellites."}]  # fmt: skip
+    assert ew.is_repeat(
+        {"title": "US authorizes SpaceX to deploy 1 million satellites for AI data centers"},
+        recent,
+    )
+    assert not ew.is_repeat({"title": "SpaceX to launch classified satellites"}, recent)

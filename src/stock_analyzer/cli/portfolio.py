@@ -769,9 +769,11 @@ def holding_alerts(
     series: dict[str, list[tuple[date, float]]],
     *,
     today: date,
+    weights: dict[str, float] | None = None,
 ) -> None:
     """Email the day's unusual drops and covered calls nearing their strike
-    (reporting/drop_alert.py). Silent on an ordinary day."""
+    (reporting/drop_alert.py). Silent on an ordinary day. `weights` (percent
+    of the portfolio per ticker) only order and label the news groups."""
     from ..data.brokerage import fetch_covered_call_obligations
     from ..data.reference import profiles
     from ..discover.ibd_ratings import SECTOR_ETFS, SEMIS_INDUSTRY
@@ -806,7 +808,14 @@ def holding_alerts(
         add_context(drops, series, db=db, sectors=sectors, etf_for=etf_for, thesis=thesis)
     filings = holding_filings(settings, tickers, today=today)
     events = watch_events(settings, tickers, today=today)
-    alert = build_alert(drops, near, filings, events)
+    day_moves = {
+        t: round((bars[-1][1] / bars[-2][1] - 1) * 100, 2)
+        for t, bars in series.items()
+        if t in tickers and len(bars) > 1 and bars[-1][0] == today and bars[-2][1]
+    }
+    alert = build_alert(
+        drops, near, filings, events, weights=weights, day_moves=day_moves, today=today
+    )
     if alert is None:
         logger.info("Holding alerts: nothing unusual today")
         return
@@ -927,6 +936,23 @@ def drawdown_alert(
     logger.info("Drawdown alert sent: %s", subject)
 
 
+def portfolio_weights(holdings: dict[str, list[dict]], prices: dict[str, float]) -> dict:
+    """{ticker: percent of the portfolio's position value}, {} on any gap."""
+    from ..reporting.health import aggregate_positions
+
+    try:
+        values = {
+            t: float(p["value"])
+            for t, p in aggregate_positions(holdings, prices).items()
+            if p.get("value")
+        }
+    except Exception as e:  # noqa: BLE001 — only orders the news groups
+        logger.info("Position weights unavailable for the alert (%s)", e)
+        return {}
+    total = sum(v for v in values.values() if v > 0)
+    return {t: round(v / total * 100, 2) for t, v in values.items()} if total else {}
+
+
 def snapshot_only(settings: Settings, *, today: date) -> None:
     """Record today's portfolio value at the closing prices, then check for
     an unusual drop worth an email. No model calls."""
@@ -957,7 +983,9 @@ def snapshot_only(settings: Settings, *, today: date) -> None:
     if not settings.holding_alerts:
         return
     try:
-        holding_alerts(settings, tickers, series, today=today)
+        holding_alerts(
+            settings, tickers, series, today=today, weights=portfolio_weights(holdings, prices)
+        )
     except Exception as e:  # noqa: BLE001 — the snapshot is already stored
         logger.warning("Holding alert check failed (%s)", e)
 

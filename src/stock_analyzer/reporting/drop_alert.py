@@ -168,50 +168,105 @@ def _call_block(c: CallNear) -> str:
     )
 
 
+def _header(today: date | None, chips: list[str]) -> str:
+    from .news_digest import INK, MUTED
+
+    when = f"{today:%A, %B} {today.day}" if today else ""
+    return (
+        f"<div style='padding:18px 4px 6px 4px'>"
+        f"<div style='font-size:12px;color:{MUTED};text-transform:uppercase;"
+        f"letter-spacing:.08em'>Evening holding alert{' · ' + when if when else ''}</div>"
+        f"<div style='font-size:22px;font-weight:700;color:{INK};margin:4px 0 10px 0'>"
+        "What changed for your holdings today</div>"
+        f"<div>{' '.join(chips)}</div></div>"
+    )
+
+
 def build_alert(
     drops: list[Drop],
     calls: list[CallNear],
     filings: list[dict[str, Any]] | None = None,
     events: list[dict[str, Any]] | None = None,
+    *,
+    weights: dict[str, float] | None = None,
+    day_moves: dict[str, float] | None = None,
+    today: date | None = None,
 ) -> tuple[str, str] | None:
     """(subject, html body), or None when there is nothing to say.
     `filings` are a holding's new SEC filings (reporting/filing_alert.py),
-    `events` a watched company's news events (reporting/event_watch.py)."""
-    from . import event_watch
+    `events` the companies' news events (reporting/event_watch.py), grouped
+    per stock and ranked by priority (reporting/news_digest.py); `weights`
+    (percent of the portfolio) and `day_moves` (percent) only order and
+    label those groups.
+
+    Order: what may need a decision first (drops, calls near a strike, SEC
+    filings), then the news."""
     from .filing_alert import filing_block, subject_part
+    from .news_digest import (
+        PRIORITY_STYLE,
+        card,
+        group_by_stock,
+        pill,
+        render_news,
+        section_title,
+        subject_news,
+    )
 
     filings = filings or []
     events = events or []
     if not drops and not calls and not filings and not events:
         return None
+    groups = group_by_stock(events, weights=weights, day_moves=day_moves)
     parts = [f"{d.ticker} {d.change_pct:+.0f}%" for d in drops]
     parts += [f"{c.ticker} near call strike" for c in calls]
     parts += [subject_part(f) for f in filings]
-    parts += [event_watch.subject_part(e) for e in events]
+    if groups:
+        parts.append(subject_news(groups))
     subject = "Holding alert: " + ", ".join(parts)
-    body = ["<html><body style='font-family:sans-serif;max-width:640px'>"]
-    if events:
-        body.append("<h3>Company news</h3>")
-        body += [event_watch.event_block(e) for e in events]
-        body.append(
-            "<p><i>From headlines, read by an open model: open the link before "
-            "acting on one.</i></p>"
-        )
-    if filings:
-        body.append("<h3>New SEC filings</h3>")
-        body += [filing_block(f) for f in filings]
+
+    chips = []
     if drops:
-        body.append("<h3>Unusual drops</h3>")
-        body += [_drop_block(d) for d in drops]
-        body.append(
-            "<p><i>No action needed unless the thesis changed. These are long-term "
-            "holdings: a sharp drop with the thesis intact is usually a hold, or a "
-            "chance to add — the Wednesday email has the full view.</i></p>"
+        chips.append(
+            pill(f"{len(drops)} unusual drop{'s' * (len(drops) > 1)}", "#b91c1c", "#fef2f2")
         )
     if calls:
-        body.append("<h3>Covered calls near their strike</h3>")
-        body += [_call_block(c) for c in calls]
-    body.append("</body></html>")
+        chips.append(
+            pill(f"{len(calls)} call{'s' * (len(calls) > 1)} near strike", "#b45309", "#fffbeb")
+        )
+    if filings:
+        chips.append(
+            pill(f"{len(filings)} SEC filing{'s' * (len(filings) > 1)}", "#0369a1", "#f0f9ff")
+        )
+    if groups:
+        high = sum(1 for g in groups for e in g.events if e["priority"] == "high")
+        n = sum(len(g.events) for g in groups)
+        chips.append(pill(f"{n} news · {len(groups)} stocks", *PRIORITY_STYLE["low"]))
+        if high:
+            chips.append(pill(f"{high} high priority", *PRIORITY_STYLE["high"]))
+
+    body = [
+        "<html><body style='margin:0;padding:0;background:#f3f4f6'>",
+        '<div style=\'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,'
+        "Helvetica,Arial,sans-serif;max-width:680px;margin:0 auto;padding:8px 14px 24px;"
+        "color:#111827;font-size:14px;line-height:1.45'>",
+        _header(today, chips),
+    ]
+    if drops:
+        body.append(section_title("Unusual drops"))
+        body += [card(_drop_block(d)) for d in drops]
+        body.append(
+            "<p style='font-size:12px;color:#6b7280'><i>No action needed unless the thesis "
+            "changed. These are long-term holdings: a sharp drop with the thesis intact is "
+            "usually a hold, or a chance to add — the Wednesday email has the full view.</i></p>"
+        )
+    if calls:
+        body.append(section_title("Covered calls near their strike"))
+        body += [card(_call_block(c)) for c in calls]
+    if filings:
+        body.append(section_title("New SEC filings"))
+        body += [card(filing_block(f)) for f in filings]
+    body.append(render_news(groups))
+    body.append("</div></body></html>")
     return subject, "\n".join(body)
 
 

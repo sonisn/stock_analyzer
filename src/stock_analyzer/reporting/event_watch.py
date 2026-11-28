@@ -22,7 +22,7 @@ from __future__ import annotations
 import hashlib
 import html
 import re
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from sqlmodel import select
@@ -34,10 +34,13 @@ from ..db.tables import WatchNews
 from ..logging import get_logger
 from ..openrouter import OpenRouter, parse_json_object
 from ..usage import BudgetExceededError
+from .news_digest import similar
 
 logger = get_logger(__name__)
 
 MAX_TOKENS = 4_000
+REPEAT_DAYS = 7  # an event emailed this recently is not news again
+REPEAT_SIMILARITY = 0.5  # share of headline words in common
 KINDS = (
     "customer",
     "regulatory",
@@ -72,6 +75,11 @@ Return ONE JSON object, no prose:
   "direction": "positive|negative|mixed",
   "what": "<=25 words: what happened, from the headline",
   "why": "<=30 words: why it could matter to the business over years"}}]}}
+Drop a headline that reports the same event as one listed under "Already
+reported" (another outlet, new wording, a follow-up with no new fact), or
+that recaps an event from before the last few days (an earlier quarter's
+results, an old deal resurfacing in a new article).
+
 Return {{"events": []}} when nothing qualifies."""
 
 
@@ -91,15 +99,32 @@ def _seen(db: str, keys: list[str]) -> set[str]:
 
 
 def read_headlines(
-    client: OpenRouter, ticker: str, name: str, items: list[dict[str, Any]], *, model: str
+    client: OpenRouter,
+    ticker: str,
+    name: str,
+    items: list[dict[str, Any]],
+    *,
+    model: str,
+    recent: list[dict[str, str]] | None = None,
+    today: date | None = None,
 ) -> tuple[list[dict[str, Any]], float]:
     """(events kept, cost). Each event is its headline item plus kind,
-    direction, what, why and the repeats (`also`)."""
+    direction, what, why and the repeats (`also`). `recent` are the events
+    already emailed for this company (recent_events), shown to the model so
+    a reworded repeat is dropped."""
     lines = [
         f"{n}. [{i['published'] or '?'}] {i['source']}: {i['title']}"
         for n, i in enumerate(items, 1)
     ]
-    prompt = f"Company: {name} ({ticker})\n\nHeadlines:\n" + "\n".join(lines)
+    prompt = f"Company: {name} ({ticker})\n"
+    if today is not None:
+        prompt += f"Today: {today.isoformat()}\n"
+    if recent:
+        prompt += "\nAlready reported (do not repeat):\n" + "\n".join(
+            f"- [{r['published'] or '?'}] {r['what'] or r['title']}" for r in recent
+        )
+        prompt += "\n"
+    prompt += "\nHeadlines:\n" + "\n".join(lines)
     reply = client.complete(
         "EventWatch", model, INSTRUCTIONS, prompt, max_tokens=MAX_TOKENS, extra=READER_EXTRA
     )
@@ -141,6 +166,45 @@ def read_headlines(
     return out, reply.cost_usd
 
 
+def recent_events(db: str, ticker: str, *, today: date, days: int = REPEAT_DAYS) -> list[dict]:
+    """The events kept for `ticker` on the evenings of the last `days` days
+    (not today): what a new headline must not repeat."""
+    since = (today - timedelta(days=days)).isoformat()
+    with get_session(db) as session:
+        rows = session.exec(
+            select(WatchNews).where(
+                WatchNews.ticker == ticker,
+                WatchNews.event == True,  # noqa: E712
+                WatchNews.kind != "",
+                WatchNews.read_on >= since,
+                WatchNews.read_on < today.isoformat(),
+            )
+        ).all()
+        return [{"published": r.published, "title": r.title, "what": r.what} for r in rows]
+
+
+def last_run_day(db: str, *, today: date) -> date | None:
+    """The last evening before today the watch read anything."""
+    with get_session(db) as session:
+        row = session.exec(
+            select(WatchNews.read_on)
+            .where(WatchNews.read_on < today.isoformat())
+            .order_by(WatchNews.read_on.desc())  # ty: ignore[unresolved-attribute]
+            .limit(1)
+        ).first()
+    return date.fromisoformat(row) if row else None
+
+
+def is_repeat(item: dict[str, Any], recent: list[dict[str, str]]) -> bool:
+    """A headline whose words mostly match an event already emailed."""
+    title = item.get("title") or ""
+    return any(
+        similar(title, r["title"], threshold=REPEAT_SIMILARITY)
+        or similar(title, r["what"], threshold=REPEAT_SIMILARITY)
+        for r in recent
+    )
+
+
 def new_watch_events(
     client: OpenRouter,
     db: str,
@@ -151,17 +215,41 @@ def new_watch_events(
 ) -> list[dict[str, Any]]:
     """The watched companies' new events. `names` maps ticker -> company
     name. Stops quietly at the OpenRouter cap; one failing ticker never
-    stops the others."""
+    stops the others.
+
+    Three guards against the same news on consecutive evenings, beyond the
+    exact-headline key: a headline published before the last evening run
+    was already in that run's feed, so it is not new (Monday reaches back
+    to Friday); one whose words match an event emailed in the last
+    REPEAT_DAYS is dropped without a model call; and the model sees those
+    events, to drop a reworded repeat ("US authorizes SpaceX…" on the 25th,
+    "FCC conditionally approves SpaceX…" on the 27th)."""
     found: list[dict[str, Any]] = []
+    last = last_run_day(db, today=today)
     for ticker, name in names.items():
         items = fetch_events(name, today=today)
+        if last is not None:
+            items = [i for i in items if i["published"] is None or i["published"] >= last]
         keys = {_key(ticker, i["title"]): i for i in items}
         seen = _seen(db, list(keys))
         fresh = [i for k, i in keys.items() if k not in seen]
         if not fresh:
             continue
+        recent = recent_events(db, ticker, today=today)
+        repeats_of_old = [i for i in fresh if is_repeat(i, recent)]
+        to_read = [i for i in fresh if not is_repeat(i, recent)]
+        if repeats_of_old:
+            logger.info(
+                "Event watch %s: %d headline(s) repeat earlier news", ticker, len(repeats_of_old)
+            )
         try:
-            events, cost = read_headlines(client, ticker, name, fresh, model=model)
+            events, cost = (
+                read_headlines(
+                    client, ticker, name, to_read, model=model, recent=recent, today=today
+                )
+                if to_read
+                else ([], 0.0)
+            )
         except BudgetExceededError as e:
             logger.warning("Event watch: stopped at the OpenRouter cap (%s)", e)
             return found
