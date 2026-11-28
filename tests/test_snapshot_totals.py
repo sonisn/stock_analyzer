@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from stock_analyzer.cli.portfolio import snapshot_account_values
+from stock_analyzer.data.portfolio_values import snapshot_account_values
 from stock_analyzer.reporting.health import cash_net_of_sweep
 from stock_analyzer.reporting.performance import account_change_flows
 

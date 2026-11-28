@@ -2,7 +2,7 @@
 
 The weekly Saturday run (cli/filings.py) is fine for the universe; for a
 stock you own, a filing shouldn't wait up to a week. The after-close run
-(cli/portfolio.py --snapshot-only) checks each holding for filings from
+(cli/evening.py, `--snapshot-only`) checks each holding for filings from
 the last few days that haven't been read yet:
 
   - a new 10-Q/10-K/20-F is read on the reader model (GLM-5.3), stored

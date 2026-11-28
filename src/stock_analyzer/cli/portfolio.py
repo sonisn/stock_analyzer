@@ -1,19 +1,13 @@
-"""Portfolio analysis pipeline: SnapTrade holdings → analysis → email.
+"""The weekly portfolio email (Wednesday morning, scripts/crontab):
+SnapTrade holdings → analysis → email. The holdings are kept 6-12 months
+and more, and a daily email was mostly noise.
 
-The email goes out weekly (Wednesday morning, scripts/crontab): the
-holdings are kept 6-12 months and more, and a daily email was mostly
-noise. `--snapshot-only` runs every weekday after the close instead:
-the portfolio's value at the day's closes, no model calls, so the
-performance, vs-SPY and goal-pace history stays daily and a deposit is
-still told apart from a gain. It emails only on the rare day a holding
-falls far past its usual move, a written call nears its strike
-(reporting/drop_alert.py), or a holding files a 10-Q/10-K or a material
-8-K (reporting/filing_alert.py, read on GLM-5.3 the same evening).
+`--snapshot-only` is the evening job instead (cli/evening.py): the day's
+value at the closes and the rare alert, no Claude calls.
 """
 
 from __future__ import annotations
 
-import re
 from datetime import date, timedelta
 
 from dotenv import load_dotenv
@@ -30,10 +24,12 @@ from ..data.brokerage import (
     stale_account_notes,
 )
 from ..data.chart_img import fetch_charts
+from ..data.portfolio_values import closing_series, record_portfolio_snapshot, stored_totals
 from ..data.pricing import quotes_from_ticker_data, reconcile_prices
 from ..logging import get_logger
 from ..reporting.html import format_html
 from ..reporting.smtp import SmtpServer
+from .evening import snapshot_only
 
 # Caching is disabled. To re-enable for iterating on email format without
 # re-running data fetch + LLM:
@@ -425,75 +421,6 @@ def roll_ideas_for(
     return out
 
 
-def snapshot_account_values(
-    holdings: dict[str, list[dict]],
-    cash: dict[str, float],
-    *,
-    prices: dict[str, float] | None = None,
-    options: dict[str, float] | None = None,
-) -> dict[str, dict[str, float]]:
-    """{account label: {"value", "cash"[, "options"]}} for every account in
-    either feed. `cash` should already be net of a sweep held as a position
-    (`reporting.health.cash_net_of_sweep`); `options` is the market value of
-    open option positions, negative when written.
-
-    Every account is listed, including the empty ones: an account worth
-    nothing today still has to be known to have been there, or the day it
-    is funded reads as a gain."""
-    from ..reporting.health import aggregate_positions
-
-    out: dict[str, dict[str, float]] = {}
-    for label, items in holdings.items():
-        value = sum(p["value"] for p in aggregate_positions({label: items}, prices).values())
-        out[label] = {"value": round(value, 2), "cash": 0.0}
-    for label, amount in cash.items():
-        out.setdefault(label, {"value": 0.0, "cash": 0.0})["cash"] = round(float(amount), 2)
-    if options is not None:
-        # Written for every account, 0 included: a stored "options" key is
-        # how performance tells "measured, none open" from "not measured".
-        for label in out.keys() | options.keys():
-            entry = out.setdefault(label, {"value": 0.0, "cash": 0.0})
-            entry["options"] = round(float(options.get(label, 0.0)), 2)
-    return out
-
-
-def record_portfolio_snapshot(
-    settings: Settings,
-    holdings: dict[str, list[dict]],
-    *,
-    prices: dict[str, float] | None = None,
-) -> None:
-    """Today's total value — holdings, open options at their mark, and cash
-    not already counted as a sweep holding — for the portfolio-vs-SPY
-    comparison. Skipped, not guessed, when cash or options can't be read."""
-    from ..data.brokerage import fetch_account_cash, fetch_option_values
-    from ..db.repository import record_snapshot
-    from ..db.session import get_session
-    from ..reporting.health import aggregate_positions, cash_net_of_sweep
-
-    try:
-        raw_cash = fetch_account_cash()
-        if not raw_cash:
-            logger.warning("No cash balance readable — portfolio snapshot skipped today")
-            return
-        options = fetch_option_values()
-        if options is None:
-            logger.warning("Option positions unreadable — portfolio snapshot skipped today")
-            return
-        cash = cash_net_of_sweep(holdings, raw_cash)
-        value = sum(p["value"] for p in aggregate_positions(holdings, prices).values())
-        with get_session(settings.discover_db_path) as session:
-            record_snapshot(
-                session,
-                day=date.today().isoformat(),
-                holdings_value=value + sum(options.values()),
-                cash=sum(cash.values()),
-                accounts=snapshot_account_values(holdings, cash, prices=prices, options=options),
-            )
-    except Exception as e:  # noqa: BLE001
-        logger.warning("Could not record today's portfolio snapshot (%s)", e)
-
-
 def goal_pace_for(settings: Settings) -> dict:
     """The goal-pace line's numbers from the stored daily totals (today's
     included), or {} when no goal is set or nothing is stored."""
@@ -661,187 +588,6 @@ def _chart_cid(ticker: str) -> str:
     return "chart-" + ticker.replace(".", "-").replace("/", "-")
 
 
-def closing_series(tickers: list[str], *, today: date) -> dict[str, list[tuple[date, float]]]:
-    """{ticker: [(day, close), ...]} for ~4 months, from the bar store (one
-    batched download for whatever it lacks) — enough for a holding's usual
-    daily move as well as today's close."""
-    closes = yf_gateway.daily_closes(tickers, today - timedelta(days=130), what="snapshot")
-    return {
-        t.upper(): list(zip(c["date"].to_list(), c["Close"].to_list(), strict=True))
-        for t, c in closes.items()
-        if c.height
-    }
-
-
-def _thesis_checks(db: str, held: set[str]) -> list[dict]:
-    """The stored-pick thesis check for `held` (INTACT/WATCH/BROKEN/...)."""
-    from ..data.eps_revisions import batch_eps_revisions
-    from ..discover.tracking.thesis_tracker import check_theses, load_open_picks, thesis_report_data
-
-    picks = [p for p in load_open_picks(db) if p.ticker in held]
-    if not picks:
-        return []
-    revisions = batch_eps_revisions([p.ticker for p in picks])
-    return thesis_report_data(check_theses(picks, eps_revisions=revisions))
-
-
-def holding_filings(settings: Settings, tickers: list[str], *, today: date) -> list[dict]:
-    """The holdings' SEC filings not read yet, read now on the reader model
-    (reporting/filing_alert.py). [] without an OpenRouter key, or on any
-    failure — the price alerts still go out."""
-    from ..openrouter import client_from_settings
-    from ..reporting.filing_alert import new_holding_filings, summary_line
-
-    client = client_from_settings(settings)
-    if client is None or not settings.holding_filing_alerts:
-        return []
-    watched = frozenset(settings.event_watch_tickers)
-    try:
-        found = new_holding_filings(
-            client,
-            settings.discover_db_path,
-            # A watched company's filings count whether or not it is held.
-            [*tickers, *(t for t in watched if t not in tickers)],
-            today=today,
-            model=settings.openrouter_reader_model,
-            watched=watched,
-        )
-    except Exception as e:  # noqa: BLE001
-        logger.warning("Holding filing check failed (%s)", e)
-        return []
-    for item in found:
-        logger.info("New holding filing: %s", summary_line(item))
-    return found
-
-
-_FUND_TITLE = re.compile(r"\b(ETF|FUNDS?|INDEX)\b", re.IGNORECASE)
-
-# Holdings the press calls by another name than their SEC title: the title
-# found 6 TSM and 1 SpaceX headline(s) on 2026-11-20 where these found 17 and 28.
-_PRESS_NAME = {"TSM": "TSMC", "SPCX": "SpaceX"}
-
-
-def watched_companies(
-    settings: Settings, held: list[str], titles: dict[str, str]
-) -> dict[str, str]:
-    """{ticker: company name} for the news watch: EVENT_WATCH_TICKERS, then
-    (EVENT_WATCH_HOLDINGS) each holding that is a company — one with an SEC
-    company title that doesn't read as a fund. VOO, SPAXX and the like have
-    no company news worth an alert."""
-    out = {t: titles.get(t) or t for t in settings.event_watch_tickers}
-    if settings.event_watch_holdings:
-        for t in held:
-            title = titles.get(t)
-            if t not in out and title and not _FUND_TITLE.search(title):
-                out[t] = _PRESS_NAME.get(t, title)
-    return out
-
-
-def watch_events(settings: Settings, held: list[str], *, today: date) -> list[dict]:
-    """News events for the watched companies (watched_companies;
-    reporting/event_watch.py), read on OPENROUTER_NEWS_MODEL. [] when none
-    are watched, without an OpenRouter key, or on any failure — the other
-    alerts still go out."""
-    if not settings.event_watch_tickers and not settings.event_watch_holdings:
-        return []
-    from ..data.sec_edgar import load_ticker_titles
-    from ..openrouter import client_from_settings
-    from ..reporting.event_watch import new_watch_events
-
-    client = client_from_settings(settings)
-    if client is None:
-        return []
-    try:
-        names = watched_companies(settings, held, load_ticker_titles())
-        if not names:
-            return []
-        return new_watch_events(
-            client,
-            settings.discover_db_path,
-            names,
-            today=today,
-            model=settings.openrouter_news_model,
-        )
-    except Exception as e:  # noqa: BLE001
-        logger.warning("Event watch failed (%s)", e)
-        return []
-
-
-def holding_alerts(
-    settings: Settings,
-    tickers: list[str],
-    series: dict[str, list[tuple[date, float]]],
-    *,
-    today: date,
-    weights: dict[str, float] | None = None,
-) -> None:
-    """Email the day's unusual drops and covered calls nearing their strike
-    (reporting/drop_alert.py). Silent on an ordinary day. `weights` (percent
-    of the portfolio per ticker) only order and label the news groups."""
-    from ..data.brokerage import fetch_covered_call_obligations
-    from ..data.reference import profiles
-    from ..discover.ibd_ratings import SECTOR_ETFS, SEMIS_INDUSTRY
-    from ..reporting.drop_alert import add_context, build_alert, find_calls_near_strike, find_drops
-
-    drops = find_drops(
-        {t: series[t] for t in tickers if t in series},
-        today=today,
-        sigmas=settings.holding_alert_sigmas,
-    )
-    try:
-        calls = fetch_covered_call_obligations()
-    except Exception as e:  # noqa: BLE001
-        logger.warning("Covered calls unreadable for the alert check (%s)", e)
-        calls = {}
-    near = find_calls_near_strike(
-        calls, series, today=today, within_pct=settings.holding_alert_call_pct
-    )
-    if drops:
-        db = settings.discover_db_path
-        dropped = [d.ticker for d in drops]
-        sectors = profiles(dropped, db)
-        etf_for = {
-            t: "SMH"
-            if p.get("industry") == SEMIS_INDUSTRY
-            else SECTOR_ETFS.get(p.get("sector") or "")
-            for t, p in sectors.items()
-        }
-        etf_for = {t: e for t, e in etf_for.items() if e}
-        series = {**series, **closing_series(sorted(set(etf_for.values())), today=today)}
-        thesis = {c["ticker"]: c for c in _thesis_checks(db, set(dropped))}
-        add_context(drops, series, db=db, sectors=sectors, etf_for=etf_for, thesis=thesis)
-    filings = holding_filings(settings, tickers, today=today)
-    events = watch_events(settings, tickers, today=today)
-    day_moves = {
-        t: round((bars[-1][1] / bars[-2][1] - 1) * 100, 2)
-        for t, bars in series.items()
-        if t in tickers and len(bars) > 1 and bars[-1][0] == today and bars[-2][1]
-    }
-    alert = build_alert(
-        drops, near, filings, events, weights=weights, day_moves=day_moves, today=today
-    )
-    if alert is None:
-        logger.info("Holding alerts: nothing unusual today")
-        return
-    subject, body = alert
-    if not settings.email_to:
-        print(subject)
-        return
-    SmtpServer().send_email(settings.email_to, subject, body, content_type="html")
-    logger.info("Holding alert sent: %s", subject)
-
-
-def stored_totals(settings: Settings) -> list[tuple[date, float]]:
-    """[(day, total)] from portfolio_snapshots, oldest first."""
-    from ..db.repository import fetch_snapshots
-    from ..db.session import get_session
-
-    with get_session(settings.discover_db_path) as session:
-        return [
-            (date.fromisoformat(str(s.day)[:10]), float(s.total)) for s in fetch_snapshots(session)
-        ]
-
-
 def portfolio_drawdown_for(settings: Settings, *, today: date) -> dict:
     """The weekly email's drawdown line: {pct, loss, peak, peak_day, spy_pct},
     or {} when there is no history or the portfolio is near its high."""
@@ -879,119 +625,6 @@ def concentration_for(settings: Settings, health) -> dict:
         logger.warning("Concentration check unavailable (%s)", e)
         return {}
     return {**as_dict(result), "core_fund": settings.core_fund} if result is not None else {}
-
-
-def drawdown_alert(
-    settings: Settings,
-    holdings: dict[str, list[dict]],
-    *,
-    prices: dict[str, float],
-    today: date,
-) -> None:
-    """Email the evening the whole portfolio first falls another step below
-    its 1-year high (reporting/portfolio_drawdown.py). Silent otherwise."""
-    from ..discover.planning.concentration import as_dict, load_and_assess
-    from ..reporting.health import aggregate_positions
-    from ..reporting.portfolio_drawdown import (
-        attribution,
-        build_alert,
-        change_between,
-        drawdown,
-        latest_market,
-    )
-
-    if settings.portfolio_drawdown_alert_pct <= 0:
-        return
-    dd = drawdown(
-        stored_totals(settings),
-        threshold=settings.portfolio_drawdown_alert_pct,
-        step=settings.portfolio_drawdown_step_pct,
-    )
-    if dd is None or dd.day != today or not dd.is_new_step:
-        if dd is not None:
-            logger.info(
-                "Portfolio %.1f%% below its %s high — no new alert step", dd.pct, dd.peak_day
-            )
-        return
-    positions = aggregate_positions(holdings, prices)
-    units = {t: float(p["units"]) for t, p in positions.items() if p.get("units")}
-    values = {t: float(p["value"]) for t, p in positions.items() if p.get("value")}
-    closes = yf_gateway.daily_closes(
-        [*units, "SPY"], dd.peak_day - timedelta(days=7), what="drawdown_alert"
-    )
-    series = {
-        t.upper(): list(zip(c["date"].to_list(), c["Close"].to_list(), strict=True))
-        for t, c in closes.items()
-        if c.height
-    }
-    conc = load_and_assess(values, total=dd.total, settings=settings)
-    subject, body = build_alert(
-        dd,
-        spy_pct=change_between(series.get("SPY") or [], dd.peak_day, dd.day),
-        movers=attribution(units, series, dd.peak_day, dd.day),
-        concentration=as_dict(conc) if conc is not None else None,
-        market=latest_market(settings.discover_db_path),
-        core_fund=settings.core_fund,
-    )
-    if not settings.email_to:
-        print(subject)
-        return
-    SmtpServer().send_email(settings.email_to, subject, body, content_type="html")
-    logger.info("Drawdown alert sent: %s", subject)
-
-
-def portfolio_weights(holdings: dict[str, list[dict]], prices: dict[str, float]) -> dict:
-    """{ticker: percent of the portfolio's position value}, {} on any gap."""
-    from ..reporting.health import aggregate_positions
-
-    try:
-        values = {
-            t: float(p["value"])
-            for t, p in aggregate_positions(holdings, prices).items()
-            if p.get("value")
-        }
-    except Exception as e:  # noqa: BLE001 — only orders the news groups
-        logger.info("Position weights unavailable for the alert (%s)", e)
-        return {}
-    total = sum(v for v in values.values() if v > 0)
-    return {t: round(v / total * 100, 2) for t, v in values.items()} if total else {}
-
-
-def snapshot_only(settings: Settings, *, today: date) -> None:
-    """Record today's portfolio value at the closing prices, then check for
-    an unusual drop worth an email. No model calls."""
-    holdings = fetch_portfolio_holdings()
-    tickers, _ = listed_tickers(holdings)
-    series = closing_series([*tickers, "SPY"], today=today)
-    quotes = {t: bars[-1][1] for t, bars in series.items() if t in tickers}
-    prev_closes = {t: bars[-2][1] for t, bars in series.items() if t in tickers and len(bars) > 1}
-    prices, notes = reconcile_prices(holdings, quotes, prev_closes=prev_closes)
-    for note in notes:
-        logger.info("Snapshot price note: %s", note)
-    record_portfolio_snapshot(settings, holdings, prices=prices)
-    logger.info("Portfolio snapshot recorded for %s (%d holdings)", today, len(tickers))
-    # The day's closes for grading. The dashboard runs before they are
-    # final (4:15 PM, 6:00 AM), so this evening job is the one that keeps
-    # the record.
-    try:
-        from ..data.price_record import record_prices, record_tickers
-
-        db = settings.discover_db_path
-        record_prices(db, record_tickers(db, tickers), today=today)
-    except Exception as e:  # noqa: BLE001 — the snapshot is already stored
-        logger.warning("Price record failed (%s)", e)
-    try:
-        drawdown_alert(settings, holdings, prices=prices, today=today)
-    except Exception as e:  # noqa: BLE001 — the snapshot is already stored
-        logger.warning("Portfolio drawdown check failed (%s)", e)
-    if not settings.holding_alerts:
-        return
-    try:
-        holding_alerts(
-            settings, tickers, series, today=today, weights=portfolio_weights(holdings, prices)
-        )
-    except Exception as e:  # noqa: BLE001 — the snapshot is already stored
-        logger.warning("Holding alert check failed (%s)", e)
 
 
 def main() -> None:

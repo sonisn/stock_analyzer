@@ -1,7 +1,7 @@
 """Company events for the watched stocks (EVENT_WATCH_TICKERS), in the
 evening holding alert: a new customer, an approval, a contract, a denial.
 
-Each evening (cli/portfolio.holding_alerts) for every watched ticker:
+Each evening (cli/evening.holding_alerts) for every watched ticker:
   1. the last few days of Google News headlines naming the company that
      look like an event (data/event_news.looks_like_event);
   2. the ones not seen before are read in ONE call on the bulk open model

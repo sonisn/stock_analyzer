@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from stock_analyzer.cli.portfolio import snapshot_account_values
+from stock_analyzer.data.portfolio_values import snapshot_account_values
 from stock_analyzer.data import transactions
 from stock_analyzer.db.repository import fetch_snapshots, record_snapshot, snapshot_accounts
 from stock_analyzer.db.session import get_session

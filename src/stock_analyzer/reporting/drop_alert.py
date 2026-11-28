@@ -1,6 +1,6 @@
 """Holding alerts between the weekly emails: the rare days worth a look.
 
-Run from the silent after-close snapshot (cli/portfolio.py --snapshot-only).
+Run from the silent after-close snapshot (cli/evening.py, `--snapshot-only`).
 Two price triggers, both from the day's closes, no model calls — plus a
 held stock's new SEC filings (reporting/filing_alert.py), in the same
 email:

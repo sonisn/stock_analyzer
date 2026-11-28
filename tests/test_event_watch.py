@@ -168,7 +168,7 @@ def test_unreadable_reply_leaves_headlines_for_tomorrow(tmp_path, monkeypatch):
 def test_watched_companies_add_held_companies_not_funds():
     from types import SimpleNamespace
 
-    from stock_analyzer.cli.portfolio import watched_companies
+    from stock_analyzer.cli.evening import watched_companies
 
     titles = {
         "OKLO": "Oklo Inc.",
