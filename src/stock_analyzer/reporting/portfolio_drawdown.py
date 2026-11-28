@@ -129,7 +129,7 @@ def build_alert(
     core_fund: str,
 ) -> tuple[str, str]:
     """(subject, html body)."""
-    from .email_kit import RED, card, note, page, pill, section_title
+    from ..email_kit import RED, card, note, page, pill, section_title
 
     subject = f"Portfolio down {dd.pct:.0f}% from its high ({_money(-dd.loss)})"
     p = [

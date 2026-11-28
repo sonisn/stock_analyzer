@@ -1,6 +1,6 @@
 from datetime import date
 
-from stock_analyzer.reporting import email_kit as kit
+from stock_analyzer import email_kit as kit
 from stock_analyzer.reporting.html import report_page
 
 

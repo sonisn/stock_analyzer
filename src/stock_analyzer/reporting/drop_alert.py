@@ -187,7 +187,7 @@ def build_alert(
 
     Order: what may need a decision first (drops, calls near a strike, SEC
     filings), then the news."""
-    from .email_kit import AMBER, BLUE, RED, card, note, page, pill, section_title
+    from ..email_kit import AMBER, BLUE, RED, card, note, page, pill, section_title
     from .filing_alert import filing_block, subject_part
     from .news_digest import PRIORITY_STYLE, group_by_stock, render_news, subject_news
 

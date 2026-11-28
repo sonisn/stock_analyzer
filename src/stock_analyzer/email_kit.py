@@ -7,9 +7,9 @@ So the shell's look is inline styles on a wrapper <div>, layout that must
 sit side by side is a table, and `css` (class rules for a long report like
 the weekly email) rides along in <style> for the clients that keep it.
 
-The discover/rebalance report (discover/reports/report_html.py) is a
-document of its own with its own palette, and plain-text emails (the job
-failure alert, the model review) stay plain text.
+The discover/rebalance report (discover/reports/report_html.py) uses the
+shell too, with its own class rules for charts and cards; plain-text emails
+(the job failure alert, the model review) stay plain text.
 """
 
 from __future__ import annotations
@@ -97,6 +97,7 @@ def page(
     day: date | None = None,
     css: str = "",
     boxed: bool = True,
+    max_width: int = 720,
 ) -> str:
     """A whole email. `boxed` puts the body on one white panel (a report);
     unboxed, the body's own cards sit on the grey backdrop (an alert)."""
@@ -112,7 +113,7 @@ def page(
         f"<title>{esc(title)}</title>"
         + (f"<style>{css}</style>" if css else "")
         + f"</head><body style='margin:0;padding:0;background:{BACKDROP}'>"
-        f'<div style="font-family:{FONT};max-width:720px;margin:0 auto;'
+        f'<div style="font-family:{FONT};max-width:{max_width}px;margin:0 auto;'
         f"padding:8px 14px 28px;color:{INK};font-size:14px;line-height:1.5;"
         f'background:{BACKDROP}">'
         + header(title, kicker=kicker, chips=chips, day=day)

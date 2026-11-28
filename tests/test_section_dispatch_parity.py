@@ -130,7 +130,7 @@ def test_every_section_kind_renders_in_both_html_and_pdf():
     """Each kind must produce non-empty HTML AND a valid PDF. This catches
     the canonical 'forgot to wire dispatch' bug — without it, you'd only
     notice by eyeballing a real run."""
-    body_open, body_close = "<body>", "</body>"
+    empty_page = render_html_email([], {})
     for kind, fields in _FIXTURES.items():
         section = Section(kind=kind, **fields)  # ty: ignore[invalid-argument-type]
         # Provide a CID + chart bytes so `image` kind has something to draw.
@@ -138,10 +138,9 @@ def test_every_section_kind_renders_in_both_html_and_pdf():
         chart_bytes = {"NVDA": b"\x89PNG\r\n\x1a\n"} if kind == "image" else {}
 
         html_out = render_html_email([section], cids)
-        between = html_out[
-            html_out.index(body_open) + len(body_open) : html_out.index(body_close)
-        ].strip()
-        assert between, (
+        # The shared page shell always has a header, so "rendered" means the
+        # section added something to the empty page.
+        assert html_out != empty_page, (
             f"HTML renderer produced empty body for kind={kind!r} — "
             f"likely missing dispatch case in render_html_email."
         )

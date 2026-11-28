@@ -6,8 +6,8 @@ import html
 import re
 from datetime import date
 
+from ..email_kit import page
 from ..schemas.reports import TickerSection
-from .email_kit import page
 
 TICKER_HEADER_RE = re.compile(r"^([A-Z][A-Z0-9.\-]{0,9})\s+-\s+(.+)$")
 LABEL_LINE_RE = re.compile(r"^([A-Z][A-Za-z/0-9 &-]+):\s*(.*)$")

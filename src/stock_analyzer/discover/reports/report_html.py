@@ -17,6 +17,7 @@ from collections.abc import Callable
 from datetime import date
 from typing import Any
 
+from ...email_kit import page
 from ...schemas.reports import Section
 from .report_sections import (
     FRAGILITY_COLORS,
@@ -32,10 +33,9 @@ from .report_sections import (
 )
 from .target_bar import analyst_target_html
 
-_HTML_HEAD = """<!DOCTYPE html><html><head><meta charset='utf-8'><style>
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-     max-width:820px;margin:24px auto;padding:0 16px;color:#1f2937;
-     font-size:14px;line-height:1.55;background:#fafbfc}
+# Class rules for the report's own blocks; the page shell (font, width,
+# backdrop, header) is reporting/email_kit.page, shared by every email.
+_REPORT_CSS = """
 h1{font-size:24px;margin-bottom:4px;color:#111827}
 h2{font-size:18px;margin-top:32px;color:#111827;
    border-bottom:2px solid #e5e7eb;padding-bottom:6px}
@@ -77,7 +77,7 @@ hr{border:none;border-top:1px dashed #d1d5db;margin:24px 0}
 .pie-legend ul{margin:0;padding:0}
 .legend-swatch{display:inline-block;width:12px;height:12px;border-radius:2px;
                margin-right:8px;flex-shrink:0}
-</style></head><body>"""
+"""
 
 
 def _badge_html(label: str) -> str:
@@ -1036,13 +1036,24 @@ def _render_premium_deployment(data: dict) -> str:
 
 
 def render_html_email(sections: list[Section], chart_cids: dict[str, str]) -> str:
-    parts: list[str] = [_HTML_HEAD]
+    """The report as one email. A leading level-1 heading becomes the shared
+    header's title rather than a second heading under it."""
+    title = "Stock analyzer report"
+    if sections and sections[0].kind == "heading" and sections[0].level == 1:
+        title, sections = sections[0].text, sections[1:]
+    parts: list[str] = []
     for s in sections:
         render = _HTML_SECTION_RENDERERS.get(s.kind)
         if render is not None:
             parts.append(render(s, chart_cids))
-    parts.append("</body></html>")
-    return "".join(parts)
+    return page(
+        title,
+        "".join(parts),
+        kicker="Stock analyzer",
+        day=date.today(),
+        css=_REPORT_CSS,
+        max_width=820,
+    )
 
 
 def _image_html(s: Section, chart_cids: dict[str, str]) -> str:

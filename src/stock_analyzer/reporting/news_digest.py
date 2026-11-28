@@ -27,7 +27,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from .email_kit import (
+from ..email_kit import (
     AMBER,
     BLUE,
     GREEN,
