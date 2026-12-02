@@ -9,7 +9,8 @@ the weekly email) rides along in <style> for the clients that keep it.
 
 The discover/rebalance report (discover/reports/report_html.py) uses the
 shell too, with its own class rules for charts and cards; plain-text emails
-(the job failure alert, the model review) stay plain text.
+(the job failure alert) stay plain text; the model review is HTML around
+monospace blocks.
 """
 
 from __future__ import annotations
