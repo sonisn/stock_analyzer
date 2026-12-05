@@ -805,3 +805,5 @@ class WatchNews(SQLModel, table=True):
     direction: str = ""  # positive / negative / mixed
     materiality: int = 0  # the model's 1-5 rating; 0 = not an event (or before 2026-11-28)
     also_sources: str = ""  # other outlets with the same event, comma-separated
+    story: str = ""  # the model's short label for the story, e.g. "Tesla-SpaceX merger"
+    followup: bool = False  # a new fact on a story emailed on an earlier evening

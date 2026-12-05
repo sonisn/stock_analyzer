@@ -12,7 +12,11 @@ without another model call:
     one that can break a thesis), how many outlets carried it, and whether
     the source is a wire, a major paper or an agency;
   * near-identical headlines the model did not group are merged (the same
-    story from two outlets on different evenings' feeds);
+    story from two outlets on different evenings' feeds), and so are a
+    stock's events the model gave the same story label;
+  * an update on a story already emailed on an earlier evening (the
+    merger talks, the CEO probe) is condensed to one line, unless the model
+    rated what is new in it a 5;
   * events are grouped per stock, and stocks ordered by their most
     important event, then how much news they had, then position size.
 
@@ -58,6 +62,8 @@ KIND_WEIGHT = {
 }
 DIRECTION_WEIGHT = {"negative": 2, "mixed": 1, "positive": 0}
 HIGH, MEDIUM = 7, 4  # score thresholds for the priority labels
+FULL_UPDATE = 5  # an update on an emailed story is shown in full only at this materiality
+UPDATE_PENALTY = 3  # condensed updates sort after the night's new stories
 
 # Wires, major papers and agencies: a story from one of these is more
 # likely to be the event itself than a rewrite of it.
@@ -97,6 +103,17 @@ def priority(score: int) -> str:
     return "high" if score >= HIGH else "medium" if score >= MEDIUM else "low"
 
 
+def condensed_update(event: dict[str, Any]) -> bool:
+    """An update on a story already emailed, with nothing decisive in it."""
+    return bool(event.get("update")) and int(event.get("materiality") or 0) < FULL_UPDATE
+
+
+def _same_story(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    sa = re.sub(r"[^a-z0-9]+", " ", (a.get("story") or "").lower()).strip()
+    sb = re.sub(r"[^a-z0-9]+", " ", (b.get("story") or "").lower()).strip()
+    return bool(sa) and sa == sb
+
+
 def _words(text: str) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) > 2 and w not in _STOP}
 
@@ -114,7 +131,14 @@ def merge_near_duplicates(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     higher-scored one's `also`. Returned best first."""
     kept: list[dict[str, Any]] = []
     for e in sorted(events, key=score_event, reverse=True):
-        twin = next((k for k in kept if similar(k.get("title") or "", e.get("title") or "")), None)
+        twin = next(
+            (
+                k
+                for k in kept
+                if similar(k.get("title") or "", e.get("title") or "") or _same_story(k, e)
+            ),
+            None,
+        )
         if twin is None:
             kept.append({**e, "also": list(e.get("also") or [])})
         else:
@@ -157,8 +181,11 @@ def group_by_stock(
         merged = []
         for e in merge_near_duplicates(evs):
             s = score_event(e)
-            merged.append({**e, "score": s, "priority": priority(s)})
-        merged.sort(key=lambda e: e["score"], reverse=True)
+            if condensed_update(e):
+                merged.append({**e, "score": s - UPDATE_PENALTY, "priority": "low"})
+            else:
+                merged.append({**e, "score": s, "priority": priority(s)})
+        merged.sort(key=lambda e: (e["priority"] != "low", e["score"]), reverse=True)
         groups.append(StockNews(ticker, merged, weights.get(ticker), day_moves.get(ticker)))
     groups.sort(
         key=lambda g: (
@@ -232,9 +259,10 @@ def _event_full(e: dict[str, Any]) -> str:
 
 
 def _event_line(e: dict[str, Any]) -> str:
+    label = f"update · {e['story']}" if e.get("update") and e.get("story") else e["kind"]
     return (
         f"<li style='margin:3px 0'>{_arrow(e.get('direction') or '')} "
-        f"<span style='color:{MUTED}'>{esc(e['kind'])}:</span> "
+        f"<span style='color:{MUTED}'>{esc(label)}:</span> "
         f"<a href='{esc(e.get('url'))}' style='color:#374151;text-decoration:none'>"
         f"{esc(e.get('what') or e.get('title'))}</a> "
         f"<span style='color:{MUTED};font-size:11px'>({esc(e.get('source'))})</span></li>"
@@ -322,6 +350,7 @@ def render_news(groups: list[StockNews]) -> str:
 
 __all__ = [
     "StockNews",
+    "condensed_update",
     "group_by_stock",
     "merge_near_duplicates",
     "priority",

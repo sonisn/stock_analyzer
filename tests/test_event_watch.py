@@ -263,3 +263,60 @@ def test_minor_events_are_read_but_not_sent_and_ratings_are_stored(tmp_path, mon
 def test_a_missing_rating_never_silences_the_watch():
     assert ew._materiality(None) == ew.MIN_MATERIALITY
     assert ew._materiality("9") == 5 and ew._materiality(0) == 1
+
+
+def test_a_story_under_another_stock_is_not_sent_twice(tmp_path, monkeypatch):
+    """Tonight SPCX's feed carries the merger and so does TSLA's: TSLA's
+    copy is a repeat and never reaches the model; the earlier evening's
+    SPCX event naming Tesla is shown to TSLA's reader as already reported."""
+    from stock_analyzer.db.session import get_session
+    from stock_analyzer.db.tables import WatchNews
+
+    db = str(tmp_path / "t.db")
+    with get_session(db) as s:
+        s.add(WatchNews(key="k1", ticker="SPCX", published="2026-10-09", read_on="2026-10-09",
+                        title="SpaceX and Tesla close in on merger", event=True, kind="other",
+                        what="SpaceX and Tesla are closing in on a merger.",
+                        story="Tesla-SpaceX merger"))  # fmt: skip
+        s.commit()
+    feed = """<?xml version="1.0"?><rss><channel>
+<item><title>Tesla and SpaceX committees aim to finalize merger by Christmas - CNBC</title>
+ <link>https://news.google.com/m</link><pubDate>Mon, 12 Oct 2026 12:00:00 GMT</pubDate>
+ <source url="https://cnbc.com">CNBC</source></item>
+<item><title>Tesla signs supply agreement with Ohio plant - Reuters</title>
+ <link>https://news.google.com/o</link><pubDate>Mon, 12 Oct 2026 13:00:00 GMT</pubDate>
+ <source url="https://reuters.com">Reuters</source></item>
+</channel></rss>"""
+    _feed(monkeypatch, feed)
+    spcx = {"events": [{"i": 1, "kind": "other", "direction": "positive", "materiality": 4,
+                        "story": "Tesla-SpaceX merger", "update": False,
+                        "what": "Tesla and SpaceX committees aim to finalize a merger by Christmas.",
+                        "why": "A merger."}]}  # fmt: skip
+    tsla = {"events": [{"i": 1, "kind": "milestone", "direction": "positive", "materiality": 3,
+                        "story": "Ohio factory", "what": "Tesla opened an Ohio factory.",
+                        "why": "Capacity."}]}  # fmt: skip
+    c = _client(tmp_path, [(json.dumps(spcx), 0.0005), (json.dumps(tsla), 0.0005)])
+    c.db_path = db
+    got = ew.new_watch_events(
+        c, db, {"SPCX": "SpaceX", "TSLA": "Tesla, Inc."}, today=TODAY, model="z-ai/m"
+    )
+    assert [(e["ticker"], e["story"]) for e in got] == [
+        ("SPCX", "Tesla-SpaceX merger"),
+        ("TSLA", "Ohio factory"),
+    ]
+    # SPCX's story label matches the one reported earlier: an update.
+    assert got[0]["update"] is True
+    sent = c._http.bodies[1]["messages"][1]["content"]  # ty: ignore[unresolved-attribute]
+    assert "(Tesla-SpaceX merger) SpaceX and Tesla are closing in" in sent
+    assert "Christmas" not in sent.split("Headlines:")[1]  # TSLA's copy dropped as a repeat
+
+
+def test_about_picks_events_naming_the_company():
+    events = [
+        {"ticker": "SPCX", "title": "Tesla and SpaceX merger talks", "what": ""},
+        {"ticker": "NVDA", "title": "Nvidia earnings", "what": ""},
+        {"ticker": "TSLA", "title": "Cybercab launch", "what": ""},
+        {"ticker": "GOOGL", "title": "Alphabet stake in TSLA rival", "what": ""},
+    ]
+    got = [e["ticker"] for e in ew.about(events, "TSLA", "Tesla, Inc.")]
+    assert got == ["SPCX", "TSLA", "GOOGL"]

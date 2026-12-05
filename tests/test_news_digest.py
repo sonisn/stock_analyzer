@@ -77,3 +77,24 @@ def test_materiality_moves_the_score_around_its_middle():
     base = score_event(_ev("A", "milestone"))
     assert score_event({**_ev("A", "milestone"), "materiality": 5}) == base + 2
     assert score_event({**_ev("A", "milestone"), "materiality": 3}) == base
+
+
+def test_updates_on_an_emailed_story_are_condensed_unless_decisive():
+    new = _ev("NVDA", "customer", title="Nvidia wins a big cloud order")
+    probe = {**_ev("NVDA", "legal", "negative", "Senators question Nvidia accounting"),
+             "story": "Huang probe", "update": True, "materiality": 3}  # fmt: skip
+    again = {**_ev("NVDA", "legal", "negative", "Huang returns to Capitol Hill"),
+             "story": "Huang probe", "update": True, "materiality": 4}  # fmt: skip
+    subpoena = {**_ev("NVDA", "legal", "negative", "Nvidia subpoenaed by DOJ"),
+                "story": "DOJ chip case", "update": True, "materiality": 5}  # fmt: skip
+    (g,) = group_by_stock([probe, again, new, subpoena])
+    # The two probe updates fold into one line, below the night's new stories.
+    assert [(e["title"], e["priority"]) for e in g.events][-1] == (
+        "Huang returns to Capitol Hill",
+        "low",
+    )
+    assert len(g.events) == 3
+    assert g.events[0]["title"] == "Nvidia subpoenaed by DOJ"  # a 5 stays in full
+    alert = build_alert([], [], [], [probe, again, new, subpoena])
+    assert alert is not None
+    assert "update · Huang probe:" in alert[1]

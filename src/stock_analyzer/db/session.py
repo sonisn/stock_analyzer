@@ -83,6 +83,9 @@ _LEGACY_MIGRATIONS: tuple[tuple[str, str], ...] = (
     ("watch_news", "ALTER TABLE watch_news ADD COLUMN direction TEXT NOT NULL DEFAULT ''"),
     ("watch_news", "ALTER TABLE watch_news ADD COLUMN materiality INTEGER NOT NULL DEFAULT 0"),
     ("watch_news", "ALTER TABLE watch_news ADD COLUMN also_sources TEXT NOT NULL DEFAULT ''"),
+    # Story labels, so a running story's follow-ups are condensed (2026-12-05).
+    ("watch_news", "ALTER TABLE watch_news ADD COLUMN story TEXT NOT NULL DEFAULT ''"),
+    ("watch_news", "ALTER TABLE watch_news ADD COLUMN followup BOOLEAN NOT NULL DEFAULT 0"),
 )
 
 

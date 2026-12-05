@@ -28,7 +28,7 @@ from typing import Any
 from sqlmodel import select
 
 from ..agents.filing_reader import READER_EXTRA
-from ..data.event_news import fetch_events
+from ..data.event_news import company_query, fetch_events
 from ..db.session import get_session
 from ..db.tables import WatchNews
 from ..logging import get_logger
@@ -78,6 +78,8 @@ Return ONE JSON object, no prose:
   "kind": "{"|".join(KINDS)}",
   "direction": "positive|negative|mixed",
   "materiality": <1-5>,
+  "story": "<=5 words naming the story, e.g. Tesla-SpaceX merger",
+  "update": <true when it continues a story under "Already reported">,
   "what": "<=25 words: what happened, from the headline",
   "why": "<=30 words: why it could matter to the business over years"}}]}}
 Materiality, for a 3-5 year holder: 5 could change the long-term case
@@ -90,6 +92,11 @@ Drop a headline that reports the same event as one listed under "Already
 reported" (another outlet, new wording, a follow-up with no new fact), or
 that recaps an event from before the last few days (an earlier quarter's
 results, an old deal resurfacing in a new article).
+
+A headline with a genuinely new fact on a story already reported (a merger
+price agreed, a probe turned into charges) is kept with "update": true and
+that story's label copied exactly into "story". Rate an update's
+materiality by what is new in it, not by the story as a whole.
 
 Return {{"events": []}} when nothing qualifies."""
 
@@ -132,7 +139,10 @@ def read_headlines(
         prompt += f"Today: {today.isoformat()}\n"
     if recent:
         prompt += "\nAlready reported (do not repeat):\n" + "\n".join(
-            f"- [{r['published'] or '?'}] {r['what'] or r['title']}" for r in recent
+            f"- [{r['published'] or '?'}]"
+            + (f" ({r['story']})" if r.get("story") else "")
+            + f" {r['what'] or r['title']}"
+            for r in recent
         )
         prompt += "\n"
     prompt += "\nHeadlines:\n" + "\n".join(lines)
@@ -172,6 +182,8 @@ def read_headlines(
                 "what": str(e.get("what") or "")[:300],
                 "why": str(e.get("why") or "")[:300],
                 "materiality": _materiality(e.get("materiality")),
+                "story": str(e.get("story") or "")[:80],
+                "update": _is_update(e, recent or []),
                 "also": also,
             }
         )
@@ -179,6 +191,19 @@ def read_headlines(
     if len(kept) < len(out):
         logger.info("Event watch %s: %d minor event(s) not shown", ticker, len(out) - len(kept))
     return kept, reply.cost_usd
+
+
+def _story_key(story: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", story.lower()).strip()
+
+
+def _is_update(e: dict[str, Any], recent: list[dict[str, str]]) -> bool:
+    """The model's "update" flag, or its story label matching one already
+    reported (a model that copies the label but forgets the flag)."""
+    if e.get("update") is True:
+        return True
+    key = _story_key(str(e.get("story") or ""))
+    return bool(key) and any(_story_key(r.get("story") or "") == key for r in recent)
 
 
 def _materiality(v: Any) -> int:
@@ -190,21 +215,52 @@ def _materiality(v: Any) -> int:
         return MIN_MATERIALITY
 
 
-def recent_events(db: str, ticker: str, *, today: date, days: int = REPEAT_DAYS) -> list[dict]:
-    """The events kept for `ticker` on the evenings of the last `days` days
-    (not today): what a new headline must not repeat."""
+def kept_events(db: str, *, today: date, days: int = REPEAT_DAYS) -> list[dict[str, str]]:
+    """Every company's events kept on the evenings of the last `days` days
+    (not today)."""
     since = (today - timedelta(days=days)).isoformat()
     with get_session(db) as session:
         rows = session.exec(
             select(WatchNews).where(
-                WatchNews.ticker == ticker,
                 WatchNews.event == True,  # noqa: E712
                 WatchNews.kind != "",
                 WatchNews.read_on >= since,
                 WatchNews.read_on < today.isoformat(),
             )
         ).all()
-        return [{"published": r.published, "title": r.title, "what": r.what} for r in rows]
+        return [
+            {
+                "ticker": r.ticker,
+                "published": r.published,
+                "title": r.title,
+                "what": r.what,
+                "story": r.story,
+            }
+            for r in rows
+        ]
+
+
+def about(events: list[dict[str, str]], ticker: str, name: str) -> list[dict[str, str]]:
+    """The events filed under `ticker`, and those under another stock that
+    name this company: the Tesla-SpaceX merger reported under SPCX is
+    already reported for TSLA."""
+    short = company_query(name).strip('"').lower()
+    word = re.compile(rf"\b{re.escape(short)}\b") if short else None
+    tick = re.compile(rf"\b{re.escape(ticker)}\b")
+
+    def names_it(e: dict[str, str]) -> bool:
+        text = f"{e.get('title') or ''} {e.get('what') or ''}"
+        return bool(tick.search(text) or (word and word.search(text.lower())))
+
+    return [e for e in events if e.get("ticker") == ticker or names_it(e)]
+
+
+def recent_events(
+    db: str, ticker: str, *, today: date, days: int = REPEAT_DAYS, name: str = ""
+) -> list[dict]:
+    """The events already emailed about `ticker` in the last `days` days:
+    what a new headline must not repeat."""
+    return about(kept_events(db, today=today, days=days), ticker, name or ticker)
 
 
 def last_run_day(db: str, *, today: date) -> date | None:
@@ -247,9 +303,18 @@ def new_watch_events(
     to Friday); one whose words match an event emailed in the last
     REPEAT_DAYS is dropped without a model call; and the model sees those
     events, to drop a reworded repeat ("US authorizes SpaceX…" on the 25th,
-    "FCC conditionally approves SpaceX…" on the 27th)."""
+    "FCC conditionally approves SpaceX…" on the 27th).
+
+    "Earlier events" are every stock's that name this company, plus those
+    already found tonight under another stock: the Tesla-SpaceX merger,
+    Bloom's SpaceX order and Nvidia's SpaceX platform each went out under
+    two stocks (Nov 30-Dec 4). And the model labels each event's story and
+    flags an update on one already reported, which the email condenses
+    (news_digest.condensed_update): the merger talks and the Nvidia CEO
+    probe brought a reworded follow-up every evening."""
     found: list[dict[str, Any]] = []
     last = last_run_day(db, today=today)
+    earlier = kept_events(db, today=today)
     for ticker, name in names.items():
         items = fetch_events(name, today=today)
         if last is not None:
@@ -259,9 +324,18 @@ def new_watch_events(
         fresh = [i for k, i in keys.items() if k not in seen]
         if not fresh:
             continue
-        recent = recent_events(db, ticker, today=today)
-        repeats_of_old = [i for i in fresh if is_repeat(i, recent)]
-        to_read = [i for i in fresh if not is_repeat(i, recent)]
+        # Earlier evenings' events about this company, and tonight's so far
+        # under any stock: the same story is sent once, under one stock.
+        recent = about(earlier, ticker, name)
+        tonight = [
+            {"ticker": e["ticker"], "published": e["published"].isoformat() if e["published"] else "",
+             "title": e["title"], "what": e["what"], "story": e["story"]}
+            for e in found
+        ]  # fmt: skip
+        recent += about(tonight, ticker, name)
+        seen_words = recent + [t for t in tonight if t not in recent]
+        repeats_of_old = [i for i in fresh if is_repeat(i, seen_words)]
+        to_read = [i for i in fresh if not is_repeat(i, seen_words)]
         if repeats_of_old:
             logger.info(
                 "Event watch %s: %d headline(s) repeat earlier news", ticker, len(repeats_of_old)
@@ -302,6 +376,8 @@ def new_watch_events(
                         direction=e["direction"] if e else "",
                         materiality=e["materiality"] if e else 0,
                         also_sources=", ".join(a["source"] for a in e["also"]) if e else "",
+                        story=e["story"] if e else "",
+                        followup=bool(e and e["update"]),
                     )
                 )
         logger.info(
