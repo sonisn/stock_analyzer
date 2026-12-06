@@ -30,6 +30,9 @@
 0    15,16   1    *         *    NY_AT=11:00 /home/sonisnehal/stock_analyzer/scripts/run_model_review.sh
 # 9:35 AM NY, days 1-7 of Jan/Apr/Jul/Oct: quarterly review (acts only on the quarter's first trading day).
 35   13,14   1-7  1,4,7,10  *    NY_AT=09:35 /home/sonisnehal/stock_analyzer/scripts/run_quarterly_review.sh
+# 10:00 AM NY, first Saturday of Jan/Apr/Jul/Oct: rebalance plan, emailed (the script
+# lets only the Saturday through; paid model calls, capped at $10 a run).
+0    14,15   1-7  1,4,7,10  *    NY_AT=10:00 /home/sonisnehal/stock_analyzer/scripts/run_rebalance.sh
 # 8:40 AM NY, Dec 1-7: year-end tax planner (acts only on December's first trading day).
 40   12,13   1-7  12        *    NY_AT=08:40 /home/sonisnehal/stock_analyzer/scripts/run_tax_planner.sh
 # 10:00 PM NY, weekdays (UTC Tue-Sat): earnings standouts + forecast snapshot + insider buying
@@ -42,3 +45,6 @@
 0    0,1     *    *         1    NY_AT=20:00 /home/sonisnehal/stock_analyzer/scripts/run_doctor.sh
 # 2:00 AM NY, nightly: database backup to ~/.stock_analyzer/backups (keeps 14).
 0    6,7     *    *         *    NY_AT=02:00 /home/sonisnehal/stock_analyzer/scripts/run_backup.sh
+
+# After a reboot, run the jobs missed while the machine was down (ops catch-up).
+@reboot /home/sonisnehal/stock_analyzer/scripts/run_catch_up.sh
