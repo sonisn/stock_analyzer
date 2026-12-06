@@ -17,6 +17,7 @@ Score budget — max 100 points, plus whatever the caller adds as a theme
 bonus:
   45 pts fundamentals  (growth, FCF yield, margins, debt), plus up to
                         +8 / -3 for contracted-book growth where tagged
+                        and +4 for an insider buying cluster
   45 pts trend         (RS, entry zone, volume, weekly RSI, EPS revisions)
   10 pts conviction    (media mention count, source diversity)
 
@@ -330,6 +331,18 @@ FILING_FLAG_POINTS = {"going_concern": -8.0, "material_weakness": -4.0, "restate
 FILING_FLAG_FLOOR = -8.0
 
 
+# Insider buying clusters (2+ insiders buying $10k+ each in 90 days, SEC
+# Form 4; data/insider_buying.py). Measured 2026-09-26 on S&P 500 names,
+# 2015-2026: 12-month excess +9.5% with a cluster vs +3.2% without, t 2.07
+# at 6 months, positive in both halves — with the contracted book, one of
+# two signals in this repo that survived a point-in-time test. Until
+# 2026-12-05 a cluster only made a name eligible; it now scores, kept to
+# half the book's weight because the t-stat is borderline. Names the
+# nightly check doesn't cover (outside the S&P 500 and tracked names) get
+# nothing: the bonus is small enough that missing it costs little.
+INSIDER_CLUSTER_POINTS = 4.0
+
+
 def _score_filing_flags(flags: Iterable[str] | None) -> float:
     return max(FILING_FLAG_FLOOR, sum(FILING_FLAG_POINTS.get(f, 0.0) for f in flags or ()))
 
@@ -483,6 +496,11 @@ def score_candidate(
     # across every candidate, not only the flagged ones.
     fund_parts["filing_red_flags"] = _score_filing_flags(filing_flags)
     fund_total += fund_parts["filing_red_flags"]
+    # Always present (0 without a cluster), like the red flags.
+    fund_parts["insider_cluster"] = (
+        INSIDER_CLUSTER_POINTS if "insider_cluster" in universe_entry.get("sources", []) else 0.0
+    )
+    fund_total += fund_parts["insider_cluster"]
     trend_total, trend_parts = score_trend(technicals, revisions=revisions)
     conv_total, conv_parts = _score_conviction(universe_entry)
     return {

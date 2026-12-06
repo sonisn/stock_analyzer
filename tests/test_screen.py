@@ -453,3 +453,19 @@ def test_filing_red_flags_cost_points_and_are_always_recorded():
         filing_flags=["going_concern", "restatement", "material_weakness"],
     )
     assert worst["breakdown"]["fundamentals"]["filing_red_flags"] == -8.0
+
+
+def test_an_insider_buying_cluster_adds_points_to_fundamentals():
+    from stock_analyzer.discover.screen import INSIDER_CLUSTER_POINTS
+
+    plain = score_candidate(_good_fundamentals(), _good_technicals(), _universe_entry())
+    cluster = score_candidate(
+        _good_fundamentals(),
+        _good_technicals(),
+        _universe_entry(sources=["insider", "watchlist", "insider_cluster"]),
+    )
+    assert plain["breakdown"]["fundamentals"]["insider_cluster"] == 0.0
+    assert cluster["breakdown"]["fundamentals"]["insider_cluster"] == INSIDER_CLUSTER_POINTS
+    assert cluster["score"] == pytest.approx(plain["score"] + INSIDER_CLUSTER_POINTS)
+    # Counted once: not also as conviction source diversity.
+    assert cluster["components"]["conviction"] == plain["components"]["conviction"]
