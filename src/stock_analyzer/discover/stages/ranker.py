@@ -24,7 +24,7 @@ from ...llm import (
     run_with_fallback,
 )
 from ...logging import get_logger
-from ...schemas.llm import AnalystReport, RankerOutput
+from ...schemas.llm import AnalystReport, CorrelatedPair, RankerOutput, RankerPick
 from ...usage import BUDGET, estimate_cost
 from ..catalysts import format_catalyst_block
 from .answer_checks import ranker_check
@@ -329,7 +329,7 @@ class Ranker:
             market_themes_block,
             calibration_block,
         )
-        return self._merge_by_majority(outputs, pick_sets)
+        return self._merge_by_majority(outputs, pick_sets, top_n)
 
     def _run_rounds(
         self,
@@ -387,17 +387,28 @@ class Ranker:
         return outputs, pick_sets
 
     def _merge_by_majority(
-        self, outputs: list[RankerOutput], pick_sets: list[set[str]]
+        self, outputs: list[RankerOutput], pick_sets: list[set[str]], top_n: int = 5
     ) -> RankerOutput:
-        """The round that best overlaps the majority-consensus set, each of
-        its picks tagged with how many rounds (and which providers) agreed."""
+        """The final picks by vote: names most rounds chose come first, then
+        those fewer rounds chose, each group ordered by the average rank the
+        rounds gave it (then by round order). Each pick keeps the write-up
+        of a round that chose it — the round overlapping the majority most,
+        if it did — and is tagged with how many rounds (and which
+        providers) agreed.
+
+        Until 2026-12-05 this returned the best-overlapping round's list
+        verbatim, so that round's solo choices went out as picks: 6 of the
+        50 picks in Sept-Oct 2026 (COP, ZBRA, ABNB, ADI, ONC twice) were
+        chosen by one model of three while names two models chose were
+        left out. A solo choice now only fills a slot no shared name
+        claims."""
         n_runs = len(outputs)
         if n_runs == 1:
             return outputs[0]
-        # Majority threshold = ceil(N/2). With N=3 → 2 runs agreeing.
-        threshold = (n_runs + 1) // 2
+        threshold = (n_runs + 1) // 2  # N=3 -> 2 rounds agreeing
         all_tickers = set().union(*pick_sets)
-        consensus = {t for t in all_tickers if sum(1 for s in pick_sets if t in s) >= threshold}
+        votes = {t: sum(1 for s in pick_sets if t in s) for t in all_tickers}
+        consensus = {t for t, v in votes.items() if v >= threshold}
         logger.info(
             "Consensus: %d of %d distinct picks agreed in >=%d runs: %s",
             len(consensus),
@@ -405,37 +416,80 @@ class Ranker:
             threshold,
             sorted(consensus),
         )
-
         if not consensus:
             logger.warning(
                 "No consensus reached across %d ranker rounds (%s) — the "
-                "candidate set does not separate cleanly. Returning the "
-                "first round's output verbatim; treat these picks as "
-                "low-confidence.",
+                "candidate set does not separate cleanly; ordering by average "
+                "rank. Treat these picks as low-confidence.",
                 n_runs,
                 [p for p, _ in self.rounds],
             )
-            return outputs[0]
-
-        best_idx = max(
-            range(n_runs),
-            key=lambda i: len(pick_sets[i] & consensus),
-        )
-        logger.info(
-            "Using round %d's output (overlaps consensus by %d picks)",
-            best_idx + 1,
-            len(pick_sets[best_idx] & consensus),
-        )
-        winner = outputs[best_idx]
-        annotated_picks = []
-        for pick in winner.picks:
-            agreeing_rounds = [i for i, s in enumerate(pick_sets) if pick.ticker in s]
-            annotated_picks.append(
+        best_idx = max(range(n_runs), key=lambda i: len(pick_sets[i] & consensus))
+        # Rounds to take a pick's write-up from: the best-overlapping first.
+        source_order = [best_idx] + [i for i in range(n_runs) if i != best_idx]
+        ranks: dict[str, list[int]] = {}
+        for out in outputs:
+            for p in out.picks:
+                ranks.setdefault(p.ticker, []).append(p.rank)
+        first_round = {t: min(i for i in range(n_runs) if t in pick_sets[i]) for t in all_tickers}
+        ordered = sorted(
+            all_tickers,
+            key=lambda t: (-votes[t], sum(ranks[t]) / len(ranks[t]), first_round[t], t),
+        )[: min(top_n, max(len(ps) for ps in pick_sets))]
+        chosen = []
+        for n, ticker in enumerate(ordered, 1):
+            pick = next(p for i in source_order for p in outputs[i].picks if p.ticker == ticker)
+            agreeing = [i for i, s in enumerate(pick_sets) if ticker in s]
+            chosen.append(
                 pick.model_copy(
                     update={
-                        "agreement_ratio": len(agreeing_rounds) / n_runs,
-                        "voting_providers": [self.rounds[i][0] for i in agreeing_rounds],
+                        "rank": n,
+                        "agreement_ratio": len(agreeing) / n_runs,
+                        "voting_providers": [self.rounds[i][0] for i in agreeing],
                     }
                 )
             )
-        return winner.model_copy(update={"picks": annotated_picks})
+        winner = outputs[best_idx]
+        if [p.ticker for p in chosen] == [p.ticker for p in winner.picks]:
+            # Same names, same order: keep the round's own prose.
+            return winner.model_copy(update={"picks": chosen})
+        names = {p.ticker for p in chosen}
+        pairs: list[CorrelatedPair] = []
+        seen: set[frozenset[str]] = set()
+        for out in outputs:
+            for pair in out.pairs_not_to_hold_together:
+                key = frozenset((pair.ticker_a, pair.ticker_b))
+                if key <= names and key not in seen:
+                    seen.add(key)
+                    pairs.append(pair)
+        logger.info(
+            "Ranker picks by vote: %s (round %d alone had %s)",
+            [p.ticker for p in chosen],
+            best_idx + 1,
+            [p.ticker for p in winner.picks],
+        )
+        return RankerOutput(
+            picks=chosen, pairs_not_to_hold_together=pairs, full_text=render_picks(chosen, pairs)
+        )
+
+
+def render_picks(picks: list[RankerPick], pairs: list[CorrelatedPair]) -> str:
+    """The plain-text pick blocks of RANKER_INSTRUCTIONS, for picks merged
+    from several rounds: what the RedTeam, Sizer and Rebalancer read."""
+    blocks = []
+    for p in picks:
+        blocks.append(
+            "---\n"
+            f"PICK {p.rank}: {p.ticker} — {p.one_liner}\n\n"
+            f"Why this over alternatives:\n{p.why_over_alternatives}\n\n"
+            f"Conviction (1-10): {p.conviction}\n"
+            f"Time horizon: {p.time_horizon}\n"
+            f"Sector concentration check: {p.sector_concentration_check}\n\n"
+            f"Bull thesis:\n{p.bull_thesis}\n\n"
+            f"What you're betting on:\n{p.what_youre_betting_on}\n"
+            "---"
+        )
+    pair_text = (
+        "; ".join(f"{x.ticker_a} + {x.ticker_b} ({x.shared_driver})" for x in pairs) or "none"
+    )
+    return "\n\n".join(blocks) + f"\n\nPairs not to hold together: {pair_text}"

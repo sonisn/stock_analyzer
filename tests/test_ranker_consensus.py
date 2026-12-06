@@ -84,7 +84,7 @@ def test_single_round_leaves_agreement_ratio_none():
     assert result.picks[0].voting_providers is None
 
 
-def test_no_consensus_falls_back_to_first_run_with_no_agreement_data():
+def test_no_consensus_keeps_the_first_rounds_pick_marked_as_one_vote():
     ranker = _ranker([("claude", "m1"), ("gemini", "m2"), ("openai", "m3")])
     # Every round picks a completely different ticker — no majority possible.
     outputs = iter([_output(["AAPL"]), _output(["MSFT"]), _output(["NVDA"])])
@@ -92,5 +92,38 @@ def test_no_consensus_falls_back_to_first_run_with_no_agreement_data():
 
     result = ranker.rank({}, "", macro_context="")
 
-    assert result.picks[0].ticker == "AAPL"
-    assert result.picks[0].agreement_ratio is None
+    assert [p.ticker for p in result.picks] == ["AAPL"]
+    assert result.picks[0].agreement_ratio == pytest.approx(1 / 3)
+
+
+def test_a_name_two_models_chose_beats_one_models_solo_choice():
+    """Sept 20: the round closest to the majority also held a name only it
+    chose (ABNB) while another name two rounds chose was left out. The
+    final list is built from the votes, not copied from one round."""
+    ranker = _ranker([("claude", "m1"), ("gemini", "m2"), ("openai", "m3")])
+    outputs = iter(
+        [
+            _output(["LLY", "MSFT", "NVDA", "VEEV", "ABNB"]),
+            _output(["LLY", "MSFT", "ZBRA", "VEEV", "COP"]),
+            _output(["MSFT", "LLY", "NVDA", "ZBRA", "ADI"]),
+        ]
+    )
+    ranker._rank_once = lambda agent, *a, **k: next(outputs)  # type: ignore[method-assign]
+
+    result = ranker.rank({}, "", macro_context="")
+
+    # Unanimous first, then two-vote names by average rank (ZBRA 3.5, VEEV 4).
+    assert [p.ticker for p in result.picks] == ["LLY", "MSFT", "NVDA", "ZBRA", "VEEV"]
+    assert [p.rank for p in result.picks] == [1, 2, 3, 4, 5]
+    assert "ABNB" not in result.full_text and "PICK 4: ZBRA" in result.full_text
+    assert result.picks[3].voting_providers == ["gemini", "openai"]
+
+
+def test_same_names_keep_the_rounds_own_text():
+    ranker = _ranker([("claude", "m1"), ("gemini", "m2"), ("openai", "m3")])
+    outputs = iter([_output(["AAPL", "MSFT"]), _output(["AAPL", "MSFT"]), _output(["AAPL"])])
+    ranker._rank_once = lambda agent, *a, **k: next(outputs)  # type: ignore[method-assign]
+
+    result = ranker.rank({}, "", macro_context="")
+
+    assert result.full_text == "text"
