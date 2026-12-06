@@ -384,6 +384,15 @@ class DataSteps(PipelineBase):
         for c in passed_all:
             f = fundamentals.get(c["ticker"]) or {}
             c["market_cap"], c["industry"] = f.get("market_cap"), f.get("industry")
+        try:
+            from ...data.reference import remember_profiles
+
+            remember_profiles(
+                self.settings.discover_db_path,
+                {c["ticker"]: fundamentals.get(c["ticker"]) or {} for c in passed_all},
+            )
+        except Exception as e:  # noqa: BLE001 — a cache write never stops the screen
+            logger.warning("Screen: could not store industries (%s)", e)
         # Slots go by percentile within size band, not raw score, and no
         # more than a few per sector and industry: see
         # screen.rank_within_size_bands and screen.diversify_shortlist.

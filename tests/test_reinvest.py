@@ -346,3 +346,19 @@ def test_new_ideas_can_be_switched_off_without_losing_holding_actions():
     )
     on_item = next(i for i in decision_items(on) if i["label"] == "DRAWDOWN")
     assert "reinvest" in on_item["text"] and on_item["reinvest_into"] == "A"
+
+
+def test_peers_from_the_same_industry_come_first(tmp_path: Path):
+    """By sector alone ARM's swaps were PLTR, SNDK and SHOP: a name in the
+    same industry is listed before a higher-scored one elsewhere in the
+    sector."""
+    from stock_analyzer.db.session import get_session
+    from stock_analyzer.db.tables import TickerReference
+
+    db = str(tmp_path / "r.db")
+    _seed(db)
+    with get_session(db) as s:
+        for t, ind in (("ANET", "Semiconductors"), ("AMD", "Semiconductors"), ("DELL", "Hardware")):
+            s.add(TickerReference(ticker=t, sector="Technology", industry=ind))
+        s.commit()
+    assert sector_peers(db, ["ANET"], held={"MSFT"}) == {"ANET": {"peers": ["AMD", "DELL"]}}

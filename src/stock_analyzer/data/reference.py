@@ -57,6 +57,27 @@ def _write(db_path: str, updates: dict[str, dict[str, Any]]) -> None:
             session.add(row)
 
 
+def remember_profiles(
+    db_path: str, fundamentals: dict[str, dict[str, Any]], *, today: date | None = None
+) -> int:
+    """Store name/sector/industry from fundamentals already fetched (a
+    discover run's), so later lookups — the tax harvester's same-industry
+    swaps — need no request. Returns how many were written."""
+    today = today or date.today()
+    updates = {
+        t: {
+            "name": f.get("name"),
+            "sector": f.get("sector"),
+            "industry": f.get("industry"),
+            "profile_updated": today.isoformat(),
+        }
+        for t, f in fundamentals.items()
+        if f and f.get("sector") and f.get("industry")
+    }
+    _write(db_path, updates)
+    return len(updates)
+
+
 def profiles(
     tickers: list[str],
     db_path: str,

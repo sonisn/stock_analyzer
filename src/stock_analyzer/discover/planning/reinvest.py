@@ -114,9 +114,12 @@ def reinvest_ideas(
 def sector_peers(
     db_path: str, tickers: list[str], *, held: set[str], n: int = 3
 ) -> dict[str, dict[str, list[str]]]:
-    """{ticker: {"peers": [same-sector names]}} from the latest run that
-    screened each ticker's sector — the shape tax_harvest expects. Held
-    names are left out (the swap should add new exposure)."""
+    """{ticker: {"peers": [similar names]}} from the latest run's screen
+    survivors, best score first — the shape tax_harvest expects. Same
+    industry first (ticker_reference), then the rest of the sector: by
+    sector alone ARM's swaps were PLTR, SNDK and SHOP (2026-12-05), which
+    keep none of a chip designer's exposure. Held names are left out (the
+    swap should add new exposure)."""
     if not tickers:
         return {}
     with get_session(db_path) as session:
@@ -140,14 +143,24 @@ def sector_peers(
                 ),
             )
         }
+        industries = {
+            ticker: industry
+            for ticker, industry in exec_sql(
+                session,
+                text("SELECT ticker, industry FROM ticker_reference WHERE industry != ''"),
+            )
+        }
     by_sector: dict[str, list[tuple[float, str]]] = {}
     for ticker, sector, score, passed, _run in rows:
         if passed and ticker not in held:
             by_sector.setdefault(sector, []).append((score or 0.0, ticker))
     out: dict[str, dict[str, list[str]]] = {}
     for t in tickers:
-        mates = sorted(by_sector.get(sectors.get(t) or "", []), reverse=True)
-        peers = [m for _, m in mates if m != t][:n]
+        mates = [m for _, m in sorted(by_sector.get(sectors.get(t) or "", []), reverse=True)]
+        mates = [m for m in mates if m != t]
+        industry = industries.get(t)
+        same = [m for m in mates if industry and industries.get(m) == industry]
+        peers = (same + [m for m in mates if m not in same])[:n]
         if peers:
             out[t] = {"peers": peers}
     return out
