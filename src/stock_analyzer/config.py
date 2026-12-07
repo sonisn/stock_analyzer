@@ -49,7 +49,10 @@ class Settings(BaseSettings):
     # reader. The daily cap covers every OpenRouter call of the day, across
     # processes (table `openrouter_spend`), so a loop can't run up a bill.
     openrouter_api_key: str | None = None
-    openrouter_reader_model: str = "z-ai/glm-5.3"
+    # GLM-5.4 since 2026-12-07: on 20 recent tier-A filings it caught 8 of
+    # 9 checked events (GLM-5.3 7, MiniMax M3.1 Flash 7, DeepSeek 4), and
+    # GLM-5.3's fp8 hosts were leaving it. ~$0.027 a read vs ~$0.011.
+    openrouter_reader_model: str = "z-ai/glm-5.4"
     # DeepSeek V4.1 Flash (Oct 17 snapshot) since 2026-11-19: 86% field
     # agreement with Claude against GLM-5.3-Flash's 83%, 91% with GLM-5.3
     # on 40 recent filings, ~$0.0017 a read (agents/filing_reader.py).

@@ -39,7 +39,7 @@ and GLM-5.3 writes the insider summary and ranks the news.
 | Track record | — | Score past BUY/HOLD/TRIM/SELL calls vs SPY at fixed 30d + 90d horizons, beta-adjusted |
 | Market themes | Sonnet | Identify 3-8 themes grounded in actual price + revision data |
 | Screen | — | Hard filters + 0-100 composite score (45 fundamentals / 45 trend / 10 attention) |
-| Enrichment (parallel) | — | News, earnings, insider selling, share trades, peers, SEC filing facts (read weekly by GLM-5.3), transcripts |
+| Enrichment (parallel) | — | News, earnings, insider selling, share trades, peers, SEC filing facts (read weekly by GLM-5.4), transcripts |
 | Analyst | Sonnet | Per-ticker analyst report with structured output |
 | Ranker | Claude + Gemini + OpenAI (one consensus round each) | Top-N picks with 3 scenarios (bull/base/bear) + EV + agreement ratio |
 | Macro veto | — (deterministic) | Suppress high-momentum picks in a risk-off FRED regime |
@@ -125,7 +125,7 @@ uv run discover-stocks            # find new picks
 uv run rebalance-portfolio        # review holdings + plan
 uv run analyze-portfolio          # one-off analyst-style report
 uv run analyze-insiders           # insider + political trade signals
-uv run read-filings               # SEC filings -> facts (GLM-5.3 on OpenRouter)
+uv run read-filings               # SEC filings -> facts (GLM-5.4 on OpenRouter)
 uv run moonshot screen            # small-company basket candidates (no LLM)
 uv run dashboard --open           # one HTML page of everything on record
 uv run ops doctor                 # free check of every key, model id and source
@@ -170,7 +170,7 @@ For the SEC filing reader and the helper roles (insider summary, news
 ranking):
 
 - `OPENROUTER_API_KEY` — open models over OpenRouter
-  (`OPENROUTER_READER_MODEL`=z-ai/glm-5.3, `OPENROUTER_BULK_MODEL`=
+  (`OPENROUTER_READER_MODEL`=z-ai/glm-5.4, `OPENROUTER_BULK_MODEL`=
   deepseek/deepseek-v4.1-flash-1017, `OPENROUTER_NEWS_MODEL`=z-ai/glm-5.3-flash,
   `OPENROUTER_DAILY_CAP_USD`=2 across every process)
 - `RERANK_PROVIDER` / `INSIDER_PROVIDER` = `openrouter` with
@@ -1154,9 +1154,9 @@ and what changed since the filing before — every field with a verbatim
 quote that is checked against the filing text.
 
 - **Tier A** (holdings, recent picks and shortlists, market leaders) is
-  read by `OPENROUTER_READER_MODEL` (GLM-5.3, ~$0.01 a filing); **tier B**
+  read by `OPENROUTER_READER_MODEL` (GLM-5.4, ~$0.027 a filing; GLM-5.3 until 2026-12-07); **tier B**
   (the other screen-eligible stocks) by `OPENROUTER_BULK_MODEL`
-  (DeepSeek V4.1 Flash, ~$0.0017; GLM-5.3-Flash until 2026-11-19). A bulk read is re-read on GLM-5.3 when it
+  (DeepSeek V4.1 Flash, ~$0.0017; GLM-5.3-Flash until 2026-11-19). A bulk read is re-read on the reader when it
   flags an event, fails, or when the filing's own XBRL figures show
   operating or net income down 25%+ (`data/income_drop.py`, free).
 - Tier A's latest **earnings press release** (8-K item 2.02) is read too —
@@ -1214,9 +1214,9 @@ puts them in the evening alert email:
 |---|---|---|
 | NT 10-Q / NT 10-K | the company can't file its report on time — a known red flag | none |
 | S-3 / S-3ASR | a shelf registration, with the share count's change over a year (XBRL) | none |
-| 424B5 | an offering: common stock, at-the-market program, debt or convertible, and how much — plus the share-count change | GLM-5.3, ~$0.005 |
+| 424B5 | an offering: common stock, at-the-market program, debt or convertible, and how much — plus the share-count change | GLM-5.4, ~$0.01 |
 | Form 144 | a planned insider sale of $1M+ (seller, role, shares, value, date), before its Form 4 | none |
-| Schedule 13D | a 5%+ holder: who, what percent, and whether they seek changes | GLM-5.3, ~$0.001 |
+| Schedule 13D | a 5%+ holder: who, what percent, and whether they seek changes | GLM-5.4, ~$0.003 |
 
 The **dashboard** shows it all per holding: click a holding for its latest
 filing's highlights (summary, guidance, demand, margins, liquidity, reported
@@ -1294,7 +1294,7 @@ The schedule (New York time):
 | Weekdays 8:30 AM | `run_update.sh` | pull `main` if its tests pass | — |
 | **Wednesday 9:30 AM** | `run_portfolio.sh` | the weekly portfolio email (`analyze-portfolio`) | Claude + GLM-5.3 rerank |
 | Weekdays 4:15 PM | `run_dashboard.sh` | rebuild the dashboard | — |
-| Weekdays 6:30 PM | `run_snapshot.sh` | silent value snapshot; emails only on an unusual drop, a call near its strike, or a held stock's new filing | GLM-5.3 (filings) |
+| Weekdays 6:30 PM | `run_snapshot.sh` | silent value snapshot; emails only on an unusual drop, a call near its strike, or a held stock's new filing | GLM-5.4 (filings) |
 | Weekdays 10:00 PM | `run_earnings_watch.sh` | earnings standouts, insider clusters, cache warm-up | — |
 | **Saturday 11:00 PM** | `run_filings.sh` | host checks, then the week's SEC filings | GLM-5.3 / DeepSeek Flash |
 | Sunday 8:00 PM | `run_doctor.sh` | `ops doctor` | — |

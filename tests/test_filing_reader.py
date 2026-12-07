@@ -322,12 +322,17 @@ def test_store_keeps_two_filings_per_stock(tmp_path):
 def test_run_promotes_tier_a_bulk_reads_and_skips_what_is_current(tmp_path, monkeypatch):
     db = str(tmp_path / "t.db")
     filing: dict[str, Any] = {**FILING, "accession": "acc-1"}
-    for ticker, model in (("AAA", "x/flash"), ("BBB", "x/flash")):
+    former = next(iter(filings.FORMER_READERS))
+    for ticker, model, tier in (
+        ("AAA", "x/flash", "B"),
+        ("BBB", "x/flash", "B"),
+        ("DDD", former, "A"),
+    ):
         f = {**filing, "ticker": ticker, "accession": f"{ticker}-1"}
         filings.store(
             db,
             fr.FilingRead(filing=f, reader_model=model, facts=FACTS_OK),
-            tier="B",
+            tier=tier,
             today=date(2026, 9, 26),
         )
     monkeypatch.setattr(
@@ -353,10 +358,26 @@ def test_run_promotes_tier_a_bulk_reads_and_skips_what_is_current(tmp_path, monk
         openrouter_bulk_model="x/flash",
     )
     monkeypatch.setattr(filings, "_prepare_previous", lambda t: None)
-    tiers = {"AAA": "A", "BBB": "B", "CCC": "B"}
+    tiers = {"AAA": "A", "BBB": "B", "CCC": "B", "DDD": "A"}
     assert filings.run(settings, tiers, today=date(2026, 9, 27)) == 0
-    # AAA only had a bulk read and is now tier A; BBB is current; CCC is new.
+    # AAA only had a bulk read and is now tier A; BBB is current; CCC is
+    # new; DDD was read by a former reader, so the switch doesn't re-read it.
     assert sorted(seen) == [("AAA", "A"), ("CCC", "B")]
+
+
+def test_host_check_covers_every_openrouter_model_a_job_calls():
+    settings = filings.Settings(
+        openrouter_reader_model="x/big",
+        openrouter_bulk_model="x/flash",
+        openrouter_news_model="x/news",
+        rerank_provider="openrouter",
+        rerank_model="x/helper",
+        insider_provider="openrouter",
+        insider_model="x/helper",
+    )
+    assert filings.host_check_models(settings) == ["x/big", "x/flash", "x/news", "x/helper"]
+    on_claude = settings.model_copy(update={"rerank_provider": "claude", "insider_model": None})
+    assert filings.host_check_models(on_claude) == ["x/big", "x/flash", "x/news"]
 
 
 def test_compare_fields():

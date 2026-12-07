@@ -49,6 +49,7 @@ _PRICES_PER_MTOK: dict[str, tuple[float, float]] = {
     # cheapest first), so the pre-call cap estimate errs high. The client
     # records the billed cost OpenRouter returns. (2026-09-27)
     "z-ai/glm-5.3": (1.4, 4.4),
+    "z-ai/glm-5.4": (1.4, 4.4),  # (2026-12-07)
     "z-ai/glm-5.3-flash": (0.15, 0.6),
     "deepseek/deepseek-v4.1-flash-1017": (0.12, 0.6),  # (2026-11-19)
 }

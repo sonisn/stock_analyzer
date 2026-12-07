@@ -89,6 +89,30 @@ COMPARE_FIELDS = (
 
 Prepared = tuple[dict[str, Any], dict[str, str]]
 
+# Tier-A readers since replaced. A filing one of them read stays as it is
+# rather than being re-read on the new reader: the switch to GLM-5.4 on
+# 2026-12-07 would otherwise have re-read ~290 filings (~$8, past the
+# daily cap). Only a filing with nothing but a bulk read is promoted.
+FORMER_READERS = frozenset({"z-ai/glm-5.3"})
+
+
+def host_check_models(settings: Settings) -> list[str]:
+    """Every OpenRouter model a job calls: the weekly known-answer check
+    covers them all, so a helper's model losing its hosts shows up in the
+    doctor too (GLM-5.3's all left by 2026-12-05)."""
+    models = [
+        settings.openrouter_reader_model,
+        settings.openrouter_bulk_model,
+        settings.openrouter_news_model,
+    ]
+    for provider, model in (
+        (settings.rerank_provider, settings.rerank_model),
+        (settings.insider_provider, settings.insider_model),
+    ):
+        if provider == "openrouter" and model:
+            models.append(model)
+    return list(dict.fromkeys(models))
+
 
 def analyzed_recently(db: str, runs: int = 3) -> list[str]:
     """Stocks the Analyst scored in the last `runs` runs, discover or
@@ -318,7 +342,9 @@ def run(
         acc = p[0]["accession"]
         have = stored.get(acc)
         # A tier-A stock with only a bulk read is promoted to the reader.
-        if have and (tiers[t] == "B" or have == reader or have == "queued"):
+        if have and (
+            tiers[t] == "B" or have == reader or have in FORMER_READERS or have == "queued"
+        ):
             up_to_date += 1
             if recheck_drops and have == bulk:
                 p[0]["bulk_stored"] = True
@@ -381,7 +407,7 @@ def run(
     if host_check:
         from ..openrouter_hosts import run_canaries
 
-        checks = run_canaries(client, db, [reader, bulk], today=today)
+        checks = run_canaries(client, db, host_check_models(settings), today=today)
         bad = [f"{c.model} on {c.host}: {c.detail}" for c in checks if not c.passed]
         print(
             f"Host check: {len(checks) - len(bad)}/{len(checks)} passed "

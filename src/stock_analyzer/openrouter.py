@@ -72,6 +72,10 @@ APPROVED_HOSTS: dict[str, list[str]] = {
         "siliconflow",
         "z-ai",
     ],
+    # The tier-A reader since 2026-12-07. The only fp8 hosts at release,
+    # all at $1.40/$4.40 per Mtok; each passed the known-answer check and
+    # Crusoe served all 20 test reads (100% quotes found).
+    "z-ai/glm-5.4": ["crusoe", "baseten", "z-ai"],
     "z-ai/glm-5.3-flash": [
         "sail-research",
         # gmicloud removed 2026-11-22: breach of its request logs
@@ -112,6 +116,8 @@ HOST_NAMES: dict[str, str] = {
     "stepfun": "StepFun",
     "tenstorrent": "Tenstorrent",
     "siliconflow": "SiliconFlow",
+    "crusoe": "Crusoe",
+    "baseten": "BaseTen",
 }
 
 
