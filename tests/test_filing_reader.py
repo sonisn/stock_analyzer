@@ -503,7 +503,15 @@ def test_reader_calls_go_only_to_approved_hosts(tmp_path):
     fr.read_filing(c, FILING, SECTIONS, model="z-ai/glm-5.3")
     fr.read_filing(c, FILING, SECTIONS, model="z-ai/glm-5.3-flash")
     big, flash = c._http.bodies  # ty: ignore[unresolved-attribute]
-    assert big["provider"]["only"] == ["io-net", "morph", "novita", "baidu"]
+    assert big["provider"]["only"] == [
+        "io-net",
+        "morph",
+        "novita",
+        "baidu",
+        "tenstorrent",
+        "siliconflow",
+        "z-ai",
+    ]
     assert big["provider"]["quantizations"] == ["fp8", "bf16", "fp16"]
     assert "akashml" not in flash["provider"]["only"]
 

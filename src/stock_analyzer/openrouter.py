@@ -57,7 +57,21 @@ _CHARS_PER_TOKEN = 3.5
 # $0.0116 and Baidu $0.0061 — same model, same fp8. `sort: price` alone
 # was not strict enough to keep reads off them.
 APPROVED_HOSTS: dict[str, list[str]] = {
-    "z-ai/glm-5.3": ["io-net", "morph", "novita", "baidu"],
+    "z-ai/glm-5.3": [
+        "io-net",
+        "morph",
+        "novita",
+        "baidu",
+        # Added 2026-12-07: by the Dec 5 check all four hosts above had
+        # moved GLM-5.3 to fp4 or dropped it (10 tier-A reads and 8
+        # earnings releases failed). These were the fp8 hosts left, at
+        # $0.60/$2.50, $0.70/$1.90 and $1.40/$4.40 per Mtok (Z.AI is the
+        # model's maker). They start on the known-answer check like any
+        # new host.
+        "tenstorrent",
+        "siliconflow",
+        "z-ai",
+    ],
     "z-ai/glm-5.3-flash": [
         "sail-research",
         # gmicloud removed 2026-11-22: breach of its request logs
@@ -96,6 +110,8 @@ HOST_NAMES: dict[str, str] = {
     "pearl-research": "Pearl Research",
     "deepinfra": "DeepInfra",
     "stepfun": "StepFun",
+    "tenstorrent": "Tenstorrent",
+    "siliconflow": "SiliconFlow",
 }
 
 
