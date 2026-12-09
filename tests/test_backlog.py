@@ -375,3 +375,40 @@ def test_the_screen_fetches_books_only_for_names_it_will_score(monkeypatch):
     )
     assert asked == [["OK"]]
     assert books == {"OK": {}}
+
+
+def _filed(end, val, filed, accn):
+    return {**_fact(end, val, filed), "accn": accn}
+
+
+def test_the_reader_gets_the_book_this_filing_tagged_with_its_year_ago():
+    facts = [
+        _filed("2025-09-30", 1.9e9, "2025-11-14", "k-2025"),
+        _filed("2025-09-30", 1.96e9, "2026-11-17", "k-2026"),  # restated in the next 10-K
+        _filed("2026-06-30", 2.1e9, "2026-08-05", "q-2026"),
+        _filed("2026-09-30", 2.2e9, "2026-11-17", "k-2026"),
+    ]
+    # The 10-K's own date (it also tags last year-end), against the restated year-ago.
+    assert bl.rpo_in(facts, "k-2026") == (
+        "$2.2B as of 2026-09-30, $2.0B as of 2025-09-30 (+12% over the year)"
+    )
+    # Point-in-time: a filing never sees figures filed after it, and an old
+    # filing isn't stale (the reader also reads a stock's previous filing).
+    assert bl.rpo_in(facts, "k-2025") == "$1.9B as of 2025-09-30"
+    assert bl.rpo_in(facts, "q-2026") == "$2.1B as of 2026-06-30"
+    assert bl.rpo_in(facts, "untagged") is None
+
+
+def test_filed_rpo_needs_a_cik_and_survives_an_untagged_company(monkeypatch):
+    monkeypatch.setattr(bl.HTTP, "get_json", lambda url: pytest.fail("should not be called"))
+    assert bl.filed_rpo({"accession": "a"}) is None
+
+    def missing(url):
+        raise RuntimeError("404")
+
+    monkeypatch.setattr(bl.HTTP, "get_json", missing)
+    assert bl.filed_rpo({"cik": 1, "accession": "a"}) is None
+    monkeypatch.setattr(
+        bl.HTTP, "get_json", lambda url: _facts([_filed("2026-09-27", 199.1e6, "2026-11-12", "a")])
+    )
+    assert bl.filed_rpo({"cik": 1, "accession": "a"}) == "$199M as of 2026-09-27"

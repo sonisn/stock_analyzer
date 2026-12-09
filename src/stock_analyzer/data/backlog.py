@@ -221,12 +221,65 @@ def backlog_note(rec: dict[str, Any] | None, *, revenue_ttm: float | None = None
     return ", ".join(parts) + f" (filed {rec['filed']})"
 
 
+def rpo_in(facts: list[dict[str, Any]], accession: str) -> str | None:
+    """The book as tagged in filing `accession`, with the year-ago figure
+    when one was filed by then — one line for the filing reader, or None
+    when this filing tags none.
+
+    Point-in-time by the accession, not by today: the reader also reads a
+    stock's previous filing, whose book `fetch_rpo` would call stale. Named
+    as the tag says, "remaining performance obligations": a company's own
+    "backlog" can count orders RPO leaves out.
+    """
+    rows: list[tuple[date, date, float, Any]] = []  # (end, filed, value, accession)
+    for f in facts:
+        end, filed = _day(f.get("end")), _day(f.get("filed"))
+        if end and filed and f.get("val") is not None:
+            rows.append((end, filed, float(f["val"]), f.get("accn")))
+    own = [r for r in rows if r[3] == accession]
+    if not own:
+        return None
+    # A 10-K can tag the prior year-end too; the filing's own date is the latest.
+    end, filed, value, _ = max(own, key=lambda r: r[0])
+    line = f"{money(value)} as of {end.isoformat()}"
+    year_ago = [
+        r
+        for r in rows
+        if r[1] <= filed and _YEAR_AGO_WINDOW[0] <= (end - r[0]).days <= _YEAR_AGO_WINDOW[1]
+    ]
+    if year_ago:
+        # The latest such date, as most recently filed: an amendment restates.
+        then_end, _, then, _ = max(year_ago, key=lambda r: (r[0], r[1]))
+        if then:
+            line += (
+                f", {money(then)} as of {then_end.isoformat()} "
+                f"({(value / then - 1) * 100:+.0f}% over the year)"
+            )
+    return line
+
+
+def filed_rpo(filing: dict[str, Any]) -> str | None:
+    """`rpo_in` for a filing (one free SEC request); None when it has no
+    CIK, the company doesn't tag the concept, or the SEC didn't answer."""
+    cik, acc = filing.get("cik"), filing.get("accession")
+    if not cik or not acc:
+        return None
+    try:
+        body = HTTP.get_json(_CONCEPT_URL.format(cik=int(cik)))
+    except Exception as e:  # noqa: BLE001 — untagged is normal; the reader goes without
+        logger.debug("%s: no RPO concept (%s)", filing.get("ticker"), e)
+        return None
+    return rpo_in((body.get("units") or {}).get("USD") or [], acc)
+
+
 __all__ = [
     "MAX_FACT_AGE_DAYS",
     "backlog_note",
     "batch_rpo",
     "coverage_years",
     "fetch_rpo",
+    "filed_rpo",
+    "rpo_in",
 ]
 
 

@@ -33,7 +33,7 @@ FILING_HTML = f"""<html><head><style>x{{}}</style></head><body>
 def test_filing_text_and_sections_skip_toc_and_keep_table_rows():
     text = filing_text(FILING_HTML)
     assert "hidden xbrl" not in text and "x{}" not in text
-    assert "Backlog | $ | 1,234" in text
+    assert "Backlog | $1,234" in text
     s = filing_sections(text, "10-Q", max_chars={"mda": 100_000, "risks": 100_000})
     assert "Revenue grew" in s["mda"][:40]  # the real header, not the TOC
     assert "Backlog" in s["mda"] and "rates" not in s["mda"]
@@ -41,6 +41,24 @@ def test_filing_text_and_sections_skip_toc_and_keep_table_rows():
     assert "Unregistered" not in s["risks"]
     capped = filing_sections(text, "10-Q", max_chars={"mda": 50, "risks": 50})
     assert len(capped["mda"]) == 50
+
+
+def test_symbol_cells_go_back_on_their_numbers_without_changing_any_quote():
+    row = (
+        "<tr><td>Products</td><td>$</td><td>1,793,392</td><td>52.5</td><td>%</td>"
+        "<td>(13</td><td>)</td><td>%</td><td>$</td><td>\u2014</td><td>Note 5</td></tr>"
+    )
+    text = filing_text(f"<table>{row}</table>")
+    assert text == "Products | $1,793,392 | 52.5% | (13)% | $\u2014 | Note 5"
+    # Letters and digits are all the quote check compares: nothing moved.
+    before = "Products | $ | 1,793,392 | 52.5 | % | (13 | ) | % | $ | \u2014 | Note 5"
+    assert fr.normalise(text) == fr.normalise(before)
+
+
+def test_the_prompt_carries_the_filed_book_only_when_there_is_one():
+    assert "performance obligations" not in fr.filing_prompt(FILING, SECTIONS)
+    prompt = fr.filing_prompt({**FILING, "rpo": "$2.2B as of 2026-09-30"}, SECTIONS)
+    assert "Remaining performance obligations as filed (XBRL): $2.2B as of 2026-09-30" in prompt
 
 
 def test_quote_check_tolerates_formatting_but_not_invention():

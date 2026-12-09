@@ -36,8 +36,10 @@ from ..openrouter import OpenRouter, parse_json_object
 
 logger = get_logger(__name__)
 
-# ~26k tokens in all.
-SECTION_CHARS = {"mda": 60_000, "risks": 30_000}
+# ~33k tokens at most. At 60k the MD&A was cut on 15 of the 40 latest
+# tier-A 10-Q/10-Ks (2026-12-09), often in Liquidity and Capital Resources
+# (BGS, MDT, CRWD, OKLO, CSCO), which sits near the end; 2 run past 90k.
+SECTION_CHARS = {"mda": 90_000, "risks": 30_000}
 # GLM reasons before it answers: at 3,000 tokens GLM-5.2 ran out on 10 of
 # 27 filings and returned no answer at all (billed anyway).
 READER_MAX_TOKENS = 8_000
@@ -199,6 +201,10 @@ def filing_prompt(filing: dict[str, Any], sections: dict[str, str]) -> str:
             "Income as filed (XBRL): "
             + "; ".join(d.removeprefix("filed ") for d in filing["income_drops"])
         )
+    if filing.get("rpo"):
+        # data/backlog.filed_rpo: often only in the notes, which aren't sent
+        # (FFIV's $2.2B), so the read said "growing" with no figure.
+        parts.append(f"Remaining performance obligations as filed (XBRL): {filing['rpo']}")
     if "mda" in sections:
         parts.append("=== MANAGEMENT'S DISCUSSION AND ANALYSIS ===\n" + sections["mda"])
     if "risks" in sections:

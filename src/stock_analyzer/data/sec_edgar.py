@@ -293,6 +293,18 @@ _DROP_BLOCKS_RE = re.compile(r"<(ix:header|script|style|head)\b.*?</\1>", re.IGN
 _BREAK_RE = re.compile(r"<br\s*/?>|</(?:p|div|tr|li|h\d|table)>", re.IGNORECASE)
 _CELL_RE = re.compile(r"</t[dh]>", re.IGNORECASE)
 _SPACES_RE = re.compile(r"[ \t\xa0]+")
+# SEC tables give "$", "%" and a negative's closing ")" cells of their own:
+# "Products | $ | 1,793,392 | 52.5 | %", "$ | —" for a zero. Each goes
+# back on its number. The quote check compares letters and digits only,
+# so no quote changes.
+_DOLLAR_CELL_RE = re.compile(r"\$ \| (?=[\d(.—–-])")
+_CLOSING_CELL_RE = re.compile(r"(?<=[\d)%—–-]) \| ([%)])(?= \||$)")
+
+
+def _join_symbol_cells(line: str) -> str:
+    line = _DOLLAR_CELL_RE.sub("$", line)
+    # Twice: "(13 | ) | %" needs ")" back before "%" can follow it.
+    return _CLOSING_CELL_RE.sub(r"\1", _CLOSING_CELL_RE.sub(r"\1", line))
 
 
 def filing_text(raw_html: str) -> str:
@@ -304,7 +316,7 @@ def filing_text(raw_html: str) -> str:
     body = html.unescape(_TAG_RE.sub(" ", body))
     lines = []
     for line in body.split("\n"):
-        line = _SPACES_RE.sub(" ", line).strip(" |")
+        line = _join_symbol_cells(_SPACES_RE.sub(" ", line).strip()).strip(" |")
         # A row of empty cells or a lone page number is layout, not text.
         if len(line) > 3 and not line.isdigit():
             lines.append(line)

@@ -53,6 +53,7 @@ from ..agents.filing_reader import (
 )
 from ..agents.filing_store import foreign_aware_sections, store
 from ..config import Settings
+from ..data.backlog import filed_rpo
 from ..data.forecast_snapshots import tracked_tickers
 from ..data.income_drop import income_drops
 from ..data.sec_edgar import (
@@ -375,14 +376,15 @@ def run(
         if not isinstance(p, str):
             p[0].pop("_risks_full", None)
     # Only the filings about to be read (and, with --recheck-drops, the
-    # stored bulk reads): two free SEC requests each.
+    # stored bulk reads): three free SEC requests each.
     with ThreadPoolExecutor(_SEC_WORKERS) as ex:
-        for (_, (filing, _)), drops in zip(
+        for (_, (filing, _)), (drops, rpo) in zip(
             [*todo, *bulk_reads],
-            ex.map(lambda tp: income_drops(tp[1][0]), [*todo, *bulk_reads]),
+            ex.map(lambda tp: (income_drops(tp[1][0]), filed_rpo(tp[1][0])), [*todo, *bulk_reads]),
             strict=True,
         ):
             filing["income_drops"] = drops
+            filing["rpo"] = rpo
     rechecked = [tp for tp in bulk_reads if tp[1][0]["income_drops"]]
     if recheck_drops:
         print(
