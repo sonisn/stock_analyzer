@@ -189,11 +189,19 @@ def build_alert(
     filings), then the news."""
     from ..email_kit import AMBER, BLUE, RED, card, note, page, pill, section_title
     from .filing_alert import filing_block, subject_part
-    from .news_digest import PRIORITY_STYLE, group_by_stock, render_news, subject_news
+    from .news_digest import (
+        PRIORITY_STYLE,
+        group_by_stock,
+        only_updates,
+        render_news,
+        subject_news,
+    )
 
     filings = filings or []
     events = events or []
-    if not drops and not calls and not filings and not events:
+    # Condensed updates on stories already emailed ride along with other
+    # news; on their own they are the same news again, not a reason to email.
+    if not drops and not calls and not filings and (not events or only_updates(events)):
         return None
     groups = group_by_stock(events, weights=weights, day_moves=day_moves)
     parts = [f"{d.ticker} {d.change_pct:+.0f}%" for d in drops]

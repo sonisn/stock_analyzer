@@ -163,6 +163,11 @@ class StockNews:
     def by_priority(self, level: str) -> list[dict[str, Any]]:
         return [e for e in self.events if e["priority"] == level]
 
+    @property
+    def has_new(self) -> bool:
+        """Some event is not a condensed update on an emailed story."""
+        return any(not e.get("condensed") for e in self.events)
+
 
 def group_by_stock(
     events: list[dict[str, Any]],
@@ -170,8 +175,9 @@ def group_by_stock(
     weights: dict[str, float] | None = None,
     day_moves: dict[str, float] | None = None,
 ) -> list[StockNews]:
-    """Events grouped per ticker, each group sorted by score, and groups
-    ordered by top score, then the sum of their three best, then weight."""
+    """Events grouped per ticker, each group sorted by score with condensed
+    updates last, and groups ordered new stories first, then by top score,
+    the sum of their three best, and weight."""
     weights, day_moves = weights or {}, day_moves or {}
     per: dict[str, list[dict[str, Any]]] = {}
     for e in events:
@@ -182,13 +188,23 @@ def group_by_stock(
         for e in merge_near_duplicates(evs):
             s = score_event(e)
             if condensed_update(e):
-                merged.append({**e, "score": s - UPDATE_PENALTY, "priority": "low"})
+                merged.append(
+                    {**e, "score": s - UPDATE_PENALTY, "priority": "low", "condensed": True}
+                )
             else:
-                merged.append({**e, "score": s, "priority": priority(s)})
-        merged.sort(key=lambda e: (e["priority"] != "low", e["score"]), reverse=True)
+                merged.append({**e, "score": s, "priority": priority(s), "condensed": False})
+        merged.sort(
+            key=lambda e: (e["priority"] != "low", not e["condensed"], e["score"]), reverse=True
+        )
         groups.append(StockNews(ticker, merged, weights.get(ticker), day_moves.get(ticker)))
+    # A stock with only updates on stories already emailed goes last, below
+    # one with a minor new story: on Dec 1-4, and in a preview of Dec 7's
+    # email, the Nvidia probe's daily follow-ups (a negative legal story in
+    # many outlets) out-scored every new story and led the email and its
+    # subject.
     groups.sort(
         key=lambda g: (
+            g.has_new,
             g.top_score,
             sum(e["score"] for e in g.events[:3]),
             g.weight_pct or 0.0,
@@ -198,13 +214,23 @@ def group_by_stock(
     return groups
 
 
+def only_updates(events: list[dict[str, Any]]) -> bool:
+    """Every event is an update on a story already emailed that the email
+    would condense: not news enough to send an email on its own."""
+    return bool(events) and all(condensed_update(e) for e in events)
+
+
 def subject_news(groups: list[StockNews], *, names: int = 3) -> str:
     """The subject's news part: the top stocks by priority and a count,
     e.g. "news: NVDA regulatory, TSLA legal +7 more"."""
     if not groups:
         return ""
     total = sum(len(g.events) for g in groups)
-    lead = [f"{g.ticker} {g.events[0]['kind']}" for g in groups[:names]]
+    # Only new stories are named: an update on an emailed one leading the
+    # subject reads as the same news again ("NVDA legal" five evenings running).
+    lead = [f"{g.ticker} {g.events[0]['kind']}" for g in groups if g.has_new][:names]
+    if not lead:
+        return f"news: {total} update{'s' * (total > 1)} on earlier stories"
     rest = total - len(lead)
     return "news: " + ", ".join(lead) + (f" +{rest} more" if rest > 0 else "")
 

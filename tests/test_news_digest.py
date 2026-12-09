@@ -2,6 +2,7 @@ from stock_analyzer.reporting.drop_alert import build_alert
 from stock_analyzer.reporting.news_digest import (
     group_by_stock,
     merge_near_duplicates,
+    only_updates,
     priority,
     score_event,
     similar,
@@ -98,3 +99,35 @@ def test_updates_on_an_emailed_story_are_condensed_unless_decisive():
     alert = build_alert([], [], [], [probe, again, new, subpoena])
     assert alert is not None
     assert "update · Huang probe:" in alert[1]
+
+
+def _update(ticker, title, story, materiality=3):
+    return {**_ev(ticker, "legal", "negative", title, "Reuters", also=[{}, {}, {}]),
+            "story": story, "update": True, "materiality": materiality}  # fmt: skip
+
+
+def test_a_stock_with_only_updates_goes_after_any_new_story():
+    # The Nvidia probe's follow-ups (negative, legal, four outlets) out-score
+    # a minor new story but must not lead the email or its subject.
+    probe = _update("NVDA", "Huang can't recall Megaspeed details", "Huang probe")
+    lease = _ev("ARM", "other", title="Arm joins a CPU start-up's funding")
+    groups = group_by_stock([probe, lease])
+    assert score_event(probe) > score_event(lease)
+    assert [g.ticker for g in groups] == ["ARM", "NVDA"]
+    assert subject_news(groups) == "news: ARM other +1 more"
+    # Within a stock, a minor new story comes before a condensed update.
+    (g,) = group_by_stock([probe, {**lease, "ticker": "NVDA"}])
+    assert [e["condensed"] for e in g.events] == [False, True]
+
+
+def test_updates_alone_send_no_email_but_ride_along_with_other_news():
+    probe = _update("NVDA", "Huang can't recall Megaspeed details", "Huang probe")
+    again = _update("TSM", "TSMC says its US total is still $265B", "TSMC US investment")
+    assert only_updates([probe, again])
+    assert build_alert([], [], [], [probe, again]) is None
+    assert subject_news(group_by_stock([probe, again])) == "news: 2 updates on earlier stories"
+    # A decisive update (materiality 5) is shown in full and still sends.
+    subpoena = _update("NVDA", "Nvidia subpoenaed by DOJ", "DOJ chip case", materiality=5)
+    assert not only_updates([probe, subpoena])
+    alert = build_alert([], [], [], [probe, subpoena])
+    assert alert is not None and alert[0] == "Holding alert: news: NVDA legal +1 more"
