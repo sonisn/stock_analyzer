@@ -2,11 +2,11 @@
 
 `tax_harvest.find_harvest_candidates` skips any position whose price is
 zero or missing, which is exactly what a dead listing looks like: the
-larger the loss, the more certainly it is dropped. After the Schwab
+larger the loss, the more certainly it is dropped. After one broker
 reconnect two such positions surfaced, reported by CUSIP because there is
-no ticker left to report — Taronis Technologies (SEC registration revoked
-2023) and Taronis Fuels (bankrupt 2024), several thousand dollars of
-basis between them.
+no ticker left to report — one company whose SEC registration was
+revoked and one that went bankrupt, with thousands of dollars of basis
+between them.
 
 The guard that separates a dead company from a data outage is the
 symbol, not the price: a listed ticker quoting $0 is a feed that failed

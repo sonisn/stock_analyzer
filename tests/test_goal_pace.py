@@ -61,7 +61,7 @@ def test_one_stored_total_has_no_drift_yet():
 
 
 def _line(**pace):
-    base: dict[str, Any] = {"target": 1e7, "goal_date": GOAL, "monthly": 2_690, "value": 490_876}
+    base: dict[str, Any] = {"target": 1e7, "goal_date": GOAL, "monthly": 2_500, "value": 480_000}
     return _goal_pace_html(PortfolioHealth(goal_pace={**base, **pace}))
 
 

@@ -1,8 +1,9 @@
 """A broker connection that has stopped syncing.
 
-On 2026-09-20 the Schwab HSA had last synced holdings on 2026-07-06: its
-share counts, cash and prices were 75 days old while the other two
-accounts updated nightly, and nothing in the reports said so.
+An account once had last synced holdings 75 days earlier: its share
+counts, cash and prices were frozen while the other accounts updated
+nightly, and nothing in the reports said so. Account names, holdings and
+amounts here are made up.
 """
 
 from __future__ import annotations
@@ -39,7 +40,7 @@ def test_days_stale_measures_the_last_holdings_sync():
 
 
 def test_a_fresh_account_is_not_flagged():
-    accounts = [_account("Robinhood Individual", "2026-09-19T23:34:45.694203+00:00")]
+    accounts = [_account("Brokerage Individual", "2026-09-19T23:34:45.694203+00:00")]
     assert stale_account_notes(account_sync_status(accounts, now=NOW)) == []
 
 
@@ -51,12 +52,12 @@ def test_a_weekend_without_a_sync_is_not_stale():
 
 def test_a_dead_connection_is_named_with_the_date_and_the_fix():
     accounts = [
-        _account("HSA Brokerage ...263", "2026-07-06T14:57:27.295621+00:00"),
+        _account("HSA Brokerage ...901", "2026-07-06T14:57:27.295621+00:00"),
         _account("Traditional IRA", "2026-09-19T15:43:26.436101+00:00"),
     ]
     notes = stale_account_notes(account_sync_status(accounts, now=NOW))
     assert len(notes) == 1
-    assert "HSA Brokerage ...263" in notes[0]
+    assert "HSA Brokerage ...901" in notes[0]
     assert "2026-07-06" in notes[0] and "76 days ago" in notes[0]
     assert "reconnect" in notes[0].lower()
 
@@ -76,26 +77,26 @@ def test_notes_key_accounts_by_the_same_label_everything_else_uses():
         {
             "id": "1",
             "name": "Individual",
-            "institution_name": "Robinhood",
+            "institution_name": "Broker A",
             "sync_status": {"holdings": {"last_successful_sync": "2026-05-01T00:00:00+00:00"}},
         },
         {
             "id": "2",
             "name": "Individual",
-            "institution_name": "Fidelity",
+            "institution_name": "Broker B",
             "sync_status": {"holdings": {"last_successful_sync": "2026-09-20T00:00:00+00:00"}},
         },
     ]
     notes = stale_account_notes(account_sync_status(accounts, now=NOW))
     assert len(notes) == 1
-    assert notes[0].startswith("Individual (Robinhood) last synced 2026-05-01")
+    assert notes[0].startswith("Individual (Broker A) last synced 2026-05-01")
 
 
 # --- the reports have to say it ---------------------------------------------------
 
 
 STALE_NOTE = (
-    "HSA Brokerage ...263 last synced 2026-07-06, 76 days ago — its holdings, "
+    "HSA Brokerage ...901 last synced 2026-07-06, 76 days ago — its holdings, "
     "cash and prices are frozen; reconnect it in SnapTrade"
 )
 
@@ -106,7 +107,7 @@ def test_the_daily_email_leads_with_a_frozen_account():
     from stock_analyzer.reporting.health_html import render_health_html
 
     health = build_portfolio_health(
-        {"HSA Brokerage ...263": [{"ticker": "BE", "units": 73, "price": 298.61}]},
+        {"HSA Brokerage ...901": [{"ticker": "BE", "units": 45, "price": 300.0}]},
         stale_accounts=[STALE_NOTE],
     )
     top = decision_items(health)[0]
@@ -149,11 +150,11 @@ def test_the_rebalance_glance_flags_it_before_the_plan():
 def test_cusips_and_commingled_funds_are_not_analyzable():
     from stock_analyzer.data.brokerage import is_listed_symbol
 
-    # Taronis Technologies (SEC registration revoked) and Taronis Fuels
-    # (bankrupt) arrive as CUSIPs; the 401(k) pool as kind "other".
-    assert not is_listed_symbol("876214206", "stock")
-    assert not is_listed_symbol("87621P209", "stock")
-    assert not is_listed_symbol("FGCCPS", "other")
+    # A company whose registration was revoked and a bankrupt one arrive
+    # as CUSIPs; a 401(k) pool as kind "other". (Made-up identifiers.)
+    assert not is_listed_symbol("123456789", "stock")
+    assert not is_listed_symbol("12345P209", "stock")
+    assert not is_listed_symbol("ACMEPF", "other")
     assert not is_listed_symbol("", None) and not is_listed_symbol(None, None)
 
     assert is_listed_symbol("BE", "stock")
@@ -168,24 +169,22 @@ def test_unlisted_holdings_are_split_out_not_dropped():
     from stock_analyzer.data.positions import aggregate_positions
 
     holdings = {
-        "HSA Brokerage ...263": [{"ticker": "BE", "kind": "stock", "units": 73, "price": 265.63}],
-        "Broadcom U.S. 401(k) Plan": [
-            {"ticker": "FGCCPS", "kind": "other", "units": 40.244, "price": 111.71}
-        ],
-        "Individual ...004": [
+        "HSA Brokerage ...901": [{"ticker": "BE", "kind": "stock", "units": 45, "price": 260.0}],
+        "Acme 401(k) Plan": [{"ticker": "ACMEPF", "kind": "other", "units": 25.5, "price": 120.0}],
+        "Individual ...111": [
             {
-                "ticker": "876214206",
+                "ticker": "123456789",
                 "kind": "stock",
-                "units": 144,
+                "units": 500,
                 "price": 0,
-                "average_purchase_price": 12.294171,
+                "average_purchase_price": 2.5,
             }
         ],
     }
     analyze, skipped = listed_tickers(holdings)
     assert analyze == ["BE"]
-    assert skipped == ["876214206", "FGCCPS"]
+    assert skipped == ["123456789", "ACMEPF"]
     # ...but the 401(k) money is still part of the portfolio's value.
     positions = aggregate_positions(holdings)
-    assert round(positions["FGCCPS"]["value"], 2) == 4495.66
-    assert round(positions["876214206"]["cost"], 2) == 1770.36
+    assert round(positions["ACMEPF"]["value"], 2) == 3060.0
+    assert round(positions["123456789"]["cost"], 2) == 1250.0

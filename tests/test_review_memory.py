@@ -37,7 +37,7 @@ def test_the_latest_review_is_remembered_from_its_reasoning(tmp_path):
         "TSLA",
         "TRIM",
         7,
-        "TICKER: TSLA Verdict: TRIM Position context: 200 shares. Forward outlook: "
+        "TICKER: TSLA Verdict: TRIM Position context: 120 shares. Forward outlook: "
         + "estimates falling " * 60,
     )
     memory = previous_reviews(db, ["tsla", "NVDA"])

@@ -1,9 +1,9 @@
 """One price per ticker, and what the fix protects.
 
-The case these come from: on 2026-09-19 the HSA reported BE at $298.61
-while the live quote and the other two accounts said $265.63 — a $2,408
-overstatement on 73 shares, which fed the sector weights, the add-on
-sizing and the snapshot the quarterly vs-SPY return is built from.
+The case these come from: one account once priced a holding 12% above
+the live quote the other accounts agreed on, and the overstatement fed
+the sector weights, the add-on sizing and the snapshot the quarterly
+vs-SPY return is built from. The holdings here are made up.
 """
 
 from __future__ import annotations
@@ -13,29 +13,29 @@ from stock_analyzer.data.pricing import quotes_from_ticker_data, reconcile_price
 from stock_analyzer.reporting.health import build_portfolio_health
 
 HOLDINGS = {
-    "Robinhood Individual": [
-        {"ticker": "BE", "units": 10.886, "price": 265.57, "average_purchase_price": 280.09}
+    "Brokerage Individual": [
+        {"ticker": "BE", "units": 12.5, "price": 249.94, "average_purchase_price": 270.0}
     ],
     "Traditional IRA": [
-        {"ticker": "BE", "units": 300.471, "price": 265.63, "average_purchase_price": 237.20}
+        {"ticker": "BE", "units": 210.0, "price": 250.0, "average_purchase_price": 200.0}
     ],
-    "HSA Brokerage ...263": [
-        {"ticker": "BE", "units": 73.0, "price": 298.61, "average_purchase_price": 123.25}
+    "HSA Brokerage ...901": [
+        {"ticker": "BE", "units": 45.0, "price": 280.0, "average_purchase_price": 110.0}
     ],
 }
-LIVE = {"BE": 265.63}
+LIVE = {"BE": 250.0}
 
 
 def test_stale_account_price_does_not_inflate_the_value():
     prices, notes = reconcile_prices(HOLDINGS, LIVE)
-    assert prices["BE"] == 265.63
+    assert prices["BE"] == 250.0
     assert any("HSA" in n and "BE" in n for n in notes)
 
     stale = sum(p["value"] for p in aggregate_positions(HOLDINGS).values())
     fixed = sum(p["value"] for p in aggregate_positions(HOLDINGS, prices).values())
-    # 73 HSA shares overstated by $32.98 each, less a 6c correction on the
-    # Robinhood slice, which was a hair low.
-    assert round(stale - fixed) == 2407
+    # 45 HSA shares overstated by $30 each, less a 6c correction on the
+    # brokerage slice, which was a hair low.
+    assert round(stale - fixed) == 1349
 
 
 def test_prices_within_tolerance_are_not_flagged():
@@ -48,7 +48,7 @@ def test_prices_within_tolerance_are_not_flagged():
 def test_without_a_quote_accounts_are_averaged_not_left_to_disagree():
     """One holding must not be worth two amounts in the same report."""
     prices, notes = reconcile_prices(HOLDINGS, {})
-    assert 265.57 < prices["BE"] < 298.61
+    assert 249.94 < prices["BE"] < 280.0
     assert notes == []  # nothing to compare against, so nothing to claim
 
 
@@ -76,7 +76,7 @@ def test_a_position_with_no_cost_basis_is_not_counted_as_pure_profit():
 def test_price_notes_reach_the_email():
     from stock_analyzer.reporting.health_html import render_health_html
 
-    h = build_portfolio_health(HOLDINGS, prices={"BE": 265.63}, data_notes=["BE priced +12% off"])
+    h = build_portfolio_health(HOLDINGS, prices={"BE": 250.0}, data_notes=["BE priced +12% off"])
     assert "BE priced +12% off" in render_health_html(h)
 
 
@@ -90,5 +90,5 @@ def test_a_broker_pricing_at_the_previous_close_is_not_called_stale():
 
 
 def test_a_price_matching_neither_close_is_still_flagged():
-    _, notes = reconcile_prices(HOLDINGS, LIVE, prev_closes={"BE": 266.00})
+    _, notes = reconcile_prices(HOLDINGS, LIVE, prev_closes={"BE": 251.0})
     assert any("HSA" in n and "BE" in n for n in notes)

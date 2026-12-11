@@ -15,10 +15,10 @@ expiry (keep it all), by a buy-back (keep the difference), or by
 assignment (keep it, and lose the shares at the strike).
 
 Long options — bought to open — are reported separately and never
-counted as income. Measured on the stored ledger 2026-09-20: $103,349
-collected across 25 short sales against $60,728 spent on four long NFLX
-positions, which is not $42,621 of "premium" and should never be
-summarized as though it were.
+counted as income. On a real ledger, premium collected on short sales
+sat beside a comparable sum spent on a few long positions; the
+difference is not "premium" and should never be summarized as though
+it were.
 """
 
 from __future__ import annotations

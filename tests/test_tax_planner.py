@@ -112,13 +112,13 @@ def test_calendar_and_render():
     assert last_trading_day_of_year(2022) == date(2022, 12, 30)  # Dec 31 was a Saturday
     body = render_tax_plan_html(
         year=2026,
-        taxable_accounts=["Robinhood Individual"],
-        realized={"Robinhood Individual": {"rows": []}},
+        taxable_accounts=["Brokerage Individual"],
+        realized={"Brokerage Individual": {"rows": []}},
         summary=plan_summary({}, [{"loss_usd": -2714.0, "est_tax_saving_usd": 489.0}]),
         harvest=[
             {
                 "ticker": "POWL",
-                "account": "Robinhood Individual",
+                "account": "Brokerage Individual",
                 "loss_usd": -2714.0,
                 "loss_pct": -26.5,
                 "swap_candidates": ["ETN"],
@@ -159,8 +159,8 @@ def test_options_are_not_stock_lots_and_count_separately():
             "type": "SELL",
             "option_symbol": {"id": "c2"},
             "units": -1,
-            "price": 9.35,
-            "amount": 934.31,
+            "price": 7.9,
+            "amount": 790.0,
             "trade_date": "2026-05-01T00:00:00Z",
         },
         {
@@ -182,7 +182,7 @@ def test_options_are_not_stock_lots_and_count_separately():
     ]
     r = realized_this_year(acts, year=2026)
     assert r["rows"] == []  # no NFLX "share" sales
-    assert r["options"] == pytest.approx(40.0 + 934.31)
+    assert r["options"] == pytest.approx(40.0 + 790.0)
     assert r["short_term"] == pytest.approx(r["options"])
 
 

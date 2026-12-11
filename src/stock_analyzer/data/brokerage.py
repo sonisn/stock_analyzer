@@ -202,11 +202,11 @@ def extract_ticker(position: dict) -> str | None:
 
 # A listed US ticker is letters, at most six of them, with an optional
 # class suffix (BRK.B, BF-B). SnapTrade falls back to the CUSIP when a
-# holding has no live listing — after the Schwab reconnect on 2026-09-20
-# two dead positions arrived as "876214206" (Taronis Technologies, SEC
-# registration revoked) and "87621P209" (Taronis Fuels, bankrupt), and a
-# 401(k) commingled pool arrived as "FGCCPS" with kind "other". None of
-# them exists on any market-data feed, so looking them up wastes a fetch
+# holding has no live listing — after one broker reconnect, two dead
+# positions (one company's SEC registration revoked, the other bankrupt)
+# arrived as nine-character CUSIPs, and a 401(k) commingled pool arrived
+# as a six-letter symbol with kind "other". None of them exists on any
+# market-data feed, so looking them up wastes a fetch
 # and an LLM call and puts a symbol nobody can trade in the email.
 _TICKER_RE = re.compile(r"^[A-Z]{1,6}([.-][A-Z]{1,2})?$")
 # SnapTrade instrument kinds that trade on a market. Unknown kinds are
@@ -277,9 +277,9 @@ def account_labels(accounts: list[Any]) -> dict[str, str]:
 
 # How long a broker connection may go without a successful holdings sync
 # before the reports call it out. A long weekend is normal; four days is
-# not. On 2026-09-20 the Schwab HSA had last synced 2026-07-06 — 75 days
-# — so its share counts, cash and prices were all frozen at July values
-# while the other two accounts updated nightly.
+# not. One account once went 75 days without a sync, so its share
+# counts, cash and prices were all frozen while the other accounts
+# updated nightly.
 STALE_SYNC_DAYS = 4
 
 
@@ -605,7 +605,7 @@ def fetch_option_values() -> dict[str, float] | None:
 
     `fetch_portfolio_holdings` skips option rows, so a portfolio total built
     from it alone counted premium received (it sits in cash) but never the
-    obligation that came with it — $11,746 of open calls on 2026-09-25.
+    obligation that came with it — thousands of dollars of open calls.
     """
     try:
         user_id, user_secret = credentials()

@@ -2,10 +2,10 @@
 
 `fetch_covered_call_obligations` was wired into the daily email and the
 tax-loss harvester, both of which subtract promised shares before
-proposing a sale. The rebalancer never got it, and on 2026-09-20 it
-proposed trimming 50 TSLA shares when 200 of 200.37 were backing two
-$400 calls — 0.37 free. The plan read as ordinary and could not be
-executed; selling would have left the calls naked.
+proposing a sale. The rebalancer never got it, and once proposed
+trimming shares that, all but a fraction of one, were backing short
+calls. The plan read as ordinary and could not be executed; selling
+would have left the calls naked.
 
 Two layers, because either alone is thin. `covered_call_block` puts the
 obligations in the prompt so the model can plan around them, and
@@ -13,10 +13,10 @@ obligations in the prompt so the model can plan around them, and
 — the prompt is advice, the validator is arithmetic. That is the split
 the covered-call and put paths already use.
 
-A dropped sale can leave a buy without its money: on 2026-10-07 the
-plan put "~$40,200" into NVDA counting on a TSLA trim the validator had
-to drop, with $21,404 actually in the account. `resize_unfunded_buys`
-shrinks such buys to the cash that is there and says so in the summary.
+A dropped sale can leave a buy without its money: a plan once put about
+twice the account's cash into one stock, counting on a trim the
+validator had to drop. `resize_unfunded_buys` shrinks such buys to the
+cash that is there and says so in the summary.
 """
 
 from __future__ import annotations
@@ -151,7 +151,7 @@ def validate_sales(
 
 
 def _dollars(sizing: str) -> float | None:
-    """The first dollar amount in a sizing string ("~$40,200", "$12k")."""
+    """The first dollar amount in a sizing string ("~$25,000", "$12k")."""
     m = re.search(r"\$\s*(\d[\d,]*\.?\d*)\s*([kK]\b)?", str(sizing or ""))
     if not m:
         return None

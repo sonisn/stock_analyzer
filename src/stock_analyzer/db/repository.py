@@ -331,9 +331,9 @@ def record_suggestions(session: Session, rows: list[dict[str, Any]]) -> int:
 
     A (day, source, action, ticker) already stored is not duplicated, so
     re-running the daily email is harmless. But a LATER run on the same
-    day is a revision, not a repeat: on 2026-09-20 two rebalances both
-    said BUY LLY, the first at ~$26,000 and the second — after it could
-    see the covered calls — at $18,450, and the ledger kept the first.
+    day is a revision, not a repeat: two rebalances on one day once both
+    said BUY LLY, the second smaller after it could see the covered calls,
+    and the ledger kept the first.
     That is the sizing the grading would later assume was acted on. So a
     row from a newer run replaces the one on record, and the count
     returned stays the count of genuinely new advice.

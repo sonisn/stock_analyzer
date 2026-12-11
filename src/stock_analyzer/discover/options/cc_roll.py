@@ -5,9 +5,9 @@ give up the shares, or pay to keep them. Rolling is the third answer —
 buy the near call back and sell a further one, ideally for a net credit,
 which raises the cap and collects more premium in the same trade.
 
-On 2026-09-20 TSLA sat 10% under a $400 strike expiring 2026-12-18 with
-all 200 shares committed. "Roll it up and out" is the right instruction
-and a useless one on its own: at which strike, into which expiry, and
+A holding once sat 10% under the strike of a call written against every
+share. "Roll it up and out" is the right instruction and a useless one
+on its own: at which strike, into which expiry, and
 does it still pay after buying the near call back? That arithmetic is
 deterministic, so it is done here rather than asked of a model.
 

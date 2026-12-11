@@ -470,7 +470,7 @@ def main() -> None:
         stale_accounts=stale,
         covered_calls=covered_calls,
         # A money-market fund has no options chain, whatever its quote
-        # looks like — SPAXX's 20,846 units are not 208 contracts.
+        # looks like — a sweep's thousands of units are not hundreds of contracts.
         optionable={t.upper() for t, d in (agent.ticker_data or {}).items() if is_equity(d)}
         or None,
         world_markets=world,

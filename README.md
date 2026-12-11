@@ -449,9 +449,9 @@ sale.
 ## One price per ticker
 
 Each brokerage quotes its own price for a position, and those feeds go
-stale: on 2026-09-19 the HSA showed BE at $298.61 while the live quote
-and the other two accounts said $265.63, overstating the portfolio by
-$2,407. Valuation therefore uses the live quote the run already fetched,
+stale: one account once priced a holding 12% above the live quote that
+the other accounts agreed on, overstating the portfolio by thousands of
+dollars. Valuation therefore uses the live quote the run already fetched,
 falls back to the broker's price only where there is no quote, and puts a
 "Check the data" line in the daily email when an account's price sits
 more than 2% off the market. Without that, one holding could be worth two
@@ -463,10 +463,10 @@ a cost basis, so a holding transferred in without one is no longer
 counted as pure profit.
 
 A price that far off the market is usually the symptom, not the problem.
-SnapTrade reports when each broker last refreshed an account, and on
-2026-09-20 the HSA's last successful holdings sync was 2026-07-06 — 75
-days earlier — so its share counts, cash and transaction history were
-frozen at July's values too, not just its prices. Any account that has
+SnapTrade reports when each broker last refreshed an account, and that
+account's last successful holdings sync turned out to be 75 days old —
+so its share counts, cash and transaction history were frozen too, not
+just its prices. Any account that has
 not synced in `STALE_SYNC_DAYS` (4, so a long weekend passes quietly) now
 leads the daily email's "Decide today" list and the rebalance "At a
 glance" flags with the date it went dark and the one fix for it:
@@ -475,13 +475,12 @@ describes the day it stopped syncing.
 
 ## Covered calls are part of every decision
 
-Twelve short calls were open on 2026-09-20 and only the rebalancer knew:
+A dozen short calls were open at one point and only the rebalancer knew:
 `fetch_open_option_positions` answers "how much call capacity is left",
 which is the writer's question. Every *sell* decision has a different
 one — how many of these shares are already promised, at what price, and
-until when — and nothing was asking it. Three positions (GOOGL, NVDA,
-TSLA) were 100% committed while the holdings table showed them as freely
-owned.
+until when — and nothing was asking it. Three positions were 100%
+committed while the holdings table showed them as freely owned.
 
 `fetch_covered_call_obligations` answers the seller's question, and the
 daily email now carries it two ways. Every sale-shaped suggestion —
@@ -495,8 +494,8 @@ with its distance to each strike.
 A position within `ASSIGNMENT_WATCH_PCT` (15%) of its lowest strike also
 becomes its own decision line, since for a 3-5 year holder assignment is
 not a loss but the end of the compounding — and in a taxable account it
-realizes the gain on someone else's schedule. On 2026-09-20 that was TSLA
-at 10% below a $400 strike, with all 200 shares committed. It is graded
+realizes the gain on someone else's schedule. The first one was a
+holding 10% below its strike, with every share committed. It is graded
 as a REVIEW in the suggestions ledger, not as a trade.
 
 ## What the written options earned
@@ -511,14 +510,14 @@ underlying and the shares that left at each strike.
 
 Three distinctions make the number honest, and each one came from the
 real ledger. A contract sold to OPEN is income; one bought to open is a
-bet (a long NFLX call lost $8,900 and belongs nowhere near premium).
+bet (a long call that lost money belongs nowhere near premium).
 Which one it is cannot be read from the sign of a single row, only from
 which trade came first — folding in arrival order turned four long
 positions into "228 short contracts". And a contract opened and closed on
 the same day gives no ordering at all, so those are reported apart from
 both. Contract counts track the peak short position, not the largest
-single fill: NVDA's December $285 calls were sold -3 then -1, which is
-four contracts short.
+single fill: calls sold -3 and then -1 more are four contracts
+short.
 
 The tax-loss harvester also subtracts promised shares now. Selling shares
 that back a call turns it naked, so only the free shares above the
@@ -530,14 +529,15 @@ gated only puts before, so there was no way to keep either out of an
 account that cannot trade options. Empty still means every account.
 
 An account outside that list is treated as a blocked opportunity rather
-than an absent one. The Schwab HSA holds 73 uncovered BE shares and no
-options approval, so suggesting a call there would be an instruction that
-cannot be followed — but silence would read as "nothing to do". Add-on
-ideas name only accounts that could act, while a separate line says what
-the paperwork is worth: *"HSA Brokerage ...263 is not approved for
-options, so BE is 27 shares (~$7,172) from a writable lot — the premium
-is behind an options application, not behind the market."* One line per
-account, since it is one form.
+than an absent one. An HSA with uncovered shares and no options
+approval can't act on a call suggestion, so making one would be an
+instruction that cannot be followed — but silence would read as
+"nothing to do". Add-on ideas name only accounts that could act, while a
+separate line says what the paperwork is worth, as in this made-up
+example: *"HSA Brokerage ...901 is not approved for options, so XYZ is
+30 shares (~$6,000) from a writable lot — the premium is behind an
+options application, not behind the market."* One line per account,
+since it is one form.
 
 ## Turning off new-stock suggestions
 
@@ -608,8 +608,8 @@ treated as no longer reporting it rather than shown a stale book.
 
 ## Why this stock, and what the market is rewarding
 
-A reinvestment line read "reinvest the ~$57,770 in A (pick #2,
-2026-09-17, Healthcare)" — a ticker and no argument. The argument existed
+A reinvestment line read "reinvest the proceeds in A (pick #2,
+Healthcare)" — a ticker and no argument. The argument existed
 the whole time: the ranker wrote one when it chose the name, and it was
 stored in `run_outputs.ranker_full` and never read back. `pick_headline`
 reads that sentence out, so the line now ends *"— Agilent provides
@@ -671,32 +671,33 @@ stated rather than buried, and if nothing pays at all it says so instead
 of inventing a trade.
 
 The assignment warning in the daily email carries the costed roll, so
-today it reads: *"TSLA is 10% below your $400 strike expiring 2026-12-18:
-a rally through it calls away 200 shares. Nothing in the usual 120-day
-window pays for buying the TSLA $400 call back. Roll the 2 TSLA $400
-call(s) up to $600 2027-09-17, 273 days further out for a net credit of
-$110. That lifts the cap from +10% to +65% above today's $364.27 and
-keeps the shares, capped until 2027-09-17."* Chains are fetched only for
+it reads like this (a made-up position): *"XYZ is 7% below your $390
+strike expiring 2026-11-20: a rally through it calls away 300 shares.
+Nothing in the usual 120-day window pays for buying the XYZ $390 call
+back. Roll the 3 XYZ $390 call(s) up to $600 2027-09-17, 301 days
+further out for a net credit of $165. That lifts the cap from +7% to
++65% above today's $364.27 and keeps the shares, capped until
+2027-09-17."* Chains are fetched only for
 positions already near their strike.
 
 ## Where new money buys a second payoff
 
-A part-lot earns nothing: 62 uncovered AVGO shares are 62 shares of
+A part-lot earns nothing: 60 uncovered shares are 60 shares of
 upside, while 100 are a contract. `call_headroom` measures, per account,
 how many shares back no call and how far the position is from the next
-writable lot, so an add-on idea can say "45 more ARM shares (~$12,402)
+writable lot, so an add-on idea can say "40 more XYZ shares (~$8,000)
 would complete a round lot you could write another covered call against".
 A position already holding a full uncovered lot becomes its own decision
 line, since that is premium available on shares already owned.
 
 Headroom is limited to holdings a call can actually be written on. Before
-that filter, SPAXX offered 208 contracts, the 401(k)'s commingled pool
-offered 40 shares, and Taronis Technologies — whose SEC registration was
-revoked in 2023 — offered one.
+that filter, a money-market sweep offered hundreds of contracts, a
+401(k)'s commingled pool offered a few, and a company whose SEC
+registration had been revoked offered one.
 
 A money-market fund is excluded on its own evidence rather than on the
 caller remembering to pass a quote type: `is_cash_like` catches a NAV
-pinned to $1.00 and a list of sweep symbols. SPAXX came back the moment
+pinned to $1.00 and a list of sweep symbols. The sweep came back the moment
 it was read through a path that passed no quote types — which the
 quarterly review does.
 

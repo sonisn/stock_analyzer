@@ -28,10 +28,10 @@ def _row(ticker, units, price, cost):
 @pytest.mark.parametrize(
     ("name", "kind"),
     [
-        ("Robinhood Individual", "taxable"),
+        ("Brokerage Individual", "taxable"),
         ("Traditional IRA", "tax_deferred"),
-        ("Broadcom U.S. 401(k) Plan", "tax_deferred"),
-        ("HSA Brokerage ...263", "tax_free"),
+        ("Acme 401(k) Plan", "tax_deferred"),
+        ("HSA Brokerage ...901", "tax_free"),
         ("Fidelity Roth IRA", "tax_free"),
     ],
 )

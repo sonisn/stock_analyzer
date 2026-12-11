@@ -69,8 +69,8 @@ def blocked_headroom(h: PortfolioHealth) -> list[dict[str, Any]]:
     """Uncovered shares sitting in an account that cannot trade options.
 
     Silence here would read as "nothing to do", when the truth is that
-    the shares are there and the paperwork is not: the Schwab HSA needs
-    an options application before its 73 BE shares can back anything.
+    the shares are there and the paperwork is not: an HSA may need an
+    options application before its shares can back anything.
     One line per account, not per holding, so the ask stays a single
     piece of paperwork.
     """

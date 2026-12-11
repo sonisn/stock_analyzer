@@ -1,9 +1,9 @@
 """One price per ticker, whoever is quoting it.
 
 Each brokerage reports its own price for a position, and those prices can
-be stale: on 2026-09-19 the HSA showed BE at $298.61 while the live quote
-and the other two accounts said $265.63 — a $2,408 overstatement on 73
-shares. Valuing positions at whatever each account happened to say meant
+be stale: one account once priced a holding 12% above the live quote the
+other accounts agreed on, overstating it by thousands of dollars. Valuing
+positions at whatever each account happened to say meant
 the same holding was worth two different amounts in one email, sector
 weights and add-on sizing moved with a stale feed, and the number went
 into `portfolio_snapshots`, where it permanently skews the time-weighted

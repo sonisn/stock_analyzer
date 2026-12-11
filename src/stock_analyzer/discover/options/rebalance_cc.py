@@ -183,8 +183,8 @@ def writable_positions(positions: dict[str, Any], spots: dict[str, float]) -> di
 
     Round-lot coverage answers "how close is this to a writable lot", so
     it may only contain tradable equity. Unfiltered, a money-market sweep
-    reported 20,845 units as 208 round lots and a revoked CUSIP offered
-    one more — `reporting.health.is_cash_like` was added for that exact
+    reported its thousands of units as hundreds of round lots and a
+    revoked CUSIP offered one more — `reporting.health.is_cash_like` was added for that exact
     symptom in the daily email and never reached this path. Positions
     dropped here are still held, valued and taxed everywhere else.
     """

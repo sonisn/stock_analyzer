@@ -185,9 +185,9 @@ def test_holdings_join_the_frame_by_ticker_without_cash_or_cusips():
     holdings = {
         "Traditional IRA": [
             {"ticker": "AVGO", "units": 100},
-            {"ticker": "SPAXX", "units": 20846},
-            {"ticker": "876214206", "units": 10},
+            {"ticker": "SPAXX", "units": 15000},
+            {"ticker": "123456789", "units": 10},
         ],
-        "Robinhood": [{"ticker": "okLo", "units": 5}, {"ticker": "AVGO", "units": 1}],
+        "Brokerage": [{"ticker": "okLo", "units": 5}, {"ticker": "AVGO", "units": 1}],
     }
     assert holdings_frame(holdings) == ("AVGO", "OKLO")

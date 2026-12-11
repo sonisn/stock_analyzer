@@ -8,54 +8,54 @@ from stock_analyzer.discover.tax.tax_harvest import find_harvest_candidates
 from stock_analyzer.discover.tax.worthless import find_worthless_positions, worthless_report_data
 from stock_analyzer.reporting.tax_plan import render_tax_plan_html
 
-# The two positions the Schwab reconnect surfaced, as the broker reports
-# them: by CUSIP, at $0.00, with the basis intact.
-TARONIS = {
-    "Individual ...004": [
+# Two dead positions as a broker reports them: by CUSIP, at $0.00, with
+# the basis intact. The identifiers and amounts are made up.
+DEAD = {
+    "Individual ...111": [
         {
-            "ticker": "876214206",
+            "ticker": "246810127",
             "kind": "equity",
-            "units": 144,
+            "units": 200,
             "price": 0.0,
-            "average_purchase_price": 12.29,
+            "average_purchase_price": 9.0,
         },
         {
-            "ticker": "87621P209",
+            "ticker": "13579Q204",
             "kind": "equity",
-            "units": 9,
+            "units": 12,
             "price": 0.0,
-            "average_purchase_price": 207.22,
+            "average_purchase_price": 160.0,
         },
     ]
 }
-META = {"Individual ...004": {"tax_status": "taxable"}}
+META = {"Individual ...111": {"tax_status": "taxable"}}
 
 
 def test_the_harvester_drops_exactly_these():
     """Not a regression to fix in the harvester — it needs a price to sell
     at. This pins WHY the worthless module has to exist."""
     splits = {
-        "876214206": {
+        "246810127": {
             "splits": [
                 {
-                    "account": "Individual ...004",
+                    "account": "Individual ...111",
                     "tax_status": "taxable",
-                    "units": 144,
-                    "avg_buy_price": 12.29,
+                    "units": 200,
+                    "avg_buy_price": 9.0,
                 }
             ]
         }
     }
-    assert find_harvest_candidates(splits, {"876214206": 0.0}, {}) == []
+    assert find_harvest_candidates(splits, {"246810127": 0.0}, {}) == []
 
 
 def test_worthless_positions_are_found_biggest_basis_first():
-    found = find_worthless_positions(TARONIS, META)
+    found = find_worthless_positions(DEAD, META)
     assert [(p.symbol, p.cost_basis_usd) for p in found] == [
-        ("87621P209", 1864.98),
-        ("876214206", 1769.76),
+        ("13579Q204", 1920.0),
+        ("246810127", 1800.0),
     ]
-    assert [p.loss_usd for p in found] == [-1864.98, -1769.76]
+    assert [p.loss_usd for p in found] == [-1920.0, -1800.0]
     assert all("CUSIP" in p.reason for p in found)
 
 
@@ -63,7 +63,7 @@ def test_a_listed_ticker_at_zero_is_a_broken_feed():
     """The whole guard: never call a real company worthless because a
     quote failed."""
     holdings = {
-        "Individual ...004": [
+        "Individual ...111": [
             {
                 "ticker": "NVDA",
                 "kind": "equity",
@@ -80,9 +80,9 @@ def test_tax_advantaged_accounts_and_small_stubs_are_skipped():
     # A 401(k) commingled pool is unlisted and unquoted, but a loss there
     # has no tax value.
     plan = {
-        "Broadcom U.S. 401(k) Plan": [
+        "Acme 401(k) Plan": [
             {
-                "ticker": "FGCCPS",
+                "ticker": "ACMEPF",
                 "kind": "other",
                 "units": 40,
                 "price": 0.0,
@@ -91,14 +91,11 @@ def test_tax_advantaged_accounts_and_small_stubs_are_skipped():
         ]
     }
     assert (
-        find_worthless_positions(
-            plan, {"Broadcom U.S. 401(k) Plan": {"tax_status": "tax_advantaged"}}
-        )
-        == []
+        find_worthless_positions(plan, {"Acme 401(k) Plan": {"tax_status": "tax_advantaged"}}) == []
     )
     # A $12 stub is not worth an amended return.
     stub = {
-        "Individual ...004": [
+        "Individual ...111": [
             {
                 "ticker": "123456789",
                 "kind": "equity",
@@ -111,7 +108,7 @@ def test_tax_advantaged_accounts_and_small_stubs_are_skipped():
     assert find_worthless_positions(stub, META) == []
     # A position still worth something is not worthless.
     alive = {
-        "Individual ...004": [
+        "Individual ...111": [
             {
                 "ticker": "123456789",
                 "kind": "equity",
@@ -127,7 +124,7 @@ def test_tax_advantaged_accounts_and_small_stubs_are_skipped():
 def test_the_report_says_whose_call_the_year_is():
     body = render_tax_plan_html(
         year=2026,
-        taxable_accounts=["Individual ...004"],
+        taxable_accounts=["Individual ...111"],
         realized={},
         summary={
             "short_term": 0.0,
@@ -143,12 +140,12 @@ def test_the_report_says_whose_call_the_year_is():
         harvest=[],
         soon=[],
         last_day=date(2026, 12, 31),
-        worthless=worthless_report_data(find_worthless_positions(TARONIS, META)),
+        worthless=worthless_report_data(find_worthless_positions(DEAD, META)),
     )
     assert "Possibly worthless" in body
-    assert "$3,635" in body  # the whole basis, not a per-line figure
+    assert "$3,720" in body  # the whole basis, not a per-line figure
     assert "165(g)" in body and "amended return" in body
-    assert "87621P209" in body and "876214206" in body
+    assert "13579Q204" in body and "246810127" in body
     # Absent the section entirely when there is nothing to say.
     assert "Possibly worthless" not in render_tax_plan_html(
         year=2026,

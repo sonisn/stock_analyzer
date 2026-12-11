@@ -706,14 +706,14 @@ def test_call_writing_honours_the_options_account_allowlist():
         "BE": {
             "splits": [
                 {"account": "Traditional IRA", "tax_status": "tax_advantaged", "units": 300},
-                {"account": "HSA Brokerage ...263", "tax_status": "tax_advantaged", "units": 100},
+                {"account": "HSA Brokerage ...901", "tax_status": "tax_advantaged", "units": 100},
             ]
         }
     }
     everywhere = eligible_holdings_per_account(splits, open_short_calls_by_account={}, denylist=())
     assert {e.account for e in everywhere["BE"]} == {
         "Traditional IRA",
-        "HSA Brokerage ...263",
+        "HSA Brokerage ...901",
     }
 
     restricted = eligible_holdings_per_account(

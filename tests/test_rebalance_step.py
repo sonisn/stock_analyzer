@@ -101,8 +101,8 @@ def test_puts_are_checked_against_the_plan_after_dropped_sales():
         status="ACTION",
         aggressiveness_applied="balanced",
         actions=[
-            RebalanceAction(action="TRIM", ticker="TSLA", sizing="50 shares in IRA"),
-            RebalanceAction(action="ADD", ticker="NVDA", sizing="~$40,000 in IRA"),
+            RebalanceAction(action="TRIM", ticker="TSLA", sizing="75 shares in IRA"),
+            RebalanceAction(action="ADD", ticker="NVDA", sizing="~$35,000 in IRA"),
             RebalanceAction(action="SELL_PUT", ticker="AMD", sizing="1 contract"),
         ],
         full_text="plan prose",
@@ -124,9 +124,9 @@ def test_puts_are_checked_against_the_plan_after_dropped_sales():
     p.state.update(
         {
             "ranker_text": "#1 AMD — pick",
-            "holdings_positions": {"TSLA": {"units": 200.37, "value": 90_000.0}},
-            "covered_call_obligations": {"TSLA": {"contracts": 2, "shares_committed": 200.0}},
-            "account_cash": {"IRA": 21_404.0},
+            "holdings_positions": {"TSLA": {"units": 300.42, "value": 126_000.0}},
+            "covered_call_obligations": {"TSLA": {"contracts": 3, "shares_committed": 300.0}},
+            "account_cash": {"IRA": 18_250.0},
             "harvest_candidates_obj": [],
         }
     )
@@ -137,4 +137,4 @@ def test_puts_are_checked_against_the_plan_after_dropped_sales():
     ):
         p.step_rebalance()
     assert [t for _, t, _ in seen["actions"]] == ["NVDA", "AMD"]
-    assert seen["actions"][0][2].startswith("~$21,400 in IRA")
+    assert seen["actions"][0][2].startswith("~$18,200 in IRA")

@@ -460,7 +460,7 @@ def new_signals(rows: list[dict[str, Any]], *, recent: set[str]) -> list[dict[st
 # --- sector direction: is a sector still leading, or turning? --------------------------
 
 # Each sector's SPDR ETF, plus semiconductors as their own line (an industry,
-# not a sector, but the one this portfolio is heaviest in).
+# not a sector, but one big enough to follow on its own).
 SECTOR_ETFS = {
     "Technology": "XLK",
     "Semiconductors": "SMH",

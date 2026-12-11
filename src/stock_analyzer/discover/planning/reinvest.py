@@ -31,10 +31,10 @@ def load_pick_pool(db_path: str, *, n_runs: int = 3) -> list[dict[str, Any]]:
 
     That reason was written at pick time and stored in
     `run_outputs.ranker_full`, then never shown: a reinvestment line read
-    "reinvest the ~$57,770 in A (pick #2, 2026-09-17, Healthcare)", which
-    names a ticker and argues nothing. `A` was Agilent, chosen for
-    accelerating estimates and as defensive balance to a tech-heavy
-    portfolio — worth knowing before moving $57,770.
+    "reinvest the proceeds in A (pick #2, Healthcare)", which names a
+    ticker and argues nothing. `A` was Agilent, chosen for accelerating
+    estimates and as defensive balance to a tech-heavy portfolio — worth
+    knowing before moving a five-figure sum.
     """
     with get_session(db_path) as session:
         rows = exec_sql(

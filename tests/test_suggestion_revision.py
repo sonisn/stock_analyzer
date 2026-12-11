@@ -1,7 +1,7 @@
 """A later run on the same day is a revision, not a duplicate.
 
-On 2026-09-20 two rebalances both said BUY LLY — the first at ~$26,000,
-the second at $18,450 once it could see the covered calls and the real
+Two rebalances on one day both said BUY LLY — the first at ~$12,000,
+the second at ~$9,500 once it could see the covered calls and the real
 cash. The ledger kept the first, which is the sizing the grading would
 later assume was acted on.
 """
@@ -23,7 +23,7 @@ def _row(**over):
         source="rebalance",
         action="BUY",
         ticker="LLY",
-        detail="~$26,000 in Traditional IRA",
+        detail="~$12,000 in Traditional IRA",
         price=1152.93,
         units_held=0.0,
         run_id=35,
@@ -57,14 +57,14 @@ def test_a_newer_run_replaces_the_advice_on_record(tmp_path: Path):
     with get_session(db) as s:
         # The same advice, resized by a later run that knew more.
         added = record_suggestions(
-            s, [_row(run_id=36, detail="~$18,450 (16 shares) in Traditional IRA")]
+            s, [_row(run_id=36, detail="~$9,500 (11 shares) in Traditional IRA")]
         )
         s.commit()
     assert added == 0, "a revision is not new advice"
     rows = _rows(db)
     assert len(rows) == 1, "and it must not become a second row"
     assert rows[0]["run_id"] == 36
-    assert "18,450" in rows[0]["detail"]
+    assert "9,500" in rows[0]["detail"]
 
 
 def test_an_older_run_never_overwrites_a_newer_one(tmp_path: Path):

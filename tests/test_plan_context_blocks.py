@@ -2,9 +2,9 @@
 
 Two were wired into the daily email and the discover run and never
 reached the rebalancer: what a holding has under contract, and what a
-part-lot would earn if it were completed instead of sold. On 2026-09-20
-that produced a plan to trim the 61 AVGO shares sitting 38 short of a
-second writable lot, on the name with a book up 552%.
+part-lot would earn if it were completed instead of sold. That once
+produced a plan to trim a part-lot of AVGO, the name with a contracted
+book up 552%. The holdings here are made up.
 """
 
 from __future__ import annotations
@@ -51,30 +51,30 @@ class _Cov:
 
 
 def test_what_completing_a_lot_costs_and_pays():
-    """The live case: BE is 16 shares short of a fourth lot, and those
+    """A holding a few dozen shares short of a writable lot, whose missing
     shares unlock a contract worth more than a quarter of their price."""
     block = stub_income_block(
-        {"BE": _Cov(84.36, 22_402.0, 15.64, 4154.0)},
-        {"BE": (1325.0, 420.0, "2027-01-15")},
+        {"BE": _Cov(72.4, 19_000.0, 27.6, 7150.0)},
+        {"BE": (2300.0, 300.0, "2027-03-19")},
         min_stub_usd=1000.0,
     )
-    assert "16 more share(s) (~$4,154) completes a writable lot" in block
-    assert "one call at $420 expiring 2027-01-15 pays ~$1,325" in block
+    assert "28 more share(s) (~$7,150) completes a writable lot" in block
+    assert "one call at $300 expiring 2027-03-19 pays ~$2,300" in block
     assert "(32% of the cost)" in block
     assert "selling it" in block and "ends the premium permanently" in block
 
 
 def test_a_stub_with_no_quote_still_shows_its_cost():
     block = stub_income_block(
-        {"AVGO": _Cov(61.55, 21_814.0, 38.45, 13_750.0)}, {}, min_stub_usd=1000.0
+        {"AVGO": _Cov(40.6, 14_000.0, 59.4, 20_500.0)}, {}, min_stub_usd=1000.0
     )
-    assert "38 more share(s) (~$13,750)" in block
+    assert "59 more share(s) (~$20,500)" in block
     assert "pays" not in block
 
 
 def test_stubs_too_small_to_bother_with_are_left_out():
     assert (
-        stub_income_block({"OKLO": _Cov(3.0, 114.0, 97.0, 3686.0)}, {}, min_stub_usd=1000.0) == ""
+        stub_income_block({"OKLO": _Cov(4.0, 210.0, 96.0, 5040.0)}, {}, min_stub_usd=1000.0) == ""
     )
     # And a position already on a round lot has no shortfall to report.
     assert stub_income_block({"NVDA": _Cov(0.0, 0.0, 0.0, 0.0)}, {}, min_stub_usd=1000.0) == ""

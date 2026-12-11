@@ -110,12 +110,12 @@ class _Chain:
 
 
 def test_the_per_put_cap_explains_itself():
-    """The live case: $20,847 at a 25% cap reaches a $52 strike, and the
-    cheapest put on offer needs $11,601."""
+    """$16,000 at a 25% cap reaches a $40 strike, and the cheapest put on
+    offer needs $11,600."""
     s = Settings()
-    note = _blocked_note({"COP": object()}, {"COP": _Chain([116.0])}, 20847.0, s)  # ty: ignore[invalid-argument-type]
-    assert "$5,211" in note or "$5,212" in note
-    assert "$52" in note
+    note = _blocked_note({"COP": object()}, {"COP": _Chain([116.0])}, 16000.0, s)  # ty: ignore[invalid-argument-type]
+    assert "$4,000" in note
+    assert "$40" in note
     assert "COP at $11,600" in note
     assert "CSP_MAX_PCT_PER_PUT" in note
 

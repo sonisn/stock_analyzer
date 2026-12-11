@@ -1,8 +1,8 @@
 """Every US-listed stock worth $2B or more, minus the ones that are traps.
 
-The S&P indexes admit only profitable US companies, which leaves out most
-of what this portfolio actually holds: pre-profit growth names (OKLO,
-SMR), foreign companies listed here (TSM, ARM) and mid-caps like DINO.
+The S&P indexes admit only profitable US companies, which leaves out
+whole kinds of stock: pre-profit growth names (OKLO, SMR), foreign
+companies listed here (TSM, ARM) and mid-caps like DINO.
 Yahoo's screener lists every US-listed equity by market cap; `scan` asks
 it for the ones that also pass QUALITY_RULES (growth, debt, cash flow,
 return on equity — ~400 names, 2 requests) and `investable` drops, from

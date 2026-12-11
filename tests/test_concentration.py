@@ -209,40 +209,40 @@ def test_attribution_and_the_alert_body():
     movers = attribution({"NVDA": 100, "GOOGL": 10}, series, date(2026, 10, 21), END)
     assert movers[0] == {"ticker": "NVDA", "pct": -25.0, "usd": -5000.0}
     spy = change_between(series["SPY"], date(2026, 10, 21), END)
-    dd = _dd([(date(2026, 10, 21), 469_587.0), (END, 368_704.0)])
+    dd = _dd([(date(2026, 10, 21), 450_000.0), (END, 353_700.0)])
     subject, body = build_alert(
         dd,
         spy_pct=spy,
         movers=movers,
         concentration={
             "max_group_pct": 50,
-            "groups": [{"tickers": ["BE", "NVDA"], "pct": 81, "over": True, "worst_drop_pct": 37}],
+            "groups": [{"tickers": ["BE", "NVDA"], "pct": 70, "over": True, "worst_drop_pct": 37}],
             "vol_caps": [],
         },
         market={"status": "Market in correction", "detail": "QQQ 16% off the high"},
         core_fund="VOO",
     )
-    assert subject == "Portfolio down 21% from its high (-$100,883)"
+    assert subject == "Portfolio down 21% from its high (-$96,300)"
     assert "SPY over the same days: -7.1%" in body and "NVDA</b> -25.0%" in body
-    assert "81% of the portfolio" in body and "Market in correction" in body
+    assert "70% of the portfolio" in body and "Market in correction" in body
     assert "No sale is suggested" in body
     assert "GOOGL" not in body.split("Where it went")[1].split("</ul>")[0]
 
 
 def test_the_weekly_email_names_the_concentration_decision():
     h = PortfolioHealth()
-    h.units_by_account = {"NVDA": {"Traditional IRA": 10.0}, "BE": {"Robinhood Individual": 5.0}}
+    h.units_by_account = {"NVDA": {"Traditional IRA": 10.0}, "BE": {"Brokerage Individual": 5.0}}
     h.concentration = {
         "max_group_pct": 50,
         "core_fund": "VOO",
         "groups": [
             {
                 "tickers": ["BE", "NVDA"],
-                "pct": 81.0,
+                "pct": 70.0,
                 "over": True,
                 "worst_drop_pct": 37.0,
-                "loss_at_worst_usd": 110_000.0,
-                "trim_usd": 114_000.0,
+                "loss_at_worst_usd": 95_000.0,
+                "trim_usd": 90_000.0,
             }
         ],
         "vol_caps": [
@@ -250,16 +250,16 @@ def test_the_weekly_email_names_the_concentration_decision():
                 "ticker": "BE",
                 "vol_pct": 112.0,
                 "cap_pct": 14.0,
-                "pct": 19.6,
+                "pct": 18.0,
                 "over": True,
-                "trim_usd": 20_000.0,
+                "trim_usd": 15_000.0,
             }
         ],
     }
     h.portfolio_drawdown = {
-        "pct": 21.5,
-        "loss": 101_000.0,
-        "peak": 469_587.0,
+        "pct": 21.4,
+        "loss": 96_300.0,
+        "peak": 450_000.0,
         "peak_day": "2026-10-21",
         "spy_pct": -7.3,
     }
@@ -268,7 +268,7 @@ def test_the_weekly_email_names_the_concentration_decision():
     items = {i["label"]: i for i in decision_items(h)}
     group = items["CONCENTRATED"]
     assert group["priority"] == 4 and "No sale suggested" in group["text"]
-    assert "BE, NVDA move together and are 81%" in group["text"] and "VOO" in group["text"]
+    assert "BE, NVDA move together and are 70%" in group["text"] and "VOO" in group["text"]
     assert items["TOO VOLATILE"]["priority"] == 3
     assert items["TOO VOLATILE"]["text"].startswith("BE swings 112% a year")
     # Trims on: an action, from the tax-free account first.
@@ -277,5 +277,5 @@ def test_the_weekly_email_names_the_concentration_decision():
     assert group["priority"] == 3 and "Traditional IRA first" in group["text"]
     h.concentration = {**h.concentration, "group_trims": False}
     page = render_health_html(h)
-    assert "21.5% below" in page and "SPY -7.3%" in page and "CONCENTRATED" in page
+    assert "21.4% below" in page and "SPY -7.3%" in page and "CONCENTRATED" in page
     assert "poor time to sell" in page

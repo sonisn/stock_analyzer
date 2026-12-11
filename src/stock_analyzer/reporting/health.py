@@ -120,8 +120,8 @@ class PortfolioHealth:
     # shares sitting in one account, so coverage is an per-account fact.
     units_by_account: dict[str, dict[str, float]] = field(default_factory=dict)
     # Accounts approved to trade options (OPTIONS_ACCOUNTS; empty = all).
-    # The Schwab HSA holds 73 uncovered BE shares and cannot write a call
-    # against them until an options application is filed, which is a
+    # An account holding uncovered shares may still be unable to write a
+    # call against them until an options application is filed, which is a
     # different situation from having no shares spare.
     options_accounts: tuple[str, ...] = ()
     # Overnight and trailing moves on the exchanges that price this
@@ -292,9 +292,9 @@ def _count_writable_units(
 ) -> None:
     """Shares per ticker per account that a call could be written against.
 
-    Without this filter SPAXX showed 208 writable contracts, a 401(k)
-    commingled pool showed 40 shares of headroom, and Taronis Technologies
-    — whose registration the SEC revoked in 2023 — offered a contract.
+    Without this filter a money-market sweep showed hundreds of writable
+    contracts, a 401(k) commingled pool showed headroom, and a company
+    whose registration the SEC had revoked offered a contract.
     """
     from ..data.brokerage import is_listed_symbol
 
