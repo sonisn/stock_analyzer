@@ -25,6 +25,8 @@ _FIXED_SOURCES = frozenset(
     {
         "sec_filing",
         "earnings_release",
+        # SEC notices: late filings, offerings, 13Ds, Form 144s, 8-Ks.
+        "sec_events",
         "quarterly_mda",
         "earnings_transcript",
         "earnings_calendar",

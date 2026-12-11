@@ -139,6 +139,33 @@ def parse_13d(xml: str) -> dict[str, Any]:
     }
 
 
+# Form 12b-25 Part III is the company's own account of why it is late,
+# after the form's instruction line; Part IV (contact, prior reports)
+# follows. NVDA's, 2026-12-04: a board investigation of its CEO, and
+# material weaknesses in internal control.
+_NARRATIVE_RE = re.compile(r"PART\s*III\W{0,5}NARRATIVE", re.IGNORECASE)
+_NARRATIVE_ASK_RE = re.compile(
+    r"^\s*State below in reasonable detail.*?time period\.?", re.I | re.S
+)
+_PART_IV_RE = re.compile(r"PART\s*IV\b", re.IGNORECASE)
+LATE_REASON_CHARS = 2_500
+
+
+def late_filing_reason(text: str) -> str | None:
+    """The reason a late-filing notice (NT 10-Q/10-K/20-F) gives, from
+    its filing text (sec_edgar.filing_text), or None when it has no Part
+    III narrative. No model: the company wrote it for this purpose."""
+    head = _NARRATIVE_RE.search(text)
+    if not head:
+        return None
+    end = _PART_IV_RE.search(text, head.end())
+    body = text[head.end() : end.start() if end else None]
+    body = re.sub(r"\s+", " ", _NARRATIVE_ASK_RE.sub("", body, count=1)).strip()
+    if len(body) <= LATE_REASON_CHARS:
+        return body or None
+    return body[:LATE_REASON_CHARS].rsplit(" ", 1)[0] + " …"
+
+
 def shares_change(cik: int, *, today: date) -> dict[str, Any] | None:
     """Shares outstanding now vs a year earlier, from the cover-page XBRL
     of the company's own filings ({latest, year_ago, change_pct}), or None."""

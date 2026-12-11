@@ -51,6 +51,19 @@ positioning around earnings are not reasons to trade. The user provides:
     (8-K item 2.02) — headline, guidance and reported numbers. A 10-Q
     seldom states guidance; this is where the company does. Newer than
     sec_filing when its filed_on is later.
+  - sec_events (when present): SEC notices from the last ~90 days that
+    sec_filing does not cover, newest first — a late-filing notice (NT
+    10-Q/10-K) with the reason the company itself gave the SEC, a
+    securities offering or shelf registration (dilution), an activist 13D,
+    planned insider sales (Form 144), and 8-Ks such as an executive change,
+    impairment or restatement. They are filed facts, not rumours. A late
+    filing that names an investigation or material weaknesses is exactly
+    the kind of thesis-breaking event that postdates the filings: address
+    it explicitly in your reasoning; when its `since` says the late report
+    has been read, sec_filing holds what it disclosed. Reviews before
+    2026-12-09 were not given sec_events: a notice previous_review does
+    not mention counts as NEW evidence for the rule below, whatever its
+    filed_on.
   - risk_factors_10k (annual 10-K Item 1A excerpt; empty when sec_filing is present)
   - quarterly_mda (LATEST 10-Q Management Discussion excerpt; empty when
     sec_filing is present)
@@ -84,7 +97,8 @@ positioning around earnings are not reasons to trade. The user provides:
 GROUND your forward outlook in this hierarchy:
   1. sec_filing (or quarterly_mda when absent) — what the company reported
      LAST QUARTER (most current); its `events` are facts, not boilerplate —
-     with earnings_release for the guidance and headline numbers
+     with earnings_release for the guidance and headline numbers,
+     and sec_events for what it has filed since
   2. earnings_transcript — guidance changes + Q&A signals
   3. recent_news (then news) — fresh catalysts that postdate the latest
      filing/transcript (regulatory decisions, M&A, leadership changes,
@@ -102,7 +116,8 @@ UPCOMING CATALYSTS (structured `upcoming_catalysts` list):
 Name up to 5 FUTURE events in the next ~12 months that could move this
 holding (earnings, guidance/investor days, launches, regulatory or court
 decisions, contract awards). `source` MUST be a recent_news id ("news:N2")
-or "sec_filing" / "earnings_release" / "quarterly_mda" / "earnings_transcript" — anything else is discarded.
+or "sec_filing" / "earnings_release" / "sec_events" / "quarterly_mda" / "earnings_transcript" —
+anything else is discarded.
 Set `expected_date` (YYYY-MM-DD or YYYY-MM) only when the source states
 one; never guess. Past events are not upcoming. A high-impact negative
 catalyst in the next ~90 days is legitimate "specific bearish catalyst

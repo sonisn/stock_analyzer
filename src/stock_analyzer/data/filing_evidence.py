@@ -196,6 +196,189 @@ def earnings_releases(db: str, tickers: list[str]) -> dict[str, dict[str, Any]]:
     return out
 
 
+# --- SEC notices beyond the periodic reports (`sec_events`) ------------------
+# What the evening alert emails about a holding (reporting/filing_alert):
+# late-filing notices, offerings, 13Ds, large planned insider sales, and
+# 8-Ks with a material item other than results. On 2026-12-08 NVDA was
+# reviewed HOLD without its NT 10-Q of Dec 4 — a board investigation of
+# its CEO, material weaknesses in internal control — because these had
+# reached only the email and the dashboard.
+
+SEC_EVENT_DAYS = 90
+SEC_EVENTS_PER_STOCK = 8
+_EVENT_NAMES = {
+    "late_filing": "late-filing notice",
+    "offering": "securities offering",
+    "shelf": "shelf registration",
+    "activist": "activist stake (Schedule 13D)",
+}
+_DETAIL_CHARS = 400
+
+
+def _usd(value: Any) -> str:
+    try:
+        v = float(value)
+    except TypeError, ValueError:
+        return "an unstated amount"
+    return f"${v / 1e9:,.2f}B" if v >= 1e9 else f"${v / 1e6:,.1f}M"
+
+
+def _event_detail(kind: str, facts: dict[str, Any]) -> str:
+    if kind == "late_filing":
+        return facts.get("reason") or (
+            "The company told the SEC it cannot file its report on time (its stated "
+            "reason is not on record) — often a sign of accounting trouble."
+        )
+    if kind == "activist":
+        read = facts.get("read") or {}
+        who = ", ".join(facts.get("holders") or []) or "A holder"
+        parts = [f"{who}: {facts.get('percent')}% of the class", read.get("headline")]
+        if read.get("demands"):
+            parts.append(f"seeks {read['demands']}")
+        return "; ".join(p for p in parts if p)
+    o = facts.get("offering") or {}
+    parts = [o.get("headline")]
+    if o:
+        size = _usd(o["amount_usd_millions"] * 1e6) if o.get("amount_usd_millions") else None
+        parts.append(
+            f"{o.get('security') or 'securities'}"
+            + (" (at-the-market program)" if o.get("at_the_market") else "")
+            + (f", {size}" if size else "")
+        )
+    elif kind == "shelf":
+        parts.append("registers securities the company may sell later (no sale yet)")
+    shares = facts.get("shares") or {}
+    if shares.get("change_pct") is not None:
+        parts.append(f"shares outstanding {shares['change_pct']:+.1f}% over a year")
+    return "; ".join(p for p in parts if p)
+
+
+def _planned_sales(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Form 144s for one stock folded into one notice: ANET had three in
+    two days (2026-12-02/03), and one line per filing crowds out the rest."""
+    facts = [r["facts"] for r in rows]
+    top = max(facts, key=lambda f: f.get("value_usd") or 0)
+    who = f"{top.get('seller')} ({top.get('relationship')}), {_usd(top.get('value_usd'))}" + (
+        f", acquired as {top['acquired_as']}" if top.get("acquired_as") else ""
+    )
+    if len(rows) == 1:
+        detail = f"{who}, around {top.get('sale_date')}"
+    else:
+        total = _usd(sum(f.get("value_usd") or 0 for f in facts))
+        detail = (
+            f"{len(rows)} planned sales worth {total} since "
+            f"{min(r['filed_on'] for r in rows)}; the largest {who}"
+        )
+    return {
+        "filed_on": max(r["filed_on"] for r in rows),
+        "form": "144",
+        "event": "planned insider sales (Form 144)",
+        "detail": detail,
+    }
+
+
+def sec_event_notices(
+    db: str, tickers: list[str], *, today: date, days: int = SEC_EVENT_DAYS
+) -> dict[str, list[dict[str, Any]]]:
+    """{ticker: the SEC notices alerted on in the last `days`, newest first}
+    for the deciding models (`sec_events` beside `sec_filing`). Each is
+    {filed_on, form, event, detail}; a late-filing notice says whether the
+    late report has since been read. Never raises."""
+    from ..agents.filing_reader import MATERIAL_8K_ITEMS
+
+    if not tickers:
+        return {}
+    wanted = sorted({t.upper() for t in tickers})
+    names = ", ".join(f":t{i}" for i in range(len(wanted)))
+    params: dict[str, Any] = {f"t{i}": t for i, t in enumerate(wanted)}
+    params["since"] = (today - timedelta(days=days)).isoformat()
+    try:
+        with get_session(db) as session:
+
+            def query(sql: str) -> list[dict[str, Any]]:
+                return [dict(r) for r in exec_sql(session, text(sql), params).mappings().all()]
+
+            events = query(
+                "SELECT ticker, form, kind, filed_on, facts FROM sec_events "
+                f"WHERE alerted AND filed_on >= :since AND ticker IN ({names})"
+            )
+            eightks = query(
+                "SELECT ticker, filed_on, items, summary FROM eightk_alerts "
+                f"WHERE filed_on >= :since AND summary != '' AND ticker IN ({names})"
+            )
+            reads = query(
+                f"SELECT ticker, form, filed_on FROM filing_facts WHERE ticker IN ({names})"
+            )
+    except Exception as e:  # noqa: BLE001
+        logger.warning("SEC event notices unavailable (%s)", e)
+        return {}
+
+    out: dict[str, list[dict[str, Any]]] = {}
+    sales: dict[str, list[dict[str, Any]]] = {}
+    for r in events:
+        try:
+            facts = json.loads(r["facts"] or "{}")
+        except json.JSONDecodeError:
+            facts = {}
+        if not isinstance(facts, dict):
+            facts = {}
+        if r["kind"] == "planned_sale":
+            sales.setdefault(r["ticker"], []).append({**r, "facts": facts})
+            continue
+        notice = {
+            "filed_on": r["filed_on"],
+            "form": r["form"],
+            "event": _EVENT_NAMES.get(r["kind"], r["kind"]),
+            "detail": _event_detail(r["kind"], facts),
+        }
+        if r["kind"] == "late_filing":
+            late_form = r["form"].removeprefix("NT ").strip()
+            since = sorted(
+                x["filed_on"]
+                for x in reads
+                if x["ticker"] == r["ticker"]
+                and x["form"].replace("/A", "") == late_form
+                and x["filed_on"] > r["filed_on"]
+            )
+            if since:
+                notice["since"] = (
+                    f"the late {late_form}, filed {since[0]}, has since been read (sec_filing)"
+                )
+        out.setdefault(r["ticker"], []).append(notice)
+    for ticker, rows in sales.items():
+        out.setdefault(ticker, []).append(_planned_sales(rows))
+    for r in eightks:
+        items = [i.strip() for i in (r["items"] or "").split(",")]
+        labels = [MATERIAL_8K_ITEMS[i] for i in items if i in MATERIAL_8K_ITEMS and i != "2.02"]
+        if not labels:  # results alone: that is `earnings_release`
+            continue
+        try:
+            s = json.loads(r["summary"])
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(s, dict):
+            continue
+        detail = " — ".join(x for x in (s.get("headline"), s.get("what_happened")) if x)
+        out.setdefault(r["ticker"], []).append(
+            {
+                "filed_on": r["filed_on"],
+                "form": "8-K",
+                "event": f"8-K: {', '.join(labels)}",
+                "detail": detail[:_DETAIL_CHARS],
+            }
+        )
+    return {t: _newest(notices) for t, notices in out.items()}
+
+
+def _newest(notices: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Newest first, at most SEC_EVENTS_PER_STOCK — but never without a
+    late-filing notice: it is rare and the one most likely to matter."""
+    late = [n for n in notices if n["event"] == _EVENT_NAMES["late_filing"]]
+    rest = sorted((n for n in notices if n not in late), key=lambda n: n["filed_on"], reverse=True)
+    keep = late + rest[: max(SEC_EVENTS_PER_STOCK - len(late), 0)]
+    return sorted(keep, key=lambda n: n["filed_on"], reverse=True)
+
+
 def evidence_packs(db: str, tickers: list[str]) -> dict[str, dict[str, Any]]:
     """{ticker: pack} for the tickers with a usable stored read. Never raises:
     evidence is context, and a missing table or bad row just means none."""

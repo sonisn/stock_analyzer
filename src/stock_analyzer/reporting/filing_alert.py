@@ -42,6 +42,7 @@ from ..data.sec_events import (
     EVENT_FORMS,
     PLANNED_SALE_MIN_USD,
     kind_of,
+    late_filing_reason,
     parse_13d,
     parse_planned_sale,
     primary_xml,
@@ -210,6 +211,11 @@ def read_event(
         # restate its demands (Elliott at Seadrill, 2026-09-21). The discover
         # idea source (`activist_targets`) takes "activist" only.
         alert = ((facts.get("read") or {}).get("stance")) in ("activist", "unclear")
+    elif kind == "late_filing":
+        body = fetch_filing_text(f["url"])
+        reason = late_filing_reason(body) if body else None
+        if reason:
+            facts["reason"] = reason
     with get_session(db) as session:
         session.merge(
             SecEvent(
@@ -362,8 +368,15 @@ def event_rows(item: dict[str, Any]) -> list[str]:
     if kind == "late_filing":
         rows.append(
             "⚠ The company told the SEC it cannot file its report on time — often a sign "
-            "of accounting trouble. Read the notice for the reason."
+            "of accounting trouble."
+            + (
+                " The reason it gives:"
+                if facts.get("reason")
+                else " Read the notice for the reason."
+            )
         )
+        if facts.get("reason"):
+            rows.append(f"<i>“{_e(facts['reason'])}”</i>")
     elif kind == "planned_sale":
         pct = facts.get("pct_of_outstanding")
         rows.append(

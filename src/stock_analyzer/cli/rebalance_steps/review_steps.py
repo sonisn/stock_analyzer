@@ -3,9 +3,10 @@ inputs the plan needs."""
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
-from ...data.filing_evidence import earnings_releases, evidence_packs
+from ...data.filing_evidence import earnings_releases, evidence_packs, sec_event_notices
 from ...db.repository import fetch_recent_picks
 from ...db.session import get_session
 from ...discover.catalysts import repair_catalysts
@@ -64,6 +65,9 @@ class RebalanceReviewSteps(PipelineBase):
             filing_packs=evidence_packs(self.settings.discover_db_path, sorted(analyzable)),
             releases=earnings_releases(self.settings.discover_db_path, sorted(analyzable)),
             previous=previous_reviews(self.settings.discover_db_path, sorted(analyzable)),
+            sec_events=sec_event_notices(
+                self.settings.discover_db_path, sorted(analyzable), today=date.today()
+            ),
             risk_factors_chars=RISK_FACTORS_CHARS,
             quarterly_mda_chars=QUARTERLY_MDA_CHARS,
             transcript_chars=TRANSCRIPT_CHARS,

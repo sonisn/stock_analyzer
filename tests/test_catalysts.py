@@ -199,9 +199,9 @@ def test_invented_source_is_dropped():
 
 
 def test_fixed_sources_are_accepted_without_news():
-    cats = [_cat(s) for s in ("quarterly_mda", "earnings_transcript", "earnings_calendar")]
-    kept, warnings = validate_catalysts(cats, news_ids=set(), today=TODAY)
-    assert len(kept) == 3
+    sources = ("quarterly_mda", "earnings_transcript", "earnings_calendar", "sec_events")
+    kept, warnings = validate_catalysts([_cat(s) for s in sources], news_ids=set(), today=TODAY)
+    assert len(kept) == 4
     assert warnings == []
 
 

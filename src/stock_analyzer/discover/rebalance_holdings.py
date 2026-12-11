@@ -51,8 +51,10 @@ def build_holding_review_payloads(
     filing_packs: dict[str, dict[str, Any]] | None = None,
     releases: dict[str, dict[str, Any]] | None = None,
     previous: dict[str, dict[str, Any]] | None = None,
+    sec_events: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, dict[str, Any]]:
     recent_news = recent_news or {}
+    sec_events = sec_events or {}
     previous = previous or {}
     filing_packs = filing_packs or {}
     releases = releases or {}
@@ -98,6 +100,8 @@ def build_holding_review_payloads(
             # SEC filing facts read nightly stand in for the raw excerpts.
             "sec_filing": filing,
             "earnings_release": releases.get(ticker),
+            # Late-filing notices, offerings, 13Ds, insider sale plans, 8-Ks.
+            "sec_events": sec_events.get(ticker, []),
             "risk_factors_10k": ""
             if filing
             else _trim((rfs.get(ticker) or {}).get("risk_factors"), risk_factors_chars),

@@ -132,16 +132,120 @@ def test_an_offering_says_what_is_sold_and_the_dilution(tmp_path, monkeypatch):
     assert "Shares outstanding +26.0% in a year" in block
 
 
-def test_late_filing_needs_no_model(tmp_path):
+# The shape of a real Form 12b-25 (NVDA's, 2026-12-04): Part II quotes
+# "Part III of this form" before the narrative itself.
+NT_10Q = """PART II - RULES 12b-25(b) AND (c)
+(a) | The reason described in reasonable detail in Part III of this form could not be eliminated
+PART III - NARRATIVE
+State below in reasonable detail why Forms 10-K, 20-F, 11-K, 10-Q, 10-D, N-CEN, N-CSR, or the
+transition report or portion thereof, could not be filed within the prescribed time period.
+XYZ Corp is unable to file its Form 10-Q on time because its Audit Committee is investigating
+revenue recognition. It identified a material weakness in internal control.
+PART IV - OTHER INFORMATION
+(1) Name and telephone number of person to contact in regard to this notification"""
+
+REASON = (
+    "XYZ Corp is unable to file its Form 10-Q on time because its Audit Committee is "
+    "investigating revenue recognition. It identified a material weakness in internal control."
+)
+
+
+def test_a_late_filing_notice_gives_its_reason_without_a_model():
+    assert se.late_filing_reason(NT_10Q) == REASON
+    assert se.late_filing_reason("PART II only, no narrative") is None
+    long = se.late_filing_reason(NT_10Q.replace("It identified", "detail " * 600 + "It identified"))
+    assert long is not None and long.endswith(" …") and len(long) <= se.LATE_REASON_CHARS + 2
+
+
+def test_late_filing_needs_no_model_and_shows_its_reason(tmp_path, monkeypatch):
     db = str(tmp_path / "t.db")
+    monkeypatch.setattr(fa, "fetch_filing_text", lambda url: NT_10Q)
     c = _client(tmp_path, [])
     item = fa.read_event(c, db, _filing("XYZ", "NT 10-Q", "n"), model="x/m", today=TODAY)
-    assert item is not None
-    assert "cannot file its report on time" in fa.filing_block(item)
+    assert item is not None and item["facts"]["reason"] == REASON
+    block = fa.filing_block(item)
+    assert "cannot file its report on time" in block and "The reason it gives:" in block
+    assert "material weakness in internal control" in block
     assert c._http.bodies == []  # ty: ignore[unresolved-attribute]
+    # Without a narrative it still alerts, and points at the notice.
+    monkeypatch.setattr(fa, "fetch_filing_text", lambda url: None)
+    bare = fa.read_event(c, db, _filing("XYZ", "NT 10-Q", "m"), model="x/m", today=TODAY)
+    assert bare is not None and "Read the notice for the reason" in fa.filing_block(bare)
 
 
-def test_dashboard_sec_highlights_carry_pack_release_and_events(tmp_path):
+def test_the_deciders_get_a_holdings_sec_notices(tmp_path, monkeypatch):
+    """NVDA was reviewed HOLD on 2026-12-08 without its NT 10-Q of Dec 4:
+    these notices reached only the evening email and the dashboard."""
+    from stock_analyzer.agents import filing_reader as fr
+    from stock_analyzer.cli import filings
+    from stock_analyzer.data import filing_evidence as fe
+    from stock_analyzer.db.session import get_session
+    from stock_analyzer.db.tables import EightKAlert, SecEvent
+    from stock_analyzer.discover.rebalance_holdings import build_holding_review_payloads
+
+    from .test_filing_reader import FACTS_OK, FILING
+
+    db = str(tmp_path / "t.db")
+    monkeypatch.setattr(fa, "fetch_filing_text", lambda url: NT_10Q)
+    c = _client(tmp_path, [])
+    fa.read_event(c, db, {**_filing("XYZ", "NT 10-Q", "nt"), "filed_on": "2026-09-20"}, model="x/m", today=TODAY)  # fmt: skip
+
+    def sale(acc, filed_on, value, alerted=True):
+        facts = {"seller": f"S-{acc}", "relationship": "Officer", "value_usd": value,
+                 "sale_date": filed_on, "acquired_as": "RSU"}  # fmt: skip
+        return SecEvent(accession=acc, ticker="XYZ", form="144", kind="planned_sale",
+                        filed_on=filed_on, facts=json.dumps(facts), alerted=alerted)  # fmt: skip
+
+    with get_session(db) as session:
+        session.add(sale("s1", "2026-09-10", 2e6))
+        session.add(sale("s2", "2026-09-15", 5e6))
+        session.add(sale("s3", "2026-09-16", 1e5, alerted=False))  # under the alert bar
+        session.add(sale("s0", "2026-05-01", 9e6))  # older than SEC_EVENT_DAYS
+        summary = json.dumps({"headline": "CFO resigns", "what_happened": "The CFO left."})
+        session.add(EightKAlert(accession="k1", ticker="XYZ", filed_on="2026-09-18",
+                                items="5.02,9.01", summary=summary))  # fmt: skip
+        session.add(EightKAlert(accession="k2", ticker="XYZ", filed_on="2026-09-19",
+                                items="2.02,9.01", summary=summary))  # fmt: skip
+        session.commit()
+    # The late 10-Q, filed and read since.
+    late = {**FILING, "ticker": "XYZ", "form": "10-Q", "accession": "q", "filed_on": "2026-09-25"}
+    filings.store(db, fr.FilingRead(filing=late, reader_model="x/m", facts=FACTS_OK), tier="A",
+                  today=TODAY)  # fmt: skip
+
+    got = fe.sec_event_notices(db, ["xyz", "NONE"], today=TODAY)
+    assert set(got) == {"XYZ"}
+    assert [(n["filed_on"], n["event"]) for n in got["XYZ"]] == [
+        ("2026-09-20", "late-filing notice"),
+        ("2026-09-18", "8-K: executive change"),  # results alone is `earnings_release`
+        ("2026-09-15", "planned insider sales (Form 144)"),
+    ]
+    late_notice, eightk, sales = got["XYZ"]
+    assert late_notice["detail"] == REASON
+    assert (
+        late_notice["since"] == "the late 10-Q, filed 2026-09-25, has since been read (sec_filing)"
+    )
+    assert eightk["detail"] == "CFO resigns — The CFO left."
+    assert sales["detail"] == (
+        "2 planned sales worth $7.0M since 2026-09-10; the largest S-s2 (Officer), $5.0M, "
+        "acquired as RSU"
+    )
+    # A late filing survives the per-stock cap however many newer notices there are.
+    monkeypatch.setattr(fe, "SEC_EVENTS_PER_STOCK", 1)
+    assert [n["event"] for n in fe.sec_event_notices(db, ["XYZ"], today=TODAY)["XYZ"]] == [
+        "late-filing notice"
+    ]
+    payloads = build_holding_review_payloads(
+        positions={"XYZ": {"avg_buy_price": 10.0, "units": 1, "cost_basis": 10.0}},
+        fund={}, tech={"XYZ": {"price": 9.0}}, rfs={}, insider_selling={}, finnhub_signals={},
+        eps_revisions={}, position_splits={}, account_meta={}, tax_lots_raw={}, share_trades={},
+        holdings_quarterly_mda={}, holdings_peers={}, holdings_transcripts={}, news={},
+        risk_factors_chars=10, quarterly_mda_chars=10, transcript_chars=10,
+        sec_events=got,
+    )  # fmt: skip
+    assert payloads["XYZ"]["sec_events"] == got["XYZ"]
+
+
+def test_dashboard_sec_highlights_carry_pack_release_and_events(tmp_path, monkeypatch):
     from stock_analyzer.agents import filing_reader as fr
     from stock_analyzer.cli import filings
     from stock_analyzer.cli.dashboard import _sec_highlights
@@ -154,6 +258,7 @@ def test_dashboard_sec_highlights_carry_pack_release_and_events(tmp_path):
         db, fr.FilingRead(filing=FILING, reader_model="x/m", facts=FACTS_OK), tier="A", today=TODAY
     )
     c = _client(tmp_path, [])
+    monkeypatch.setattr(fa, "fetch_filing_text", lambda url: None)
     fa.read_event(c, db, _filing("ABC", "NT 10-Q", "n"), model="x/m", today=TODAY)
     sec = _sec_highlights(db, ["ABC", "NONE"], today=TODAY)
     assert set(sec) == {"ABC"}

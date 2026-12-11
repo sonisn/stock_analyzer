@@ -3,10 +3,16 @@ veto, red team, sizer."""
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from ...data.brokerage import fetch_portfolio_holdings
-from ...data.filing_evidence import earnings_releases, evidence_packs, prefer_pack
+from ...data.filing_evidence import (
+    earnings_releases,
+    evidence_packs,
+    prefer_pack,
+    sec_event_notices,
+)
 from ...data.fundamentals import batch_fundamentals
 from ...discover.catalysts import repair_catalysts
 from ...discover.evidence import hidden_from_model
@@ -97,6 +103,9 @@ class AnalysisSteps(PipelineBase):
         releases = earnings_releases(
             self.settings.discover_db_path, [c["ticker"] for c in survivors]
         )
+        notices = sec_event_notices(
+            self.settings.discover_db_path, [c["ticker"] for c in survivors], today=date.today()
+        )
 
         payloads: dict[str, dict[str, Any]] = {}
         for c in survivors:
@@ -152,6 +161,7 @@ class AnalysisSteps(PipelineBase):
                 "share_trades": share_trades.get(ticker),
                 "sec_filing": filing,
                 "earnings_release": releases.get(ticker),
+                "sec_events": notices.get(ticker, []),
                 "risk_factors_10k": ""
                 if filing
                 else trim((risk_factors.get(ticker) or {}).get("risk_factors"), RISK_FACTORS_CHARS),

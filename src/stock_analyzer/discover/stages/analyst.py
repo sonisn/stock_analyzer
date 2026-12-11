@@ -48,6 +48,16 @@ The user provides:
     (8-K item 2.02) — headline, guidance and reported numbers. A 10-Q
     seldom states guidance; this is where the company does. Newer than
     sec_filing when its filed_on is later.
+  - sec_events (when present): SEC notices from the last ~90 days that
+    sec_filing does not cover, newest first — a late-filing notice (NT
+    10-Q/10-K) with the reason the company itself gave the SEC, a
+    securities offering or shelf registration (dilution), an activist 13D,
+    planned insider sales (Form 144), and 8-Ks such as an executive change,
+    impairment or restatement. They are filed facts, not rumours. A late
+    filing that names an investigation or material weaknesses is exactly
+    the kind of thesis-breaking event that postdates the filings: address
+    it explicitly in your reasoning; when its `since` says the late report
+    has been read, sec_filing holds what it disclosed.
   - risk_factors_10k (annual 10-K Item 1A excerpt; empty when sec_filing is present)
   - quarterly_mda (latest 10-Q Management Discussion excerpt; empty when
     sec_filing is present)
@@ -62,7 +72,8 @@ GROUND your reasoning in this data hierarchy when forming forward thesis:
      deals, product launches, regulatory rulings, management departures)
   2. sec_filing (or quarterly_mda when absent) — what the company reported
      LAST QUARTER; its `events` are facts, not boilerplate — with
-     earnings_release for the guidance and headline numbers
+     earnings_release for the guidance and headline numbers, and sec_events
+     for what it has filed since
   3. earnings_transcript — management TONE and Q&A pushback signals
   4. peers — judge "cheap" or "expensive" relative to the comp set, not absolute
   5. forward fundamentals — analyst stance + forward EPS revisions
@@ -77,7 +88,8 @@ Name up to 5 FUTURE events in the next ~12 months that could move the
 stock: next earnings, guidance/investor days, product launches, FDA or
 regulatory decisions, contract awards, lockup expiries, index changes.
   - `source` MUST be the recent_news id you took it from ("news:N2"), or
-    "sec_filing", "earnings_release", "quarterly_mda", "earnings_transcript", or "earnings_calendar" (for the
+    "sec_filing", "earnings_release", "sec_events", "quarterly_mda", "earnings_transcript", or
+    "earnings_calendar" (for the
     earnings_alert / next earnings date). Anything else is discarded.
   - `expected_date` only when the source states a date or month
     (YYYY-MM-DD, or YYYY-MM). Otherwise null. Never guess a date. Events
