@@ -5,6 +5,9 @@ applied to today's holdings, so the daily email flags what needs attention
 between rebalance runs:
 
   - snapshot: market value and unrealized P/L;
+  - rebalance follow-up: the latest rebalance plan's actions and how far
+    each has gone, from the broker's trade records — a statement of fact,
+    no new advice (reporting/follow_through.py);
   - drawdown review: positions down 20%+ from cost. Holdings are long-term
     (3-5 year) investments, so this asks for a thesis re-check, not a sale
     (same threshold as discover/rebalance_holdings.flag_drawdown_reviews);
@@ -142,6 +145,9 @@ class PortfolioHealth:
     # notes above — until the connection is restored every number for
     # that account describes the day it went dark, so it leads the email.
     stale_accounts: list[str] = field(default_factory=list)
+    # The latest rebalance plan's actions and how far each has gone, from
+    # the broker's trade records (reporting/follow_through.py).
+    follow_through: dict[str, Any] = field(default_factory=dict)
 
 
 def build_portfolio_health(
@@ -170,6 +176,7 @@ def build_portfolio_health(
     standouts: Callable[[], list[dict[str, Any]]] | None = None,
     insider_clusters: Callable[[], list[dict[str, Any]]] | None = None,
     fund_moves: Callable[[list[str]], dict[str, list[dict[str, Any]]]] | None = None,
+    follow_through: Callable[[], dict[str, Any]] | None = None,
 ) -> PortfolioHealth:
     """`reinvest(held, over_cap_sectors, n)` returns up to `n` ranked ideas
     for sale proceeds; it is only called when something suggests a sale."""
@@ -206,6 +213,12 @@ def build_portfolio_health(
             health.earnings = sorted(earnings(tickers).values(), key=lambda e: e["days_until"])
 
     attempt("snapshot", lambda: _snapshot(health, positions))
+
+    def plan() -> None:
+        if follow_through is not None:
+            health.follow_through = follow_through()
+
+    attempt("rebalance follow-up", plan)
     attempt("drawdown review", lambda: _drawdowns(health, positions))
     if sector_of is not None:
         attempt("sector weights", lambda: _sector_weights(health, positions, sector_of))

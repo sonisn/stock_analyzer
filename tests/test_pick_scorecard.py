@@ -62,6 +62,11 @@ def _run(
     return run_id
 
 
+# One pool throughout, so the cohort labels are just months: the package's
+# own era table names any month before 2026-09 as the May test runs.
+ONE_UNIVERSE = ((date.min, "one universe"),)
+
+
 def _outcome(session, run_id: int, ticker: str, ret: float, spy: float) -> None:
     session.add(
         CandidateOutcome(
@@ -89,7 +94,7 @@ def test_cohorts_by_month_one_decision_per_ticker(tmp_path):
         _outcome(session, jan2, "AAA", 99.0, 5.0)
         _outcome(session, feb, "CCC", 8.0, 4.0)
 
-    sc = pick_scorecard(db, today=date(2026, 9, 26))
+    sc = pick_scorecard(db, today=date(2026, 9, 26), eras=ONE_UNIVERSE)
 
     jan, feb_row = sc["cohorts"]
     assert (jan["cohort"], jan["picks"]) == ("Jan 2026", 2)
@@ -169,8 +174,11 @@ def test_picks_from_different_universes_are_never_blended():
         ("All · S&P 500", 1, 6.0),
         ("All · US >= $2B quality", 2, 1.0),
     ]
+    # Alone, an earlier universe is still named; today's needs no name.
     one = _summarize(entries[:1], horizon=126, today=date(2027, 6, 1), eras=eras)
-    assert one["cohorts"][0]["cohort"] == "Sep 2026" and one["overall_by_universe"] == []
+    assert one["cohorts"][0]["cohort"] == "Sep 2026 · S&P 500" and one["overall_by_universe"] == []
+    now = _summarize(entries[2:], horizon=126, today=date(2027, 6, 1), eras=eras)
+    assert now["cohorts"][0]["cohort"] == "Oct 2026"
 
 
 def test_picks_are_set_against_the_screens_own_choice(tmp_path, monkeypatch):
@@ -193,7 +201,7 @@ def test_picks_are_set_against_the_screens_own_choice(tmp_path, monkeypatch):
         _outcome(session, later, "TOP1", 50.0, 2.0)  # same month: not counted twice
         _run(session, "2026-01-14T10:00:00", [], others=("NOPICKS",), scores={"NOPICKS": 99})
 
-    (row,) = pick_scorecard(db, today=date(2026, 9, 26))["vs_screen"]
+    (row,) = pick_scorecard(db, today=date(2026, 9, 26), eras=ONE_UNIVERSE)["vs_screen"]
     assert row["cohort"] == "Jan 2026"
     assert (row["picks"]["picks"], row["picks"]["excess_pct"]) == (1, -4.0)
     assert (row["top"]["picks"], row["top"]["excess_pct"]) == (2, 7.0)
@@ -284,3 +292,144 @@ def test_every_analysed_name_is_graded_by_the_analysts_score(tmp_path):
         ("Scored 6-7", 1, 0.0),
         ("Scored 1-5", 1, -8.0),
     ]
+
+
+def test_the_test_runs_are_named_as_such_even_when_they_are_all_that_is_graded():
+    from stock_analyzer.discover.tracking.pick_scorecard import UNIVERSE_ERAS, _summarize
+
+    may: list[tuple[str, date, float | None, float | None]] = [
+        ("AAA", date(2026, 5, 12), 1.0, 4.0),
+        ("BBB", date(2026, 6, 1), -2.0, 4.0),
+    ]
+    card = _summarize(may, horizon=126, today=date(2027, 6, 1), eras=UNIVERSE_ERAS)
+    assert [c["cohort"] for c in card["cohorts"]] == [
+        "May 2026 · test runs (news-sourced list)",
+        "Jun 2026 · test runs (news-sourced list)",
+    ]
+    assert card["overall"]["cohort"] == "All · test runs (news-sourced list)"
+
+
+def _bdays_between(start: date, end: date) -> list[date]:
+    from datetime import timedelta
+
+    days = (start + timedelta(days=n) for n in range((end - start).days + 1))
+    return [d for d in days if d.weekday() < 5]
+
+
+def test_maturing_picks_are_marked_to_date_beside_the_screen(tmp_path, monkeypatch):
+    import polars as pl
+    import pytest
+
+    from stock_analyzer.discover.tracking import pick_scorecard as ps
+
+    monkeypatch.setattr(ps, "SCREEN_TOP", 2)
+    db = str(tmp_path / "m.db")
+    with get_session(db) as session:
+        _run(
+            session,
+            "2026-11-02T22:00:00",
+            ["PICK"],
+            others=("TOP", "MID", "STALE", "JUMP"),
+            scores={"TOP": 90, "PICK": 50, "MID": 40, "STALE": 30, "JUMP": 20},
+        )
+    days = _bdays_between(date(2026, 11, 2), date(2026, 12, 10))
+
+    def path(last: float, *, first: float = 100.0, until: date | None = None) -> pl.DataFrame:
+        kept = [d for d in days if until is None or d <= until]
+        values = [first] * (len(kept) - 1) + [last]
+        return pl.DataFrame({"date": kept, "Close": values})
+
+    jump = pl.DataFrame(
+        {"date": days, "Close": [1.0 if d < date(2026, 11, 10) else 10.0 for d in days]}
+    )
+    # Today's bar is a few minutes of trading at the open, never the mark.
+    opening = pl.DataFrame({"date": [date(2026, 12, 11)], "Close": [200.0]})
+    series = {
+        "SPY": pl.concat([path(110.0), opening]),  # +10% to the last close
+        "PICK": path(121.0),  # +11 points over SPY
+        "TOP": path(99.0),  # -11 points
+        "MID": path(110.0),  # level with SPY
+        "STALE": path(100.0, until=date(2026, 11, 20)),  # feed stopped: no end price
+        "JUMP": jump,  # an unrecorded split, not a return
+    }
+    asked: list[tuple[list[str], date]] = []
+
+    def closes(tickers: list[str], start: date) -> dict[str, pl.DataFrame]:
+        asked.append((tickers, start))
+        return {t: series[t] for t in tickers if t in series}
+
+    eras = ((date.min, "today's universe"),)
+    card = pick_scorecard(db, today=date(2026, 12, 11), eras=eras, closes=closes)
+    assert asked == [(["JUMP", "MID", "PICK", "SPY", "STALE", "TOP"], date(2026, 11, 2))]
+    interim = card["interim"]
+    assert interim["as_of"] == date(2026, 12, 10)
+    assert interim["next_due"] == card["next_due"]
+    (row,) = interim["rows"]  # one month, so no "All" row repeating it
+    assert row["cohort"] == "Nov 2026"
+    assert row["picks"]["picks"] == 1 and row["picks"]["excess_pct"] == pytest.approx(11.0)
+    assert row["top"]["picks"] == 2 and row["top"]["excess_pct"] == pytest.approx(0.0)
+    # STALE and JUMP are left out rather than measured on a broken series.
+    assert row["pool"]["picks"] == 3 and row["pool"]["excess_pct"] == pytest.approx(0.0)
+    # Without the bar store (the quarterly review) there is no interim view.
+    assert "interim" not in pick_scorecard(db, today=date(2026, 12, 11), eras=eras)
+
+
+def test_the_interim_view_says_it_is_a_first_look_not_a_grade():
+    def c(excess: float, n: int) -> dict[str, Any]:
+        return {
+            "cohort": "x",
+            "picks": n,
+            "return_pct": 0,
+            "spy_pct": 0,
+            "excess_pct": excess,
+            "beat_spy": 0.5,
+        }
+
+    sc: dict[str, Any] = {
+        "horizon": 126,
+        "cohorts": [],
+        "overall": None,
+        "maturing": 34,
+        "next_due": date(2027, 3, 13),
+        "unmeasured": [],
+        "interim": {
+            "as_of": date(2026, 12, 10),
+            "next_due": date(2027, 3, 13),
+            "rows": [
+                {"cohort": "Oct 2026", "picks": c(1.5, 5), "top": c(2.3, 10), "pool": c(4.4, 300)}
+            ],
+        },
+    }
+    body = render_health_html(build_portfolio_health({}, pick_scorecard=lambda: sc))
+    assert "Not graded yet: the maturing picks so far" in body
+    assert "Marked to the Dec 10 close" in body and "the first around Mar 13" in body
+    assert "+4.4% <small>(50% of 300)</small>" in body
+
+
+def test_a_price_that_multiplies_overnight_is_not_a_return(tmp_path):
+    import polars as pl
+
+    from stock_analyzer.data.frames import suspect_rise
+    from stock_analyzer.ml.dataset import PricePanel
+
+    assert suspect_rise([2.0, 9.9]) is None and suspect_rise([2.0, 10.0]) == 1
+    assert suspect_rise([1.0, 1.1, None, float("nan"), 6.0]) == 4  # across a gap too
+    assert suspect_rise([10.0, 1.0, 1.2]) is None  # a collapse is a result to keep
+
+    p = _panel(3, 300, signal=0)
+    # T0 is quoted 50x higher from bar 110 on: inside every window from bar 100.
+    jumped = p.close.with_columns(
+        pl.when(pl.int_range(pl.len()) >= 110)
+        .then(pl.col("T0") * 50)
+        .otherwise(pl.col("T0"))
+        .alias("T0")
+    )
+    panel = PricePanel(jumped, p.high, p.volume, p.spy)
+    db = str(tmp_path / "j.db")
+    with get_session(db) as session:
+        _run(session, p.close["date"][100].isoformat(), ["T0"], others=("T1",))
+
+    assert label_candidates(db, fetch_panel=lambda t: panel, only_passed=True) == 3
+    with get_session(db) as session:
+        labelled = exec_sql(session, text("SELECT DISTINCT ticker FROM candidate_outcomes")).all()
+    assert [r[0] for r in labelled] == ["T1"]

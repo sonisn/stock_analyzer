@@ -77,6 +77,7 @@ def portfolio_health(
             standouts=src.standouts,
             insider_clusters=src.insider_clusters,
             fund_moves=src.fund_moves,
+            follow_through=src.follow_through,
         )
     except Exception as e:  # noqa: BLE001
         logger.warning("Portfolio health block failed (%s) — sending the email without it", e)
@@ -201,12 +202,19 @@ class LiveHealthSources:
         # are fetched, from the bar store the morning IBD job keeps current;
         # the monthly model review labels the rest of the candidates.
         label_candidates(self.db, only_passed=True)
-        card = pick_scorecard(self.db)
+        # The open windows are marked from the same store: the picks and
+        # the screens they came from, a few hundred names already on disk.
+        card = pick_scorecard(self.db, closes=yf_gateway.daily_closes)
         card["standouts"] = suggestion_scorecard(self.db, yf_gateway.daily_closes)
         card["insider"] = suggestion_scorecard(
             self.db, yf_gateway.daily_closes, action="INSIDER_BUYS"
         )
         return card
+
+    def follow_through(self) -> dict:
+        from .follow_through import plan_follow_through
+
+        return plan_follow_through(self.db, core_fund=self.settings.core_fund)
 
     def fund_moves(self, tickers: list[str]) -> dict[str, list[dict]]:
         from ..data.hedge_funds_13f import changes

@@ -799,6 +799,21 @@ Accounts are labelled by name; two with the same name get the institution
 (or the id's last 4 characters) appended, so neither overwrites the other.
 Non-USD cash balances are skipped rather than summed as dollars.
 
+### Did the plan happen?
+
+Near the top of Portfolio health, the email lists the latest rebalance
+plan's actions with what the broker's trade records show since the plan
+(`reporting/follow_through.py`): done, partly done ("bought $6,000 of
+~$10,000") or not yet, measured against the size in the plan's own words.
+A core-fund buy counts any S&P 500 or total-market fund, so buying FXAIX
+instead of VOO builds the same core; reinvested dividends are not
+purchases. A plan that was never carried out, graded months later, reads
+as advice that didn't work, and the email had no place that said which
+it was. It is a record, not a reminder: every status gets the same grey
+badge, nothing here is new advice, and a plan you decided against stays
+listed until the next rebalance replaces it. When everything is done it
+shrinks to one line.
+
 ## Income and adding on dips
 
 The daily email's Portfolio health shows **dividend income** — about how
@@ -889,6 +904,29 @@ graded again six months on in the daily email's scorecard.
 The daily email's **scorecard** grades every discover pick and every
 standout six months (126 trading days) on against SPY, one row per month,
 a ticker picked or shown on several days of the same month counted once.
+
+Results from a different setup are always named. The May 2026 runs were
+trials — about 60 names a run, all from insider and billionaire news
+mentions, about 6 passing the screen — and until December their cohort
+was the only one graded, labelled just "May 2026": one bad trial month
+(−9.7 points against SPY) read as the verdict on a system that now
+screens ~500 index names. A cohort is labelled with its universe
+whenever it isn't today's.
+
+Below the graded rows, **"Not graded yet"** marks the picks still inside
+their six months to the latest close, beside the screen's own top 10 and
+everything that passed over the same days — so a market that lifts or
+sinks everything isn't read as skill. It is labelled a first look, not a
+result. Either end missing a price leaves a name out rather than
+measuring a shorter window against SPY's whole one.
+
+Neither table, nor the stored labels, counts a window in which a price
+multiplies **five-fold or more overnight** (`frames.suspect_rise`): that is
+a split Yahoo never recorded or a reused ticker, not a return. MI (May
+2026, $0.20 to $18.90 between two sessions, no split on file) was stored
+as up to +6,624% at 21 days, and TOPS as +196% at six months; their 37 labels
+were deleted and are skipped from now on. Falls are never flagged — a
+collapse is a result to keep.
 
 The same nightly job then stores that day's analyst forecasts for every
 tracked stock (`forecast_snapshots`, about 3.5 minutes of paced Yahoo
@@ -986,6 +1024,20 @@ industry** (`screen.diversify_shortlist`): on 2026-09-27 seven of the 25
 were energy and four of them refiners — one bet on refining margins
 analyzed four times. The next-best names take the freed slots, and if too
 few sectors pass to fill 25, the skipped names come back in rank order.
+
+Nor may they hold a larger share of **high-swing names** (a one-year beta
+to SPY of 1.5 or more) than the pool that passed the screen, rounded up:
+if a quarter of the survivors swing that hard, at most 7 of the 25 slots
+go to them. One trade can run through several sectors at once (chips,
+power equipment, nuclear and grid names can all be the same bet), and
+what those names share is how hard they move with the market. Across
+the Sep 13 – Dec 8 2026 runs every step up the funnel raised the median
+beta (failed the screen 0.65, passed 0.77, shortlist 1.14) — mostly in
+the September runs, before the sector cap — while the shortlist trailed
+the pool it came from. Replayed on those runs with the sector cap, the
+beta cap swaps at most one name a run: it is a guard, not a forecast, and
+the beta it reads is the one the technicals already compute
+(`ml/features` `beta_252`).
 
 Mid-caps behave differently from large caps, so the screen adds two rules
 for the bigger universe. A candidate needs **3+ analysts** (estimates and

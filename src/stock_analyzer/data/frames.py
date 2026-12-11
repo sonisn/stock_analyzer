@@ -13,6 +13,7 @@ written before the switch are the same pandas shape and go through it too.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import date
 from typing import Any
 
@@ -112,6 +113,30 @@ def by_day(frame: pl.DataFrame | None, col: str = "Close") -> dict[date, float]:
 
 def _present(value: Any) -> bool:
     return value is not None and value == value  # NaN is the one value unequal to itself
+
+
+# A close this many times the one before it is not a market move. It is a
+# reverse split Yahoo never recorded, or a ticker that now belongs to
+# another company: MI went from $0.196 to $18.90 between two sessions in
+# May 2026 with no split on file, and its 21-day outcomes were stored as
+# up to +6,624%.
+SUSPECT_DAY_RISE = 5.0
+
+
+def suspect_rise(prices: Iterable[float | None], *, ratio: float = SUSPECT_DAY_RISE) -> int | None:
+    """Position of the first price at least `ratio` times the last present
+    one before it, or None. Missing prices are skipped, so a jump across a
+    gap in the data counts too. Falls are never flagged: a collapse is a
+    result to keep, and a forward split Yahoo never recorded looks no
+    different from one."""
+    last: float | None = None
+    for i, p in enumerate(prices):
+        if not _present(p) or p is None or p <= 0:
+            continue
+        if last is not None and p >= last * ratio:
+            return i
+        last = p
+    return None
 
 
 def value_on_or_before(

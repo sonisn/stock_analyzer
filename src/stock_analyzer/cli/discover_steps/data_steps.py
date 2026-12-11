@@ -384,6 +384,9 @@ class DataSteps(PipelineBase):
         for c in passed_all:
             f = fundamentals.get(c["ticker"]) or {}
             c["market_cap"], c["industry"] = f.get("market_cap"), f.get("industry")
+            # One-year beta to SPY, from the history the technicals already read.
+            features = (technicals.get(c["ticker"]) or {}).get("model_features") or {}
+            c["beta"] = features.get("beta_252")
         try:
             from ...data.reference import remember_profiles
 
@@ -394,18 +397,17 @@ class DataSteps(PipelineBase):
         except Exception as e:  # noqa: BLE001 — a cache write never stops the screen
             logger.warning("Screen: could not store industries (%s)", e)
         # Slots go by percentile within size band, not raw score, and no
-        # more than a few per sector and industry: see
-        # screen.rank_within_size_bands and screen.diversify_shortlist.
+        # more than a few per sector and industry, nor more high-beta names
+        # than the pool's share: see screen.rank_within_size_bands and
+        # screen.diversify_shortlist.
         ranked = rank_within_size_bands(passed_all)
         survivors = diversify_shortlist(ranked, MAX_CANDIDATES_FOR_LLM)
         skipped = [c for c in ranked if c.get("shortlist_skipped")]
         if skipped:
             logger.info(
-                "Shortlist: %d skipped for sector/industry balance (%s)",
+                "Shortlist: %d skipped for balance (%s)",
                 len(skipped),
-                ", ".join(
-                    f"{c['ticker']} ({c.get('industry') or c.get('sector')})" for c in skipped
-                ),
+                "; ".join(f"{c['ticker']}: {c['shortlist_skipped']}" for c in skipped),
             )
         passed = self._log_screen_funnel(candidates, survivors, universe)
         self.state["candidates"] = candidates

@@ -70,6 +70,17 @@ LARGE_CAP = 10e9
 # analysis is paid for.
 MAX_PER_SECTOR_SHORTLIST = 5
 MAX_PER_INDUSTRY_SHORTLIST = 2
+# Names that move at least this much with the market (1-year beta to SPY,
+# ml/features beta_252). The caps above stop one sector filling the slots,
+# but one trade can run through several sectors at once — chips, power
+# equipment, nuclear and grid names can all be the same bet — and what such
+# names share is how hard they swing with the market. So the shortlist may
+# hold no larger a share of them than the pool it is drawn from (rounded
+# up): the ranking keeps the high-swing names it rates best and cannot
+# crowd the slots with them. A risk control, not a forecast: replayed on
+# the Sep 13 - Dec 8 2026 runs it swapped at most one name a run, because
+# the sector cap had already removed most of the tilt.
+HIGH_BETA_SHORTLIST = 1.5
 MAX_DRAWDOWN_FROM_52W_HIGH = -0.30
 # The soft gate's only price rule: skip names in collapse (a falling knife).
 SOFT_MAX_DRAWDOWN_FROM_52W_HIGH = -0.40
@@ -524,22 +535,27 @@ def diversify_shortlist(
     *,
     max_per_sector: int = MAX_PER_SECTOR_SHORTLIST,
     max_per_industry: int = MAX_PER_INDUSTRY_SHORTLIST,
+    high_beta: float | None = HIGH_BETA_SHORTLIST,
 ) -> list[dict[str, Any]]:
     """The first `limit` of `ranked` (best first) with at most
-    `max_per_sector` per sector and `max_per_industry` per industry, the
-    next-best names taking the freed slots. If the caps leave the list
-    short (few sectors pass), the skipped names fill it back up in rank
-    order, so the caps never cost a slot. A name without a sector or
-    industry isn't capped on it. Skipped names get
-    `shortlist_skipped` with the reason."""
+    `max_per_sector` per sector and `max_per_industry` per industry, and
+    no larger a share of names whose `beta` is `high_beta` or more than
+    `ranked` itself has (`high_beta_cap`) — the next-best names taking the
+    freed slots. If the caps leave the list short (few sectors pass), the
+    skipped names fill it back up in rank order, so the caps never cost a
+    slot. A name without a sector, industry or beta isn't capped on it.
+    Skipped names get `shortlist_skipped` with the reason."""
     picked: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
     sectors: dict[str, int] = {}
     industries: dict[str, int] = {}
+    swing_cap = high_beta_cap(ranked, limit, high_beta)
+    swings = 0
     for c in ranked:
         if len(picked) >= limit:
             break
         sector, industry = c.get("sector"), c.get("industry")
+        swinger = _swings(c, high_beta)
         if sector and sectors.get(sector, 0) >= max_per_sector:
             c["shortlist_skipped"] = f"already {max_per_sector} {sector} names on the shortlist"
             skipped.append(c)
@@ -548,13 +564,44 @@ def diversify_shortlist(
             c["shortlist_skipped"] = f"already {max_per_industry} {industry} names on the shortlist"
             skipped.append(c)
             continue
+        if swinger and swing_cap is not None and swings >= swing_cap:
+            c["shortlist_skipped"] = (
+                f"already {swing_cap} names with a beta of {high_beta:g}+ on the shortlist "
+                "(the pool's share)"
+            )
+            skipped.append(c)
+            continue
         picked.append(c)
         if sector:
             sectors[sector] = sectors.get(sector, 0) + 1
         if industry:
             industries[industry] = industries.get(industry, 0) + 1
+        swings += swinger
     for c in skipped[: max(0, limit - len(picked))]:
         c.pop("shortlist_skipped", None)
         picked.append(c)
     order = {id(c): i for i, c in enumerate(ranked)}
     return sorted(picked, key=lambda c: order[id(c)])
+
+
+def _beta(c: dict[str, Any]) -> float | None:
+    b = c.get("beta")
+    if isinstance(b, bool) or not isinstance(b, (int, float)) or b != b:  # NaN != NaN
+        return None
+    return float(b)
+
+
+def _swings(c: dict[str, Any], high_beta: float | None) -> bool:
+    beta = _beta(c)
+    return high_beta is not None and beta is not None and beta >= high_beta
+
+
+def high_beta_cap(ranked: list[dict[str, Any]], limit: int, high_beta: float | None) -> int | None:
+    """How many names with a beta of `high_beta` or more a `limit`-name
+    shortlist may hold: their share of `ranked` (the names with a known
+    beta), rounded up. None when off or no beta is known."""
+    known = [c for c in ranked if _beta(c) is not None]
+    if high_beta is None or not known:
+        return None
+    swinging = sum(_swings(c, high_beta) for c in known)
+    return -(-limit * swinging // len(known))  # ceiling, in integers

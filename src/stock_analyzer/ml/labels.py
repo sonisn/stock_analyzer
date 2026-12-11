@@ -5,6 +5,11 @@ window has closed: entry at the first close after the run (the pipeline
 runs intraday), exit `horizon` trading days later, minus SPY over the same
 bars — the same label definition the training set uses, so the stored
 candidates can be scored with the same yardstick as the backtest.
+
+A window in which the price multiplies overnight (data/frames.suspect_rise)
+is left unlabelled: that is a split Yahoo never recorded or a ticker that
+changed hands, and one such label moves an average more than a hundred
+real ones.
 """
 
 from __future__ import annotations
@@ -18,7 +23,7 @@ import polars as pl
 from sqlalchemy import text
 
 from ..data import bar_store
-from ..data.frames import DATE
+from ..data.frames import DATE, SUSPECT_DAY_RISE, suspect_rise
 from ..db.session import exec_sql, get_session
 from ..db.tables import CandidateOutcome
 from ..logging import get_logger
@@ -136,6 +141,7 @@ def label_candidates(
     spy = spy_frame["SPY"].to_numpy()
 
     rows: list[CandidateOutcome] = []
+    suspect: set[str] = set()
     for rec in pending.iter_rows(named=True):
         if rec["ticker"] not in close.columns:
             continue
@@ -149,6 +155,11 @@ def label_candidates(
         spy_in, spy_out = spy[entry_pos], spy[exit_pos]
         values = (px_in, px_out, spy_in, spy_out)
         if any(v is None or np.isnan(v) or v <= 0 for v in values):
+            continue
+        # A price that multiplies overnight is a data fault, not a return:
+        # left unlabelled (and asked again next time) rather than stored.
+        if suspect_rise(px.slice(entry_pos, exit_pos - entry_pos + 1).to_list()) is not None:
+            suspect.add(rec["ticker"])
             continue
         ret = (px_out / px_in - 1) * 100
         spy_ret = (spy_out / spy_in - 1) * 100
@@ -167,6 +178,15 @@ def label_candidates(
     with get_session(db_path) as session:
         for row in rows:
             session.add(row)
+    if suspect:
+        # Info, not warning: the same names are skipped again every month,
+        # and a skipped label needs nothing done about it.
+        logger.info(
+            "Labels: skipped %s — the price rose %.0f-fold or more in one session inside the "
+            "window (a split Yahoo never recorded, or a reused ticker)",
+            ", ".join(sorted(suspect)),
+            SUSPECT_DAY_RISE,
+        )
     logger.info("Labeled %d candidate outcomes (%d pending)", len(rows), pending.height)
     return len(rows)
 

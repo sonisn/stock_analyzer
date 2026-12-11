@@ -37,10 +37,13 @@ Two checks ride along with the picks:
     verdict on the model's judgement arrives five times sooner. In May 2026
     it pointed the wrong way (63 days: scored 7-10 -4.7% median vs SPY,
     1-5 +2.0%; n=26, noise-level).
+  - `interim` (given the bar store): the picks still inside their six
+    months, marked to the latest close beside the screen's top and pool —
+    labelled as a first look, never as a grade.
 
 No LLM calls. Picks and screen survivors read stored outcomes
-(`label_candidates(only_passed=True)` writes them first); standouts read
-closes from the bar store.
+(`label_candidates(only_passed=True)` writes them first); standouts and
+the interim marks read closes from the bar store.
 """
 
 from __future__ import annotations
@@ -78,16 +81,35 @@ _ANALYST_SCORE = re.compile(r"^\s*Score:\s*(\d+)", re.MULTILINE)
 
 # Which pool discover picked from, from each date on. Picks from different
 # pools are different experiments, so the card never blends them: cohorts
-# and the overall row are split by pool once picks span more than one.
-# Add a row whenever the universe or its rules change materially.
+# and the overall row are split by pool once picks span more than one, and
+# labelled with it whenever a pool isn't today's (the last row). Add a row
+# whenever the universe or its rules change materially.
+#
+# The May 2026 runs were trials: about 60 names a run, all taken from
+# insider and billionaire news mentions, about 6 of them passing the
+# screen. Until 2026-12-11 their card read "May 2026" and nothing else, so
+# the only graded results looked like the verdict on today's system, which
+# screens ~500 index names and passes ~300.
 UNIVERSE_ERAS: tuple[tuple[date, str], ...] = (
-    (date.min, "S&P 500"),
+    (date.min, "test runs (news-sourced list)"),
+    (date(2026, 9, 12), "S&P 500"),
     (date(2026, 9, 27), "US >= $2B quality"),
 )
 
 
 def universe_on(day: date, eras: tuple[tuple[date, str], ...] = UNIVERSE_ERAS) -> str:
     return [label for start, label in eras if start <= day][-1]
+
+
+def _labelled(pools: list[str], eras: tuple[tuple[date, str], ...] | None) -> bool:
+    """Whether cohort labels name their pool: when the graded picks span
+    more than one, or their only one isn't today's — results from an
+    earlier setup must never read as today's system's."""
+    if len(pools) > 1:
+        return True
+    if not pools or not eras:
+        return False
+    return pools[0] != eras[-1][1]
 
 
 Closes = Callable[[list[str], date], dict[str, pl.DataFrame]]
@@ -117,11 +139,16 @@ def pick_scorecard(
     horizon: int = HORIZON_DAYS,
     today: date | None = None,
     eras: tuple[tuple[date, str], ...] = UNIVERSE_ERAS,
+    closes: Closes | None = None,
 ) -> dict[str, Any]:
     """{"cohorts": [...], "overall": {...} | None, "maturing": n,
     "next_due": date | None, "unmeasured": [ticker, ...], "vs_screen": [...],
     "calibration": {...}}. Due dates count weekdays, not exchange holidays,
-    so they are approximate."""
+    so they are approximate.
+
+    With `closes` (the bar store), also "interim": the picks still inside
+    their six months marked to the latest close, against the screen's top
+    and pool over the same days (`_interim`)."""
     today = today or date.today()
     with get_session(db_path) as session:
         picks = exec_sql(
@@ -190,6 +217,17 @@ def pick_scorecard(
     card["vs_screen"] = _vs_screen(
         [e[:4] for e in entries], top, pool, evidence=evidence, eras=eras
     )
+    if closes is not None:
+        card["interim"] = _interim(
+            [e[:4] for e in entries],
+            top,
+            pool,
+            evidence,
+            closes=closes,
+            horizon=horizon,
+            today=today,
+            eras=eras,
+        )
     card["calibration"] = _calibration(entries)
     card["analyst"] = _analyst_bands(
         [
@@ -286,7 +324,7 @@ def _vs_screen(
     groups = [_graded_by_cohort(list(g), eras) for g in (picks, top, evidence, pool)]
     keys = sorted(groups[0])
     pools = list(dict.fromkeys(p for _, p in keys))
-    split = len(pools) > 1
+    split = _labelled(pools, eras)
 
     def label(month: str, pool_name: str) -> str:
         name = datetime.strptime(month, "%Y-%m").strftime("%b %Y")
@@ -300,13 +338,10 @@ def _vs_screen(
         return out
 
     out = [row(label(*k), [k]) for k in keys]
-    if len(keys) > 1:
-        for pool_name in pools:
-            out.append(
-                row(
-                    f"All · {pool_name}" if split else "All", [k for k in keys if k[1] == pool_name]
-                )
-            )
+    for pool_name in pools:
+        wanted = [k for k in keys if k[1] == pool_name]
+        if len(wanted) > 1:  # one month's "All" would only repeat it
+            out.append(row(f"All · {pool_name}" if split else "All", wanted))
     return out
 
 
@@ -420,21 +455,83 @@ def suggestion_scorecard(
 
 
 def _outcome(
-    close: pl.DataFrame | None, spy: pl.DataFrame | None, day: date, horizon: int
+    close: pl.DataFrame | None, spy: pl.DataFrame | None, day: date, horizon: int | None
 ) -> tuple[float, float] | None:
     """(return %, SPY %) from the first close after `day` to `horizon`
-    sessions later; None while the window is open or a price is missing."""
+    sessions later; None while the window is open or a price is missing.
+    With `horizon` None, to SPY's latest close instead — a window still
+    open, marked to date. Either end missing a price is None, not a
+    shorter window: a feed that stopped would set a few weeks of a stock
+    against SPY's whole stretch. So is a price that multiplies overnight
+    (frames.suspect_rise)."""
     if close is None or spy is None:
         return None
     sessions = sorted(frames.by_day(spy).items())
     px = frames.by_day(close)
     start = next((i for i, (d, _) in enumerate(sessions) if d > day), None)
-    if start is None or start + horizon >= len(sessions):
+    if start is None:
         return None
-    (d0, s0), (d1, s1) = sessions[start], sessions[start + horizon]
+    end = len(sessions) - 1 if horizon is None else start + horizon
+    if end >= len(sessions) or end <= start:
+        return None
+    (d0, s0), (d1, s1) = sessions[start], sessions[end]
     if not px.get(d0) or not px.get(d1):
         return None
+    if frames.suspect_rise(px.get(d) for d, _ in sessions[start : end + 1]) is not None:
+        return None
     return (px[d1] / px[d0] - 1) * 100, (s1 / s0 - 1) * 100
+
+
+def _interim(
+    picks: list[Entry],
+    top: list[Entry],
+    pool: list[Entry],
+    evidence: list[Entry],
+    *,
+    closes: Closes,
+    horizon: int,
+    today: date,
+    eras: tuple[tuple[date, str], ...] | None,
+) -> dict[str, Any]:
+    """The picks still inside their window, marked to the latest close:
+    {"as_of": date, "next_due": date, "rows": `_vs_screen` rows}, or {}
+    when nothing is maturing.
+
+    Until 2027-03 the only graded cohort was the May 2026 test runs, so the
+    email showed -9.7 points against SPY while the picks made since
+    September stood ahead of it. This is what they have done so far —
+    against the screen's own top and its pool over the same days, so a
+    market that lifts or sinks everything is not credited to the picks."""
+
+    def maturing(e: Entry) -> bool:
+        return e[2] is None and _due(e[1], horizon) > today
+
+    groups = [[e for e in g if maturing(e)] for g in (picks, top, pool, evidence)]
+    if not groups[0]:
+        return {}
+    start = min(e[1] for g in groups for e in g)
+    series = closes(sorted({e[0] for g in groups for e in g} | {"SPY"}), start)
+    spy = series.get("SPY")
+    # Marked to the last session before today: the weekly email runs at the
+    # open, when today's bar is a few minutes of trading, not a close.
+    spy = spy.filter(pl.col(frames.DATE) < today) if spy is not None else None
+    if spy is None or spy.is_empty():
+        return {}
+    marked: list[list[Entry]] = []
+    for g in groups:
+        out: list[Entry] = []
+        for ticker, day, _, _ in g:
+            so_far = _outcome(series.get(ticker), spy, day, None)
+            if so_far is not None:
+                out.append((ticker, day, *so_far))
+        marked.append(out)
+    if not marked[0]:
+        return {}
+    return {
+        "as_of": max(frames.by_day(spy)),
+        "next_due": min(_due(e[1], horizon) for e in groups[0]),
+        "rows": _vs_screen(marked[0], marked[1], marked[2], evidence=marked[3], eras=eras),
+    }
 
 
 def _summarize(
@@ -465,10 +562,11 @@ def _summarize(
 
     pools = list(dict.fromkeys(p for _, p in sorted(graded)))
     split = len(pools) > 1
+    named = _labelled(pools, eras)
 
     def label(month: str, pool: str) -> str:
         name = datetime.strptime(month, "%Y-%m").strftime("%b %Y")
-        return f"{name} · {pool}" if split else name
+        return f"{name} · {pool}" if named else name
 
     cohorts = [_cohort(rows, label(m, p)) for (m, p), rows in sorted(graded.items())]
     if split:
@@ -480,7 +578,8 @@ def _summarize(
         ]
     else:
         all_rows = [r for rows in graded.values() for r in rows]
-        overall = [_cohort(all_rows, "All")] if len(cohorts) > 1 else []
+        name = f"All · {pools[0]}" if named else "All"
+        overall = [_cohort(all_rows, name)] if len(cohorts) > 1 else []
     return {
         "horizon": horizon,
         "cohorts": cohorts,

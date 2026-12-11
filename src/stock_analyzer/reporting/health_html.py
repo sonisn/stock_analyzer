@@ -1,6 +1,6 @@
 """The weekly email's "Portfolio health" section, rendered from a
 PortfolioHealth (reporting/health.py): risk strip, concentration, goal pace,
-snapshot, drawdowns, sector trends, thesis checks, harvest, add-on, income,
+the last rebalance plan's follow-up, snapshot, drawdowns, sector trends, thesis checks, harvest, add-on, income,
 pick scorecard and earnings."""
 
 from __future__ import annotations
@@ -36,6 +36,7 @@ def render_health_html(h: PortfolioHealth) -> str:
         _snapshot_html(h),
         _risk_strip_html(h),
         _goal_pace_html(h),
+        _follow_through_html(h),
         _sector_trends_html(h),
         *alerts,
         _add_on_html(h),
@@ -195,6 +196,50 @@ def _goal_pace_html(h: PortfolioHealth) -> str:
     return f'<p style="font-size:13px;color:{color}">{html.escape(text)}.</p>'
 
 
+_FOLLOW_LABELS = {"done": "Done", "partly": "Partly done", "not yet": "Not yet", "unknown": "—"}
+PLAN_TEXT_CHARS = 140
+
+
+def _follow_through_html(h: PortfolioHealth) -> str:
+    """The latest rebalance plan, action by action, with what the trades
+    since show. Neutral on purpose: every status gets the same grey badge,
+    and nothing here is new advice."""
+    ft = h.follow_through
+    actions = ft.get("actions") or []
+    if not actions:
+        return ""
+    when = f"{ft['day']:%b} {ft['day'].day}"
+    if all(a["status"] == "done" for a in actions):
+        n = len(actions)
+        return (
+            '<p style="font-size:13px;color:#6b7280">Everything in the '
+            f"{when} rebalance plan has been carried out ({n} action{'s' if n != 1 else ''}).</p>"
+        )
+
+    def plan_text(detail: str) -> str:
+        if len(detail) <= PLAN_TEXT_CHARS:
+            return detail
+        return detail[: PLAN_TEXT_CHARS - 1].rsplit(" ", 1)[0] + "…"
+
+    rows = [
+        [
+            html.escape(a["action"].replace("_", " ").capitalize()),
+            f"<b>{html.escape(a['ticker'])}</b>",
+            html.escape(plan_text(a.get("detail") or "")),
+            status_badge(_FOLLOW_LABELS.get(a["status"], "—"))
+            + (f" <small>{html.escape(a['progress'])}</small>" if a.get("progress") else ""),
+        ]
+        for a in actions
+    ]
+    return (
+        f"<h3>The {when} rebalance plan so far</h3>"
+        + table(["Action", "Stock", "The plan", "Since then"], rows)
+        + '<p style="font-size:13px;color:#6b7280">From your broker&#39;s trade records since '
+        "the plan. A record, not a reminder: an action you decided against stays listed "
+        "until the next rebalance replaces the plan.</p>"
+    )
+
+
 def _snapshot_html(h: PortfolioHealth) -> str:
     s = h.snapshot
     if not s:
@@ -347,6 +392,7 @@ def _pick_scorecard_html(h: PortfolioHealth) -> str:
     parts = [
         _scorecard_block(sc, "Discover picks", "Picked", "pick"),
         vs_screen_html(sc.get("vs_screen") or []),
+        interim_html(sc.get("interim") or {}),
         _calibration_html(sc.get("calibration") or {}),
         _calibration_html(
             sc.get("analyst") or {},
@@ -363,6 +409,38 @@ def _pick_scorecard_html(h: PortfolioHealth) -> str:
 
 def vs_screen_html(rows: list[dict[str, Any]]) -> str:
     """Picks against the screen's own top names and its whole pool."""
+    from ..discover.tracking.pick_scorecard import SCREEN_TOP
+
+    return _screen_table(
+        rows,
+        "Picks vs the screen they came from",
+        "Average return over SPY, and how many beat "
+        f"it. The evidence top {SCREEN_TOP} ranks only on signals that held up when tested "
+        "(contracted backlog growth, gross profitability, insider-buying clusters) and the "
+        "model never sees it. If the picks keep trailing either, the model step is not "
+        "adding to what measured evidence already chose.",
+    )
+
+
+def interim_html(interim: dict[str, Any]) -> str:
+    """The picks still inside their six months, marked to date — the same
+    table, said plainly to be a first look and not a result."""
+    rows = interim.get("rows") or []
+    if not rows:
+        return ""
+    as_of, due = interim["as_of"], interim["next_due"]
+    return _screen_table(
+        rows,
+        "Not graded yet: the maturing picks so far",
+        f"Marked to the {as_of:%b} {as_of.day} close from the first close after each pick, "
+        "against SPY over the same days. A first look, not a result: a few months say "
+        "little about a 3-5 year holding, and the screen's own choices sit beside the "
+        "picks so a market that lifts or sinks everything isn't read as skill. Each "
+        f"is graded at six months, the first around {due:%b} {due.day}.",
+    )
+
+
+def _screen_table(rows: list[dict[str, Any]], title: str, note: str) -> str:
     if not rows:
         return ""
     from ..discover.tracking.pick_scorecard import SCREEN_TOP
@@ -373,7 +451,7 @@ def vs_screen_html(rows: list[dict[str, Any]]) -> str:
         return f"{c['excess_pct']:+.1f}% <small>({c['beat_spy']:.0%} of {c['picks']})</small>"
 
     return (
-        "<h4>Picks vs the screen they came from</h4>"
+        f"<h4>{html.escape(title)}</h4>"
         + table(
             [
                 "Picked",
@@ -393,11 +471,7 @@ def vs_screen_html(rows: list[dict[str, Any]]) -> str:
                 for r in rows
             ],
         )
-        + '<p style="font-size:13px;color:#6b7280">Average return over SPY, and how many beat '
-        f"it. The evidence top {SCREEN_TOP} ranks only on signals that held up when tested "
-        "(contracted backlog growth, gross profitability, insider-buying clusters) and the "
-        "model never sees it. If the picks keep trailing either, the model step is not "
-        "adding to what measured evidence already chose.</p>"
+        + f'<p style="font-size:13px;color:#6b7280">{html.escape(note, quote=False)}</p>'
     )
 
 

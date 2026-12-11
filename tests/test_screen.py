@@ -375,6 +375,46 @@ def test_the_shortlist_caps_sectors_and_industries_and_refills():
     assert not any(x.get("shortlist_skipped") for x in got)
 
 
+def test_the_shortlist_holds_no_larger_share_of_high_beta_names_than_its_pool():
+    from typing import Any
+
+    from stock_analyzer.discover.screen import diversify_shortlist, high_beta_cap
+
+    def pool() -> list[dict[str, Any]]:
+        # Best first, and the ranking likes the big swingers. Two of the
+        # eight with a known beta move 1.5x the market or more: 25%.
+        betas: list[tuple[str, float | None]] = [
+            ("HI1", 2.1), ("HI2", 1.8), ("LO1", 0.9), ("LO2", 0.7), ("LO3", 1.1),
+            ("LO4", 0.6), ("LO5", 0.8), ("LO6", 1.0), ("NEW", None), ("BAD", float("nan")),
+        ]  # fmt: skip
+        return [{"ticker": t, "sector": None, "industry": None, "beta": b} for t, b in betas]
+
+    ranked = pool()
+    assert high_beta_cap(ranked, 4, 1.5) == 1  # 25% of 4
+    assert high_beta_cap(ranked, 6, 1.5) == 2  # 25% of 6 = 1.5, rounded up
+    got = diversify_shortlist(ranked, 4)
+    assert [x["ticker"] for x in got] == ["HI1", "LO1", "LO2", "LO3"]
+    assert "beta of 1.5+" in ranked[1]["shortlist_skipped"]
+    # Names without a beta are never held back, and the cap can be turned off.
+    assert [x["ticker"] for x in diversify_shortlist(pool()[-2:], 2)] == ["NEW", "BAD"]
+    assert [x["ticker"] for x in diversify_shortlist(pool(), 4, high_beta=None)][:2] == [
+        "HI1",
+        "HI2",
+    ]
+    # A pool of nothing but swingers: their share is all of it, no one is held back.
+    hot = [{"ticker": f"H{i}", "beta": 2.0} for i in range(5)]
+    assert len(diversify_shortlist(hot, 3)) == 3 and high_beta_cap(hot, 3, 1.5) == 3
+    # The caps never cost a slot: when the sector cap also holds back the
+    # calm names (one per sector here), the skipped come back in rank order.
+    mixed = [
+        {"ticker": "HI1", "sector": "A", "beta": 2.0},
+        {"ticker": "HI2", "sector": "B", "beta": 2.0},  # over the beta cap of 1
+        *({"ticker": f"C{i}", "sector": "C", "beta": 0.5} for i in range(6)),
+    ]
+    got = diversify_shortlist(mixed, 4, max_per_sector=1)
+    assert [x["ticker"] for x in got] == ["HI1", "HI2", "C0", "C1"]
+
+
 # --- contracted book ---------------------------------------------------------
 
 
