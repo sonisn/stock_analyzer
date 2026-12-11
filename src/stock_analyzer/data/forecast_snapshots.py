@@ -63,18 +63,26 @@ _FIELDS = (
 )
 
 
-def tracked_tickers(db_path: str, *, today: date) -> list[str]:
+def tracked_tickers(db_path: str, *, today: date, filter_passers: bool = True) -> list[str]:
+    """Holdings (a view written or news shown in the last 14 days), picks of
+    the last year, earnings standouts of the last 60 days and, with
+    `filter_passers`, every stock that passed the screen's hard filter in
+    the last 3 discover runs. That last group is ~100-150 a run and has no
+    age limit; the filing reader's top tier leaves it out (cli/filings)."""
     since = {
         "views": (today - timedelta(days=14)).isoformat(),
         "picks": (today - timedelta(days=365)).isoformat(),
         "standouts": (today - timedelta(days=60)).isoformat(),
     }
+    passers = (
+        "SELECT DISTINCT ticker FROM candidates WHERE passed_filter = 1 AND run_id IN "
+        "(SELECT id FROM runs WHERE kind = 'discover' ORDER BY id DESC LIMIT 3)"
+    )
     queries = [
         "SELECT ticker FROM stock_views WHERE written_on >= :views OR news_on >= :views",
         "SELECT DISTINCT p.ticker FROM picks p JOIN runs r ON r.id = p.run_id "
         "WHERE r.run_at >= :picks",
-        "SELECT DISTINCT ticker FROM candidates WHERE passed_filter = 1 AND run_id IN "
-        "(SELECT id FROM runs WHERE kind = 'discover' ORDER BY id DESC LIMIT 3)",
+        *([passers] if filter_passers else []),
         "SELECT ticker FROM earnings_events WHERE status = 'standout' AND decided_on >= :standouts",
     ]
     out: list[str] = []

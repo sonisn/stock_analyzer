@@ -450,6 +450,28 @@ def test_tier_a_includes_the_shortlist_of_rebalance_runs(tmp_path):
     assert sorted(filings.analyzed_recently(db)) == ["T2", "T3", "T4"]
 
 
+def test_tier_a_leaves_out_stocks_that_only_passed_the_filter(tmp_path, monkeypatch):
+    from stock_analyzer.cli import ibd
+    from stock_analyzer.db.tables import EarningsEvent, StockView
+    from tests.test_pick_scorecard import _run
+
+    db = str(tmp_path / "t.db")
+    with get_session(db) as s:
+        s.add(StockView(ticker="HELD", written_on="2026-12-08", view="v"))
+        s.add(
+            EarningsEvent(
+                ticker="STAND", report_date="2026-12-01", status="standout", decided_on="2026-12-02"
+            )
+        )
+        # A months-old discover run: PICK was picked, PASS only passed the filter.
+        _run(s, "2026-09-20T10:00:00", ["PICK"], others=("PASS",))
+    monkeypatch.setattr(ibd, "top_leaders", lambda db, n, *, today: ["LEAD"])
+    settings = filings.Settings(discover_db_path=db)
+    got = filings.tier_a(settings, today=date(2026, 12, 10))
+    # PASS stays readable on the bulk model through `passed_recently`.
+    assert set(got) == {"HELD", "PICK", "STAND", "LEAD"}
+
+
 def test_filing_features_count_every_category_and_red_flags_only_high(tmp_path):
     from stock_analyzer.data.filing_evidence import filing_features, red_flags
 

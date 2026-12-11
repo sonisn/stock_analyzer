@@ -4,8 +4,9 @@ Weekly, Saturday night (scripts/run_filings.sh), over the stocks whose facts
 can reach the deciding models — ~500 of the ~1,900 in the $2B+ universe
 (`--all` reads every one) — in two tiers:
 
-  A. the stocks acted on — holdings, picks, the discover shortlist and the
-     market leaders — read by the reader model (GLM-5.3);
+  A. the stocks acted on — holdings, picks, the discover and rebalance
+     shortlists, earnings standouts and the market leaders — read by the
+     reader model (GLM-5.4);
      Their latest earnings 8-K (the press release, where guidance is — a
      10-Q seldom states it) is read too, once the filings are done.
   B. stocks that passed the screen's hard filter in the last ELIGIBLE_DAYS
@@ -149,15 +150,21 @@ def passed_recently(db: str, *, days: int = ELIGIBLE_DAYS) -> list[str]:
 
 
 def tier_a(settings: Settings, *, today: date) -> list[str]:
-    """Holdings, recent picks, the latest discover survivors, the recent
-    Analyst shortlists, earnings standouts and the market leaders."""
+    """Holdings, recent picks, the recent Analyst shortlists (discover and
+    rebalance), earnings standouts and the market leaders.
+
+    Not every stock that passed a discover run's hard filter: that group
+    has ~100-150 stocks a run, and `tracked_tickers` keeps the last 3 runs
+    at any age. Until 2026-12-10 it made 117 of the 284 tier-A stocks,
+    which got a reader-model read and an earnings-release read each
+    quarter. Stocks that pass the screen are the bulk tier
+    (`passed_recently`), and one that reaches a shortlist moves up."""
     from .ibd import top_leaders
 
     db = settings.discover_db_path
     leaders = top_leaders(db, settings.discover_ibd_leaders, today=today)
-    return list(
-        dict.fromkeys([*tracked_tickers(db, today=today), *analyzed_recently(db), *leaders])
-    )
+    tracked = tracked_tickers(db, today=today, filter_passers=False)
+    return list(dict.fromkeys([*tracked, *analyzed_recently(db), *leaders]))
 
 
 def _risk_change(filing: dict[str, Any]) -> dict[str, Any] | None:

@@ -33,6 +33,8 @@ def test_tracks_holdings_picks_survivors_and_standouts(tmp_path):
             )
         )
     assert fs.tracked_tickers(db, today=TODAY) == ["AVGO", "ANET", "MU", "GOOD"]
+    # MU only passed the hard filter: tracked for forecasts, not more.
+    assert fs.tracked_tickers(db, today=TODAY, filter_passers=False) == ["AVGO", "ANET", "GOOD"]
 
 
 def test_stores_one_row_per_ticker_per_day(tmp_path):
