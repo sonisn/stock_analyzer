@@ -46,7 +46,12 @@ EVENT_FORMS = (*LATE_FORMS, *SHELF_FORMS, *OFFERING_FORMS, *PLANNED_SALE_FORMS, 
 # AVGO alone files ~35 Form 144s a year; below this they are noise.
 PLANNED_SALE_MIN_USD = 1_000_000
 
-_DAILY_INDEX = "https://www.sec.gov/Archives/edgar/daily-index/{y}/QTR{q}/form.{d}.idx"
+_INDEX_DIR = "https://www.sec.gov/Archives/edgar/daily-index/{y}/QTR{q}/"
+# The same rows either way: form.idx sorts by form, company.idx by filer
+# name. EDGAR stopped publishing form.idx after 2026-12-04 (company.idx and
+# index.json remained), and the scan read nothing for a week without a
+# word: a missing file looked like a weekend.
+_INDEX_FILES = ("form", "company")
 _SHARES_URL = (
     "https://data.sec.gov/api/xbrl/companyconcept/CIK{cik:010d}/dei/"
     "EntityCommonStockSharesOutstanding.json"
@@ -193,33 +198,81 @@ def shares_change(cik: int, *, today: date) -> dict[str, Any] | None:
     return out
 
 
+class DailyIndexMissing(RuntimeError):
+    """EDGAR published files for a day, but no index this module reads."""
+
+
+def _daily_index(day: date) -> str | None:
+    """The day's EDGAR index (form.idx, else company.idx), or None when
+    EDGAR has none: a weekend, a holiday, or today's not out yet. Raises
+    DailyIndexMissing when the quarter's listing shows other files for the
+    day, which means the index moved and the scan would go blind."""
+    q = (day.month - 1) // 3 + 1
+    base = _INDEX_DIR.format(y=day.year, q=q)
+    d = day.strftime("%Y%m%d")
+    for kind in _INDEX_FILES:
+        try:
+            return HTTP.get(f"{base}{kind}.{d}.idx").text
+        except HttpClientError as e:
+            # A missing file is a 403 (EDGAR is S3) or a 404.
+            if getattr(e, "status", None) not in (403, 404):
+                if day.weekday() < 5:
+                    logger.warning("EDGAR daily index %s unavailable (%s)", day, e)
+                return None
+    if day.weekday() >= 5:
+        return None
+    try:
+        items = HTTP.get(f"{base}index.json").json()["directory"]["item"]
+        published = sorted(i["name"] for i in items if f".{d}." in i["name"])
+    except Exception as e:  # noqa: BLE001 — can't tell, so don't cry wolf
+        logger.warning("EDGAR daily index %s missing; listing unreadable (%s)", day, e)
+        return None
+    if published:
+        raise DailyIndexMissing(
+            f"EDGAR has no {'/'.join(_INDEX_FILES)}.idx for {day} but published "
+            f"{', '.join(published)}"
+        )
+    return None
+
+
+def _index_row(line: str, form_first: bool) -> tuple[str, str, int, str] | None:
+    """(form, filer name, CIK, file path) for a Schedule 13D row of either
+    index, or None. CIK, date and path never hold spaces, so they split off
+    the right; the rest is form + name (form.idx) or name + form
+    (company.idx), whose name column is padded but can fill it."""
+    parts = line.rsplit(None, 3)
+    if len(parts) != 4 or not parts[1].isdigit() or not re.fullmatch(r"\d{8}", parts[2]):
+        return None
+    head, cik, _, path = parts
+    head = head.strip()
+    for form in sorted(THIRTEEN_D_FORMS, key=len, reverse=True):
+        if form_first and (head == form or head.startswith(form + " ")):
+            return form, head[len(form) :].strip(), int(cik), path
+        if not form_first and head.endswith(" " + form):
+            return form, head[: -len(form)].strip(), int(cik), path
+    return None
+
+
 def thirteen_d_targets(day: date, tickers: set[str]) -> list[dict[str, Any]]:
     """Schedule 13D filings on `day` whose subject company is in `tickers`,
-    from EDGAR's daily form index (one request). Each filing is listed once
+    from EDGAR's daily index (one request). Each filing is listed once
     per party: the row whose CIK maps to a ticker is the target, the rest
     are the holders."""
-    q = (day.month - 1) // 3 + 1
-    url = _DAILY_INDEX.format(y=day.year, q=q, d=day.strftime("%Y%m%d"))
-    try:
-        text = HTTP.get(url).text
-    except HttpClientError as e:
-        # No index on weekends and holidays (EDGAR answers 403 or 404).
-        if day.weekday() < 5 and getattr(e, "status", None) not in (403, 404):
-            logger.warning("EDGAR daily index %s unavailable (%s)", day, e)
+    text = _daily_index(day)
+    if text is None:
         return []
     by_cik = {cik: t for t, cik in load_ticker_cik_map().items() if t in tickers}
+    form_first = not any(line.startswith("Company Name") for line in text.splitlines()[:20])
     rows: dict[str, list[tuple[str, int]]] = {}
     forms: dict[str, str] = {}
     for line in text.splitlines():
-        if not line.startswith(THIRTEEN_D_FORMS):
+        row = _index_row(line, form_first)
+        if row is None:
             continue
-        m = re.match(r"(.+?)\s{2,}(.+?)\s{2,}(\d+)\s+(\d{8})\s+(\S+)", line)
-        if not m:
-            continue
-        form, name, cik, _, path = m.groups()
+        form, name, cik, path = row
         acc = path.rsplit("/", 1)[-1].removesuffix(".txt")
-        rows.setdefault(acc, []).append((name.strip(), int(cik)))
-        forms[acc] = form.strip()
+        rows.setdefault(acc, []).append((name, cik))
+        forms[acc] = form
     out = []
     for acc, parties in rows.items():
         # Usually one party maps to a ticker. When the holder is a listed

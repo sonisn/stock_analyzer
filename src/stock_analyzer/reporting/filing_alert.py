@@ -242,14 +242,24 @@ def activist_scan(
 ) -> list[dict[str, Any]]:
     """Schedule 13Ds filed on any of `tickers` in the last SCAN_DAYS (EDGAR
     daily index, one request a day), each read once. Returns the activist
-    ones. Nightly in earnings-watch; stops quietly at the OpenRouter cap."""
-    from ..data.sec_events import recent_days, thirteen_d_targets
+    ones. Nightly in earnings-watch; stops quietly at the OpenRouter cap,
+    and raises DailyIndexMissing after the scan if an earlier weekday had
+    files on EDGAR but no index it can read."""
+    from ..data.sec_events import DailyIndexMissing, recent_days, thirteen_d_targets
 
     seen = _seen(db)
     tried: set[tuple[str, str]] = set()  # one filing, several listed parties
     found = []
+    missing: list[str] = []
     for day in recent_days(today + timedelta(days=1), SCAN_DAYS):
-        for f in thirteen_d_targets(day, tickers):
+        try:
+            filings = thirteen_d_targets(day, tickers)
+        except DailyIndexMissing as e:
+            if day < today:  # tonight's index may still be on its way
+                logger.warning("13D scan: %s", e)
+                missing.append(str(e))
+            continue
+        for f in filings:
             key = (f["accession"], f["ticker"])
             if f["accession"] in seen or key in tried:
                 continue
@@ -264,6 +274,10 @@ def activist_scan(
                 continue
             if item:
                 found.append(item)
+    if missing:
+        # Fail the job (and its alert email) once the readable days are
+        # read: a scan with no index is blind, not quiet.
+        raise DailyIndexMissing(f"{len(missing)} day(s) without a readable index")
     return found
 
 

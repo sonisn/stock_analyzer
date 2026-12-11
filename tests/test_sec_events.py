@@ -6,6 +6,8 @@ from __future__ import annotations
 import json
 from datetime import date
 
+import pytest
+
 from stock_analyzer.data import sec_events as se
 from stock_analyzer.reporting import filing_alert as fa
 
@@ -59,6 +61,73 @@ def test_daily_index_returns_each_listed_party(monkeypatch):
     assert [(g["ticker"], g["accession"], g["holders"]) for g in got] == [
         ("TGT", "0000950142-26-000001", ["Elliott Investment Management L.P."])
     ]
+
+
+COMPANY_INDEX = "\n".join(
+    [
+        "Description:           Daily Index of EDGAR Dissemination Feed by Company Name",
+        "Company Name                                                  Form Type   CIK",
+        "      Date Filed  File Name",
+        "-" * 60,
+        "Elliott Investment Management L.P.                            SCHEDULE 13D/A   1791786     20261207    edgar/data/1791786/0000950142-26-000001.txt",
+        # A name that fills its column leaves one space before the form.
+        "Target Co With A Name Long Enough To Fill The Whole Column XY SCHEDULE 13D/A   111111      20261207    edgar/data/111111/0000950142-26-000001.txt",
+        "Target Co                                                     10-K             111111      20261207    edgar/data/111111/0000950142-26-000003.txt",
+    ]
+)
+
+
+def _edgar(monkeypatch, files: dict[str, str]):
+    """HTTP.get answering from `files` by name, 403 (as EDGAR does) otherwise."""
+    from stock_analyzer.http_client import ClientError
+
+    def get(url):
+        name = url.rsplit("/", 1)[-1]
+        if name not in files:
+            raise ClientError(f"403 {url}", status=403, url=url)
+        text = files[name]
+        return type("R", (), {"text": text, "json": lambda self: json.loads(text)})()
+
+    monkeypatch.setattr(se.HTTP, "get", get)
+    monkeypatch.setattr(se, "load_ticker_cik_map", lambda: {"TGT": 111111, "OTHER": 222})
+
+
+def test_company_index_is_read_when_form_index_is_gone(monkeypatch):
+    # EDGAR published only company.idx (and index.json) from 2026-12-07.
+    _edgar(monkeypatch, {"company.20261207.idx": COMPANY_INDEX})
+    got = se.thirteen_d_targets(date(2026, 12, 7), {"TGT"})
+    assert [(g["ticker"], g["form"], g["accession"], g["holders"]) for g in got] == [
+        ("TGT", "SCHEDULE 13D/A", "0000950142-26-000001", ["Elliott Investment Management L.P."])
+    ]
+
+
+def test_a_day_without_a_readable_index_is_an_error_only_on_a_working_day(monkeypatch):
+    listing = json.dumps(
+        {"directory": {"item": [{"name": "index.20261208.json"}, {"name": "company.20261204.idx"}]}}
+    )
+    _edgar(monkeypatch, {"index.json": listing})
+    # Files for the day, none readable: the index moved.
+    with pytest.raises(se.DailyIndexMissing, match=r"index\.20261208\.json"):
+        se.thirteen_d_targets(date(2026, 12, 8), {"TGT"})
+    # Nothing at all for the day: a holiday, or not out yet. And weekends.
+    assert se.thirteen_d_targets(date(2026, 12, 9), {"TGT"}) == []
+    assert se.thirteen_d_targets(date(2026, 12, 5), {"TGT"}) == []
+
+
+def test_activist_scan_fails_loudly_for_a_past_day_not_tonight(tmp_path, monkeypatch):
+    db = str(tmp_path / "t.db")
+
+    def targets(day, tickers):
+        if day >= date(2026, 12, 9):
+            raise se.DailyIndexMissing(f"no index for {day}")
+        return []
+
+    monkeypatch.setattr(se, "thirteen_d_targets", targets)
+    c = _client(tmp_path, [])
+    # Tonight's index not out yet: fine.
+    assert fa.activist_scan(c, db, {"TGT"}, today=date(2026, 12, 9), model="x/m") == []
+    with pytest.raises(se.DailyIndexMissing, match=r"1 day\(s\)"):
+        fa.activist_scan(c, db, {"TGT"}, today=date(2026, 12, 10), model="x/m")
 
 
 def _filing(ticker, form, acc, cik=111111):
