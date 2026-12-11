@@ -114,6 +114,85 @@ def test_stored_history_serves_when_brokerage_is_down(db, monkeypatch):
     assert list(activity_ledger.ledger_activities(db)) == ["IRA"]
 
 
+def _stored(db) -> list[tuple[str, str]]:
+    with get_session(db) as s:
+        return sorted((r.account, r.id) for r in s.exec(select(BrokerageActivity)).all())
+
+
+def _feed(monkeypatch, feed):
+    monkeypatch.setattr(
+        transactions, "live_activities_by_account", lambda start, end, *, since=None: feed
+    )
+
+
+def _buy(i, day, amount, **kw):
+    return _act(i, "BUY", day, ticker="FUND", units=amount / 100, amount=-amount, **kw)
+
+
+def test_a_relinked_account_with_new_ids_and_name_is_not_stored_twice(db, monkeypatch):
+    # Re-linked: the account comes back under a new name, every id new.
+    activity_ledger.store_activities(
+        db,
+        {
+            "Plan (old name)": [
+                _buy(1, "2026-01-05", 300),  # older than the feed now returns
+                _buy(2, "2026-07-06", 250),
+                _buy(3, "2026-07-20", 250),
+            ]
+        },
+    )
+    _feed(
+        monkeypatch,
+        {
+            "Plan": [
+                _buy(2, "2026-07-06", 250, id="n2"),
+                _buy(3, "2026-07-20", 250, id="n3"),
+                _buy(4, "2026-08-03", 250, id="n4"),  # genuinely new
+            ]
+        },
+    )
+    assert activity_ledger.sync_activities(db, today=TODAY) == 1
+    assert _stored(db) == [("Plan", x) for x in ("a1", "n2", "n3", "n4")]
+
+
+def test_a_rename_that_keeps_its_ids_only_relabels(db, monkeypatch):
+    activity_ledger.store_activities(
+        db, {"Old": [_buy(1, "2026-07-06", 100), _buy(2, "2026-07-20", 100)]}
+    )
+    _feed(monkeypatch, {"New": [_buy(1, "2026-07-06", 100), _buy(2, "2026-07-20", 100)]})
+    assert activity_ledger.sync_activities(db, today=TODAY) == 0
+    assert _stored(db) == [("New", "a1"), ("New", "a2")]
+
+
+def test_reissued_ids_in_the_window_replace_and_stale_copies_go(db, monkeypatch):
+    activity_ledger.store_activities(
+        db,
+        {
+            "Brokerage": [
+                _buy(1, "2026-04-01", 500),  # before the window: kept as is
+                _buy(2, "2026-09-10", 900),  # re-issued below as n2
+                _buy(3, "2026-09-11", 400),  # stored twice, under a3
+                _buy(4, "2026-09-11", 400),  # and a4; the feed reports a4
+                _buy(5, "2026-09-12", 70),  # no longer reported, no match: kept
+            ]
+        },
+    )
+    _feed(
+        monkeypatch,
+        {"Brokerage": [_buy(2, "2026-09-10", 900, id="n2"), _buy(4, "2026-09-11", 400)]},
+    )
+    assert activity_ledger.sync_activities(db, today=TODAY) == 0
+    assert _stored(db) == [("Brokerage", x) for x in ("a1", "a4", "a5", "n2")]
+
+
+def test_two_identical_trades_both_reported_stay_two(db, monkeypatch):
+    twins = [_buy(1, "2026-09-10", 1000), _buy(2, "2026-09-10", 1000)]
+    _feed(monkeypatch, {"IRA": twins})
+    assert activity_ledger.sync_activities(db, today=TODAY) == 2
+    assert activity_ledger.sync_activities(db, today=TODAY) == 0
+    assert _stored(db) == [("IRA", "a1"), ("IRA", "a2")]
+
+
 def test_reference_profiles_cached_and_refreshed(db):
     calls = []
 
