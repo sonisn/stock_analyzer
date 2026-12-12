@@ -30,6 +30,23 @@ FILING_HTML = f"""<html><head><style>x{{}}</style></head><body>
 <p>Item 2. Unregistered Sales</p></body></html>"""
 
 
+def test_filing_text_keeps_a_row_whole_when_cells_wrap_in_divs():
+    # A label with a superscript mark, its text in a <div> per cell, then an
+    # unclosed <td>: the row stays one line and the paragraph after the
+    # table stays its own.
+    raw = (
+        "<table><tr><td><div><span>Widgets</span><span>&#174;</span></div></td>"
+        "<td><div>$</div></td><td><div>44,582</div></td></tr>"
+        "<tr><td><div>Gadgets</div><td><div>1,234</div></td></tr></table>"
+        "<div>Net sales rose on higher widget demand.</div>"
+    )
+    assert filing_text(raw).splitlines() == [
+        "Widgets ® | $44,582",
+        "Gadgets 1,234",  # no </td>, no " | " (as before)
+        "Net sales rose on higher widget demand.",
+    ]
+
+
 def test_filing_text_and_sections_skip_toc_and_keep_table_rows():
     text = filing_text(FILING_HTML)
     assert "hidden xbrl" not in text and "x{}" not in text

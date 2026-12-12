@@ -292,6 +292,11 @@ def batch_quarterly_mda(tickers: list[str]) -> dict[str, dict[str, Any]]:
 _DROP_BLOCKS_RE = re.compile(r"<(ix:header|script|style|head)\b.*?</\1>", re.IGNORECASE | re.DOTALL)
 _BREAK_RE = re.compile(r"<br\s*/?>|</(?:p|div|tr|li|h\d|table)>", re.IGNORECASE)
 _CELL_RE = re.compile(r"</t[dh]>", re.IGNORECASE)
+# A cell's own <div>/<p>/<br> (some filers wrap every cell in a <div>)
+# would break a row in two: "iPhone ®" on one line, its figures on the next.
+# A cell runs to the next cell/row/table tag, so one unclosed <td> can't
+# swallow the paragraphs after its table.
+_CELL_BODY_RE = re.compile(r"<t[dh]\b(?:(?!</?(?:t[dhr]|table)\b).)*", re.IGNORECASE | re.DOTALL)
 _SPACES_RE = re.compile(r"[ \t\xa0]+")
 # SEC tables give "$", "%" and a negative's closing ")" cells of their own:
 # "Products | $ | 1,793,392 | 52.5 | %", "$ | —" for a zero. Each goes
@@ -311,6 +316,7 @@ def filing_text(raw_html: str) -> str:
     """Readable text of a filing: one line per paragraph or table row,
     cells joined by " | ", inline-XBRL header dropped."""
     body = _DROP_BLOCKS_RE.sub(" ", raw_html)
+    body = _CELL_BODY_RE.sub(lambda m: _BREAK_RE.sub(" ", m.group(0)), body)
     body = _BREAK_RE.sub("\n", body)
     body = _CELL_RE.sub(" | ", body)
     body = html.unescape(_TAG_RE.sub(" ", body))
